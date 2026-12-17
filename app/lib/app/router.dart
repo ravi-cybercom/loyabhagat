@@ -14,6 +14,9 @@ import '../features/addresses/address_form_screen.dart';
 import '../features/devotees/devotee_form_screen.dart';
 import '../features/devotees/devotee_list_screen.dart';
 import '../features/devotees/devotee_profile_screen.dart';
+import '../features/families/families_screen.dart';
+import '../features/families/marriage_screen.dart';
+import '../features/families/relationship_types_screen.dart';
 import '../features/geography/geography_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/auth/status_screens.dart';
@@ -102,7 +105,16 @@ final routerProvider = Provider<GoRouter>((ref) {
                       devoteeId: s.pathParameters['id']!,
                       addressId: s.pathParameters['aid'],
                       mode: AddressFormMode.change,
+                      initialReason: s.uri.queryParameters['reason'],
+                      initialFrom: DateTime.tryParse(
+                        s.uri.queryParameters['from'] ?? '',
+                      ),
                     ),
+                  ),
+                  GoRoute(
+                    path: 'marriage',
+                    builder: (c, s) =>
+                        MarriageScreen(devoteeId: s.pathParameters['id']!),
                   ),
                   GoRoute(
                     path: 'addresses/:aid/edit',
@@ -118,7 +130,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/families',
-            builder: (c, s) => _placeholder(c, (l) => l.navFamilies, 'M9'),
+            builder: (c, s) => const FamiliesScreen(),
+            routes: [
+              GoRoute(
+                path: ':id',
+                builder: (c, s) => FamilyDetailScreen(
+                  familyId: s.pathParameters['id']!,
+                  forDevoteeId: s.uri.queryParameters['for'],
+                ),
+              ),
+            ],
           ),
           GoRoute(
             path: '/my-family',
@@ -181,6 +202,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ],
               ),
               GoRoute(path: 'seva', builder: (c, s) => const SevaTypesScreen()),
+              GoRoute(
+                path: 'relationships',
+                builder: (c, s) => const RelationshipTypesScreen(),
+              ),
               GoRoute(
                 path: 'roles',
                 builder: (c, s) => const RolesScreen(),

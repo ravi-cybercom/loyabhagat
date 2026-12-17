@@ -119,6 +119,13 @@ class MenuScreen extends ConsumerWidget {
               title: Text(l10n.sevaTypesTitle),
               onTap: () => context.go('/menu/seva'),
             ),
+          if (permissions.has(Permission.relationshipTypeManage))
+            ListTile(
+              key: const Key('menu-relationships'),
+              leading: const Icon(Icons.diversity_3_outlined),
+              title: Text(l10n.relationshipTypesTitle),
+              onTap: () => context.go('/menu/relationships'),
+            ),
           ListTile(
             key: const Key('menu-sign-out'),
             leading: const Icon(Icons.logout),

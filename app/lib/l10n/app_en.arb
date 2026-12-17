@@ -581,5 +581,266 @@
         "type": "int"
       }
     }
-  }
+  },
+  "familiesSearch": "Search by family, code or member name",
+  "familiesEmpty": "No families yet.",
+  "familiesNoMatch": "No families match.",
+  "familiesAllBranches": "All branches",
+  "familiesCount": "{count} families",
+  "@familiesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "familyMembersCount": "{count} members",
+  "@familyMembersCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "familyHeadLine": "Head: {name}",
+  "@familyHeadLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "familyNew": "New family",
+  "familyEdit": "Edit family",
+  "familyName": "Family name",
+  "familyNameGu": "Family name in Gujarati",
+  "familyNameRequired": "Enter a family name",
+  "familyBranch": "Branch",
+  "familyBranchRequired": "Choose the family's branch",
+  "familyHead": "Head of the family",
+  "familyNoHead": "No head chosen",
+  "familyNotes": "Notes",
+  "familyCreated": "Family added",
+  "familyMembers": "Members",
+  "familyNoMembers": "No members yet.",
+  "familyAddMember": "Add member",
+  "familyPickMember": "Choose a devotee",
+  "familyMembershipType": "How they belong",
+  "membershipBirth": "By birth",
+  "membershipMarriage": "By marriage",
+  "membershipAdoption": "By adoption",
+  "membershipOther": "Other",
+  "familyMakePrimary": "Make this their main family",
+  "familyPrimary": "Main family",
+  "familyIsHead": "Head",
+  "familySetHead": "Make head of the family",
+  "familyEndMember": "Leaves the family",
+  "familyEndMemberTitle": "{name} leaves the family?",
+  "@familyEndMemberTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "familyEndMemberMessage": "They stay in the family history. Give a reason.",
+  "familyPastMembers": "Earlier members ({count})",
+  "@familyPastMembers": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "familyOutsideArea": "Outside your areas",
+  "familyCurrentAddress": "Lives at {address}",
+  "@familyCurrentAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "familyPreviousAddress": "Earlier: {address}",
+  "@familyPreviousAddress": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "familySeenFrom": "Relations to {name}",
+  "@familySeenFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "familySelf": "This person",
+  "familyThrough": "{relation}, through {name}",
+  "@familyThrough": {
+    "placeholders": {
+      "relation": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "devoteeFamilyTitle": "Family",
+  "devoteeFamilies": "Families",
+  "devoteeNoFamily": "Not in a family yet",
+  "devoteeRelatives": "Relatives",
+  "devoteeNoRelatives": "No relatives added yet",
+  "devoteeAddRelative": "Add relative",
+  "devoteeRecordMarriage": "Record marriage",
+  "devoteeAddToFamily": "Add to a family",
+  "devoteeFamilyHistory": "Earlier families and relationships ({count})",
+  "@devoteeFamilyHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "relationEnded": "Ended: {reason}",
+  "@relationEnded": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "relationMistake": "Entered by mistake: {reason}",
+  "@relationMistake": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "familyLeft": "Left: {reason}",
+  "@familyLeft": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "relativeAddTitle": "Add a relative",
+  "relativePerson": "Relative",
+  "relativePick": "Choose the relative",
+  "relativeIsThe": "{name} is this devotee's",
+  "@relativeIsThe": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relativeTypeRequired": "Choose the relationship",
+  "relativePersonRequired": "Choose the relative",
+  "relativeSince": "Since (optional)",
+  "relativeNoDate": "Not known",
+  "relativeAdded": "Relative added",
+  "relationEnd": "End relationship",
+  "relationEndTitle": "End the relationship with {name}?",
+  "@relationEndTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relationEndMessage": "Nothing is deleted. The relationship moves to the history, for both people.",
+  "relationEndKindEnded": "It ended (for example a divorce)",
+  "relationEndKindMistake": "It was entered by mistake",
+  "relationEndOn": "Ended on",
+  "relationEndDone": "Relationship ended",
+  "marriageTitle": "Record a marriage",
+  "marriageSpouse": "Husband or wife",
+  "marriagePickSpouse": "Choose the husband or wife",
+  "marriageSpouseRequired": "Choose the husband or wife",
+  "marriageSameGender": "Choose someone of the other gender",
+  "marriageBride": "Bride: {name}",
+  "@marriageBride": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "marriageGroom": "Groom: {name}",
+  "@marriageGroom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "marriageDate": "Marriage date",
+  "marriageDateUnknown": "Not known",
+  "marriageWhoMoves": "Who moves to the other family?",
+  "marriageBrideMoves": "The bride",
+  "marriageGroomMoves": "The groom",
+  "marriageFamily": "Family",
+  "marriageJoin": "Join an existing family",
+  "marriageNew": "Start a new family for the couple",
+  "marriageNone": "Change no family now",
+  "marriageJoinWhich": "Family to join",
+  "marriageJoinRequired": "Choose the family to join",
+  "marriageNoFamilies": "{name} is not in a family yet. Start a new one, or add them to a family first.",
+  "@marriageNoFamilies": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "marriageKeepsBirthFamily": "Their birth family, relationships and addresses stay in the history.",
+  "marriageBranch": "Branch after the marriage",
+  "marriageSameBranch": "No change",
+  "marriageSave": "Record marriage",
+  "marriageDone": "Marriage recorded",
+  "marriageAddressTitle": "Update {name}'s home address?",
+  "@marriageAddressTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "marriageAddressMessage": "The current address moves to the history and the new one starts from the marriage.",
+  "marriageAddressNow": "Update address",
+  "marriageAddressLater": "Later",
+  "marriageReason": "Marriage",
+  "relationshipTypesTitle": "Relationships",
+  "relationshipTypeAdd": "Add relationship",
+  "relationshipTypeEdit": "Edit relationship",
+  "relationshipTypeName": "Name",
+  "relationshipTypeNameGu": "Name in Gujarati",
+  "relationshipTypeGender": "Who can have it",
+  "relationshipTypeAnyone": "Anyone",
+  "relationshipTypeMen": "Men only",
+  "relationshipTypeWomen": "Women only",
+  "relationshipTypeInverseMale": "Reverse when the other person is a man",
+  "relationshipTypeInverseFemale": "Reverse when the other person is a woman",
+  "relationshipTypeSame": "The same relationship",
+  "relationshipTypeNone": "Not set",
+  "relationshipTypeBuiltIn": "Built in: only the names can change",
+  "relationshipTypeReverses": "Reverse: {male} / {female}",
+  "@relationshipTypeReverses": {
+    "placeholders": {
+      "male": {
+        "type": "String"
+      },
+      "female": {
+        "type": "String"
+      }
+    }
+  },
+  "relationshipTypeOff": "Switched off",
+  "relationshipTypeActive": "In use"
 }

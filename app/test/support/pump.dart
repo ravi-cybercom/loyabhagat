@@ -6,6 +6,7 @@ import 'package:loya_bhagat/core/admin/admin_providers.dart';
 import 'package:loya_bhagat/core/auth/auth_providers.dart';
 import 'package:loya_bhagat/core/auth/user_profile.dart';
 import 'package:loya_bhagat/core/devotee/devotee_providers.dart';
+import 'package:loya_bhagat/core/family/family_providers.dart';
 import 'package:loya_bhagat/core/geo/geo_providers.dart';
 import 'package:loya_bhagat/core/lifecycle/lifecycle_providers.dart';
 import 'package:loya_bhagat/core/lookups/lookups_providers.dart';
@@ -16,6 +17,7 @@ import 'package:loya_bhagat/features/map/picker_map.dart';
 import 'fake_addresses.dart';
 
 import 'fake_devotees.dart';
+import 'fake_family.dart';
 import 'fake_geo.dart';
 import 'fake_lifecycle.dart';
 import 'fake_lookups.dart';
@@ -35,6 +37,7 @@ Future<void> pumpFullApp(
   FakePhotoPicker? picker,
   FakeLifecycleRepository? lifecycle,
   FakeLookupsRepository? lookups,
+  FakeFamilyRepository? family,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -65,6 +68,9 @@ Future<void> pumpFullApp(
         lookupsRepositoryProvider.overrideWithValue(
           lookups ?? FakeLookupsRepository(),
         ),
+        familyRepositoryProvider.overrideWithValue(
+          family ?? FakeFamilyRepository(),
+        ),
       ],
       child: const LoyaBhagatApp(),
     ),
@@ -85,6 +91,7 @@ Future<FakeAuthRepository> pumpSignedIn(
   FakePhotoPicker? picker,
   FakeLifecycleRepository? lifecycle,
   FakeLookupsRepository? lookups,
+  FakeFamilyRepository? family,
   UserProfile? profile,
 }) async {
   final auth = FakeAuthRepository(
@@ -103,6 +110,7 @@ Future<FakeAuthRepository> pumpSignedIn(
     picker: picker,
     lifecycle: lifecycle,
     lookups: lookups,
+    family: family,
   );
   return auth;
 }

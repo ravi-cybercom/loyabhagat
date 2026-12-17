@@ -53,6 +53,7 @@ const _protectedScreens = {
   '/menu/categories': [Permission.categoryRead, Permission.categoryManage],
   '/menu/sants': [Permission.santManage],
   '/menu/seva': [Permission.sevaManage],
+  '/menu/relationships': [Permission.relationshipTypeManage],
 };
 
 /// Devotee screens that need more than the tab's devotee.read.
@@ -60,6 +61,7 @@ final _devoteeScreens = [
   (RegExp(r'^/devotees/new$'), Permission.devoteeCreate),
   (RegExp(r'^/devotees/[^/]+/edit$'), Permission.devoteeUpdate),
   (RegExp(r'^/devotees/[^/]+/addresses/'), Permission.devoteeUpdate),
+  (RegExp(r'^/devotees/[^/]+/marriage$'), Permission.familyManage),
 ];
 
 /// The redirect for [location], or null to stay. [tabAllowed] says whether a

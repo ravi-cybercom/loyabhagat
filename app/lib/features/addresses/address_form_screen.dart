@@ -22,12 +22,18 @@ class AddressFormScreen extends ConsumerWidget {
     required this.devoteeId,
     required this.mode,
     this.addressId,
+    this.initialReason,
+    this.initialFrom,
     super.key,
   });
 
   final String devoteeId;
   final AddressFormMode mode;
   final String? addressId;
+
+  /// Filled in when another step (a marriage, say) opens the form.
+  final String? initialReason;
+  final DateTime? initialFrom;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,6 +46,8 @@ class AddressFormScreen extends ConsumerWidget {
         mode: mode,
         book: value,
         existing: addressId == null ? null : value.byId(addressId!),
+        initialReason: initialReason,
+        initialFrom: initialFrom,
       ),
       _ => Scaffold(
         appBar: AppBar(title: Text(l10n.addressesTitle)),
@@ -59,12 +67,16 @@ class _Form extends ConsumerStatefulWidget {
     required this.mode,
     required this.book,
     this.existing,
+    this.initialReason,
+    this.initialFrom,
   });
 
   final String devoteeId;
   final AddressFormMode mode;
   final AddressBook book;
   final Address? existing;
+  final String? initialReason;
+  final DateTime? initialFrom;
 
   @override
   ConsumerState<_Form> createState() => _FormState();
@@ -82,7 +94,7 @@ class _FormState extends ConsumerState<_Form> {
   late final _employment = TextEditingController(
     text: _start?.employmentLocation,
   );
-  final _reason = TextEditingController();
+  late final _reason = TextEditingController(text: widget.initialReason);
 
   late AddressType? _type;
 
@@ -96,7 +108,8 @@ class _FormState extends ConsumerState<_Form> {
   String? _pickedName;
   StayReason? _stayReason;
   DateTime? _expectedReturn;
-  DateTime _from = DateUtils.dateOnly(DateTime.now());
+  late DateTime _from =
+      widget.initialFrom ?? DateUtils.dateOnly(DateTime.now());
 
   /// The point to save. For a correction, only sent when [_pinTouched].
   MapPoint? _point;

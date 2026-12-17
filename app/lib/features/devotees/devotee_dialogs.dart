@@ -225,9 +225,12 @@ class _ChangeBranchDialogState extends ConsumerState<ChangeBranchDialog> {
 
 /// Searches devotees and returns the one picked, or null.
 class DevoteePickerDialog extends ConsumerStatefulWidget {
-  const DevoteePickerDialog({this.excludeId, super.key});
+  const DevoteePickerDialog({this.excludeId, this.title, super.key});
 
   final String? excludeId;
+
+  /// Defaults to "Joined through", where the picker started.
+  final String? title;
 
   @override
   ConsumerState<DevoteePickerDialog> createState() =>
@@ -281,7 +284,7 @@ class _DevoteePickerDialogState extends ConsumerState<DevoteePickerDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
-      title: Text(l10n.devoteeJoinedThrough),
+      title: Text(widget.title ?? l10n.devoteeJoinedThrough),
       content: SizedBox(
         width: 400,
         height: 360,

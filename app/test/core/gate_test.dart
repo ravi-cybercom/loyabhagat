@@ -124,6 +124,27 @@ void main() {
         isNull,
       );
     });
+    test('family screens need their permission', () {
+      const read = Permission.devoteeRead;
+      expect(go(Gate.ready, '/menu/relationships', {}), '/menu');
+      expect(
+        go(Gate.ready, '/menu/relationships', {
+          Permission.relationshipTypeManage,
+        }),
+        isNull,
+      );
+      expect(
+        go(Gate.ready, '/devotees/abc/marriage', {read, Permission.familyRead}),
+        '/devotees',
+      );
+      expect(
+        go(Gate.ready, '/devotees/abc/marriage', {
+          read,
+          Permission.familyManage,
+        }),
+        isNull,
+      );
+    });
     test('tabs need their permission', () {
       expect(go(Gate.ready, '/devotees', {}), '/home');
       expect(go(Gate.ready, '/devotees', {Permission.devoteeRead}), isNull);
