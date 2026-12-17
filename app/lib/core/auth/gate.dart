@@ -56,6 +56,7 @@ const _protectedScreens = {
 final _devoteeScreens = [
   (RegExp(r'^/devotees/new$'), Permission.devoteeCreate),
   (RegExp(r'^/devotees/[^/]+/edit$'), Permission.devoteeUpdate),
+  (RegExp(r'^/devotees/[^/]+/addresses/'), Permission.devoteeUpdate),
 ];
 
 /// The redirect for [location], or null to stay. [tabAllowed] says whether a

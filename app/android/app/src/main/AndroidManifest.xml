@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Supabase and the map tiles. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- "Use my location" in the map picker; asked only when tapped. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <application
         android:label="Loya Bhagat"
         android:name="${applicationName}"

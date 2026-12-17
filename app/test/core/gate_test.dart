@@ -131,6 +131,14 @@ void main() {
         isNull,
       );
       expect(go(Gate.ready, '/devotees/new', {}), '/home');
+      for (final path in [
+        '/devotees/abc/addresses/new',
+        '/devotees/abc/addresses/a1/change',
+        '/devotees/abc/addresses/a1/edit',
+      ]) {
+        expect(go(Gate.ready, path, {read}), '/devotees');
+        expect(go(Gate.ready, path, {read, Permission.devoteeUpdate}), isNull);
+      }
     });
   });
 }

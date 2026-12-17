@@ -17,6 +17,8 @@ dependencies:
   url_launcher: ^6.3.2
   flutter_localizations:
     sdk: flutter
+  maplibre_gl: ^0.28.1
+  geolocator: ^14.2.0
 
 dev_dependencies:
   flutter_test:

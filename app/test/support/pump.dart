@@ -1,11 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loya_bhagat/app/app.dart';
+import 'package:loya_bhagat/core/address/address_providers.dart';
 import 'package:loya_bhagat/core/admin/admin_providers.dart';
 import 'package:loya_bhagat/core/auth/auth_providers.dart';
 import 'package:loya_bhagat/core/auth/user_profile.dart';
 import 'package:loya_bhagat/core/devotee/devotee_providers.dart';
 import 'package:loya_bhagat/core/geo/geo_providers.dart';
+import 'package:loya_bhagat/core/map/location_service.dart';
+import 'package:loya_bhagat/features/map/picker_map.dart';
+
+import 'fake_addresses.dart';
 
 import 'fake_devotees.dart';
 import 'fake_geo.dart';
@@ -18,6 +23,8 @@ Future<void> pumpFullApp(
   FakeAdminRepository? admin,
   FakeGeoRepository? geo,
   FakeDevoteeRepository? devotees,
+  FakeAddressRepository? addresses,
+  FakeLocationService? location,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -30,6 +37,13 @@ Future<void> pumpFullApp(
         devoteeRepositoryProvider.overrideWithValue(
           devotees ?? FakeDevoteeRepository(),
         ),
+        addressRepositoryProvider.overrideWithValue(
+          addresses ?? FakeAddressRepository(),
+        ),
+        locationServiceProvider.overrideWithValue(
+          location ?? FakeLocationService(),
+        ),
+        pickerMapBuilderProvider.overrideWithValue(fakePickerMap),
       ],
       child: const LoyaBhagatApp(),
     ),
@@ -44,6 +58,8 @@ Future<FakeAuthRepository> pumpSignedIn(
   FakeAdminRepository? admin,
   FakeGeoRepository? geo,
   FakeDevoteeRepository? devotees,
+  FakeAddressRepository? addresses,
+  FakeLocationService? location,
   UserProfile? profile,
 }) async {
   final auth = FakeAuthRepository(
@@ -56,6 +72,8 @@ Future<FakeAuthRepository> pumpSignedIn(
     admin: admin,
     geo: geo,
     devotees: devotees,
+    addresses: addresses,
+    location: location,
   );
   return auth;
 }

@@ -10,6 +10,7 @@ import '../features/admin/user_detail_screen.dart';
 import '../features/admin/users_screen.dart';
 import '../features/auth/mfa_screen.dart';
 import '../features/branches/branches_screen.dart';
+import '../features/addresses/address_form_screen.dart';
 import '../features/devotees/devotee_form_screen.dart';
 import '../features/devotees/devotee_list_screen.dart';
 import '../features/devotees/devotee_profile_screen.dart';
@@ -84,6 +85,29 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'edit',
                     builder: (c, s) =>
                         DevoteeFormScreen(devoteeId: s.pathParameters['id']),
+                  ),
+                  GoRoute(
+                    path: 'addresses/new',
+                    builder: (c, s) => AddressFormScreen(
+                      devoteeId: s.pathParameters['id']!,
+                      mode: AddressFormMode.add,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'addresses/:aid/change',
+                    builder: (c, s) => AddressFormScreen(
+                      devoteeId: s.pathParameters['id']!,
+                      addressId: s.pathParameters['aid'],
+                      mode: AddressFormMode.change,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'addresses/:aid/edit',
+                    builder: (c, s) => AddressFormScreen(
+                      devoteeId: s.pathParameters['id']!,
+                      addressId: s.pathParameters['aid'],
+                      mode: AddressFormMode.correct,
+                    ),
                   ),
                 ],
               ),

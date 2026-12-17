@@ -9,6 +9,7 @@ import '../../core/devotee/devotee_providers.dart';
 import '../../core/geo/geo_models.dart' show localName;
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
+import '../addresses/addresses_section.dart';
 import '../geography/geo_widgets.dart';
 import 'devotee_dialogs.dart';
 import 'devotee_labels.dart';
@@ -272,6 +273,7 @@ class _Body extends StatelessWidget {
                 ),
             ],
           ),
+        AddressesSection(devoteeId: d.id, readOnly: d.isArchived),
         if (p.notes != null && p.notes!.isNotEmpty) ...[
           _Section(l10n.devoteeNotes),
           Padding(
