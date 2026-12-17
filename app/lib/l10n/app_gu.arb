@@ -1,0 +1,16 @@
+{
+  "@@locale": "gu",
+  "appTitle": "લોયા ભગત",
+  "navHome": "હોમ",
+  "navDevotees": "હરિભક્તો",
+  "navFamilies": "પરિવારો",
+  "navMyFamily": "મારો પરિવાર",
+  "navMap": "નકશો",
+  "navMenu": "મેનુ",
+  "signInTitle": "સાઇન ઇન",
+  "signInComingSoon": "સાઇન ઇન આગળના મોડ્યુલ (M2) માં ઉમેરાશે.",
+  "configMissingTitle": "એપ સેટ થયેલ નથી",
+  "configMissingBody": "આ બિલ્ડમાં બેકએન્ડ સેટિંગ્સ નથી. --dart-define-from-file=env/dev.json સાથે બિલ્ડ કરો (app/README.md જુઓ).",
+  "placeholderComingSoon": "આ સ્ક્રીન આગળના મોડ્યુલમાં આવશે.",
+  "placeholderModule": "મોડ્યુલ {module} માં આયોજિત."
+}

@@ -1,0 +1,35 @@
+/// Permission codes, mirroring `core.permission` in the database
+/// (supabase/migrations/20261217100300_roles_permissions_seed.sql).
+///
+/// The app uses permissions only to decide what to show. Every rule is
+/// enforced again by the database, so hiding a button is never the security
+/// boundary.
+abstract final class Permission {
+  static const devoteeRead = 'devotee.read';
+  static const devoteeCreate = 'devotee.create';
+  static const familyRead = 'family.read';
+  static const mapView = 'map.view';
+  static const dashboardView = 'dashboard.view';
+  static const userManage = 'user.manage';
+  static const selfRead = 'self.read';
+  static const selfFamilyRead = 'self.family.read';
+}
+
+/// The set of permission codes the signed-in user holds.
+class PermissionSet {
+  const PermissionSet(this._codes);
+
+  factory PermissionSet.fromJson(Object? json) => PermissionSet({
+    for (final code in (json as List<dynamic>? ?? const [])) code as String,
+  });
+
+  static const empty = PermissionSet({});
+
+  final Set<String> _codes;
+
+  bool has(String code) => _codes.contains(code);
+
+  bool hasAny(Iterable<String> codes) => codes.any(_codes.contains);
+
+  bool get isEmpty => _codes.isEmpty;
+}

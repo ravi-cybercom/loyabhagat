@@ -36,10 +36,12 @@ flowchart TD
 - **Scope**: repository structure, Flutter app shell (theme, router, localization scaffolding, Riverpod), Supabase projects (dev free, prod later), Supabase CLI and migrations folder, CI (format, analyze, tests, SQL tests), environment configuration without secrets in git.
 - **Dependencies**: none. **Database**: none. **Screens**: AUTH-01 placeholder.
 - **Acceptance**: CI green on an empty app; `supabase db reset` works locally; no keys committed.
+- **Status**: done 17 Dec 2026.
 
 ### M1 · Database foundation and security core
 - **Scope**: extensions; schemas `core`, `public`, `audit`; audit triggers; permission helper functions; base RLS pattern; pgTAP test harness.
-- **Database**: sansthan, role, permission, role_permission, app_user, user_role, user_geo_scope (geo_unit stub), audit_log.
+- **Database**: sansthan, role, permission, role_permission, app_user, user_role, user_permission (per-user extra permissions), audit_log. `user_geo_scope` moves to M3, where geography and branches exist.
+- **Status**: done 17 Dec 2026 (34 pgTAP tests).
 - **Tests**: helper functions return correct results per role; audit rows written and not editable.
 - **Acceptance**: a test user of each role exists; RLS denies by default.
 
@@ -51,7 +53,7 @@ flowchart TD
 
 ### M3 · Geography and branches
 - **Scope**: geography tree with ltree paths, seed data, branch CRUD, branch coverage with history.
-- **Database**: geo_level, geo_unit, branch, branch_coverage. **Screens**: ADM-01, ADM-02. **APIs**: geo search/picker, coverage.
+- **Database**: geo_level, geo_unit, branch, branch_coverage, user_geo_scope. **Screens**: ADM-01, ADM-02. **APIs**: geo search/picker, coverage.
 - **Tests**: path maintenance on rename/move; coverage includes descendants; no hard deletes.
 - **Acceptance**: India states/districts seeded; Admin creates a branch covering two cities.
 

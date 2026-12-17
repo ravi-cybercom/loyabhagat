@@ -1,0 +1,17 @@
+{
+  "@@locale": "en",
+  "appTitle": "Loya Bhagat",
+  "navHome": "Home",
+  "navDevotees": "Devotees",
+  "navFamilies": "Families",
+  "navMyFamily": "My family",
+  "navMap": "Map",
+  "navMenu": "Menu",
+  "signInTitle": "Sign in",
+  "signInComingSoon": "Sign-in will be added in the next module (M2).",
+  "configMissingTitle": "App is not configured",
+  "configMissingBody": "This build has no backend settings. Build it with --dart-define-from-file=env/dev.json (see app/README.md).",
+  "placeholderComingSoon": "This screen is planned in a later module.",
+  "@placeholderModule": { "placeholders": { "module": { "type": "String" } } },
+  "placeholderModule": "Planned in module {module}."
+}
