@@ -283,6 +283,8 @@ Rules:
 
 The family screen then shows both families: "Daughter of … (Patel family, Ahmedabad)" and "Wife of … (Shah family, London)", with her previous and current addresses and branches.
 
+(Built in M9. `family` has a readable `family_code` (FAM-00001) and an optional Gujarati name. `relationship_type` has `from_gender`, a `kind` (parent, child, spouse, sibling, grandparent, grandchild and others) and `is_system`; the 16 built-in types keep their codes and reverses, and only their names can change. Admin and Restricted Admin can add types (relationship_type.manage, as seeded). A relationship is ended with `end_kind` (`ended`, or `mistake` for a wrong entry) and a reason; its reverse ends with it, and nothing is deleted. Grandparents, grandchildren, uncles, aunts, in-laws and siblings through a shared parent are worked out on reading, not stored. A member is shown from one person's view ("Father", "Grandfather through Ramesh"). Family members outside the user's areas are shown with name, relationship, life status and branch only. `devotee_record_marriage` adds husband and wife links, can add the moving spouse to the other's family or a new family as the main family while the birth family stays as history, and can move their branch; a branch move never dates before the current branch began. The home address change is offered straight after, prefilled with the reason Marriage. Recording a marriage needs both spouses in the user's areas.)
+
 ### 3.8 Sant and seva
 
 **sant** — `name`, `name_gu`, `title`, `photo_path`, `is_active`, `notes`.

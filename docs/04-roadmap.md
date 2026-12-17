@@ -106,6 +106,7 @@ flowchart TD
 - **Screens**: FAM-01..06, ADM-06.
 - **Tests**: inverse edges correct by gender; marriage keeps birth family; Ahmedabad→London scenario end to end; no deletes.
 - **Acceptance**: Patel family of six created; daughter's marriage shows both families and both addresses.
+- **Status**: done 17 Dec 2026. Families with a readable code, a head, a home branch and members, each membership keeping its type, dates and reason; a devotee can have one main family and keep past ones. Relationships are entered once and their reverse is added from the other person's gender; ending one (or marking it a mistake) needs a reason and keeps it as history. Grandparents, in-laws, uncles and aunts are worked out on reading. The family page shows each member from one person's view, with current and previous addresses; members outside the user's areas show name, relationship and branch only. Recording a marriage adds husband and wife, can move one spouse into the other's family or a new one (the birth family stays as history) and change their branch, then offers to update the home address. Relationship types can be added by Admin and Restricted Admin. Assumptions: a marriage across areas needs Admin or Restricted Admin; a devotee's own family view comes with M11. Screens: Families, Family page, Record a marriage, family part of the profile, Relationship types (menu). 496 pgTAP tests, 142 app tests.
 
 ### M10 · Search and filters
 - **Scope**: search RPC with trigram matching, combined filters, keyset pagination, saved filters.
