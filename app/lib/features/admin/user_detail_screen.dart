@@ -6,6 +6,7 @@ import '../../core/admin/admin_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import 'permission_picker.dart';
+import 'user_areas.dart';
 
 class UserDetailScreen extends ConsumerWidget {
   const UserDetailScreen({required this.userId, super.key});
@@ -193,6 +194,9 @@ class _UserEditorState extends ConsumerState<_UserEditor> {
               l10n.saved,
             ),
           ),
+          const Divider(),
+          _Header(l10n.userAreas),
+          UserAreasSection(userId: user.userId),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.phonelink_lock),

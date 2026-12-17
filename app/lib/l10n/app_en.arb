@@ -129,5 +129,81 @@
   "roleNameRequired": "Enter a name for the role.",
   "roleDescription": "Description",
   "rolePermissions": "Permissions",
-  "roleAdminLocked": "The Admin role always has every permission."
+  "roleAdminLocked": "The Admin role always has every permission.",
+  "remove": "Remove",
+  "edit": "Edit",
+  "geoTitle": "Places",
+  "geoLevelCountry": "Country",
+  "geoLevelState": "State or union territory",
+  "geoLevelDistrict": "District",
+  "geoLevelCity": "City or village",
+  "geoLevelArea": "Area",
+  "geoAdd": "Add place",
+  "geoLevel": "Type",
+  "geoName": "Name in English",
+  "geoNameGu": "Name in Gujarati",
+  "geoPostalCodes": "PIN codes, separated by commas",
+  "geoNameRequired": "Enter a name.",
+  "geoMove": "Move",
+  "geoTurnOff": "Turn off",
+  "geoTurnOn": "Turn on",
+  "geoEmpty": "Nothing here yet.",
+  "geoSearch": "Search places",
+  "geoSearchHint": "Type at least 2 letters.",
+  "geoNoMatch": "No place found.",
+  "geoMoveTitle": "Move under which place?",
+  "branchesTitle": "Branches",
+  "branchesEmpty": "No branch yet.",
+  "branchAdd": "New branch",
+  "branchCode": "Code",
+  "branchCodeHint": "2 to 20 capital letters, numbers, - or _.",
+  "branchArchived": "Archived",
+  "branchOpen": "Branch open",
+  "branchCoverage": "Places it serves",
+  "branchNoCoverage": "It serves no place yet.",
+  "branchStopServing": "Stop serving",
+  "branchHistory": "Earlier places",
+  "branchSince": "Since {date}",
+  "@branchSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "branchRange": "{from} to {to}",
+  "@branchRange": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "branchStopTitle": "Stop serving {place}?",
+  "@branchStopTitle": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "branchStopBody": "The place stays in the branch's history.",
+  "userAreas": "Areas",
+  "userAreasHint": "An editor sees only the devotees in these areas. Admins and restricted admins see every area.",
+  "userAreasNone": "No area yet, so an editor sees no devotees.",
+  "userAreasAddPlace": "Add place",
+  "userAreasAddBranch": "Add branch",
+  "menuYourAreas": "Your areas: {areas}",
+  "menuAllAreas": "You see every area",
+  "menuNoAreas": "No area given to you yet",
+  "@menuYourAreas": {
+    "placeholders": {
+      "areas": {
+        "type": "String"
+      }
+    }
+  }
 }

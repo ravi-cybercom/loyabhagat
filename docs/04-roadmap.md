@@ -57,6 +57,7 @@ flowchart TD
 - **Database**: geo_level, geo_unit, branch, branch_coverage, user_geo_scope. **Screens**: ADM-01, ADM-02. **APIs**: geo search/picker, coverage.
 - **Tests**: path maintenance on rename/move; coverage includes descendants; no hard deletes.
 - **Acceptance**: India states/districts seeded; Admin creates a branch covering two cities.
+- **Status**: done 17 Dec 2026. One geography tree (country, state or union territory, district, city or village, area; levels can be skipped for places abroad), with paths that stay correct on rename and move; places are turned off, never deleted. Seeded: India, its 28 states and 8 union territories, and Gujarat's 34 districts, with Gujarati names to review. Branches with coverage history (ending coverage keeps the row). Staff areas: a user is limited to places and/or branches; Admin and Restricted Admin see every area; everyone else sees no area until given one. Screens: Places (ADM-02), Branches (ADM-01), Areas on a user's page, a place search used by all three. 107 pgTAP tests, 57 app tests. Which address decides an editor's area (Q8) is still open and is needed in M4.
 
 ### M4 · Devotee core and contacts
 - **Scope**: devotee record, contacts (E.164), languages, vehicles, branch assignment with history, archive, devotee code.

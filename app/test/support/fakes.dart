@@ -14,6 +14,8 @@ UserProfile profileWith({
   bool mfaRequired = false,
   String aal = 'aal1',
   String? name = 'Asha Patel',
+  bool globalScope = false,
+  List<String> scopes = const [],
 }) => UserProfile(
   userId: 'u1',
   displayName: name,
@@ -22,6 +24,8 @@ UserProfile profileWith({
   permissions: PermissionSet(permissions),
   mfaRequired: mfaRequired,
   aal: aal,
+  globalScope: globalScope,
+  scopes: scopes,
 );
 
 /// In-memory AuthRepository. Tests drive sign-in state through [emit].

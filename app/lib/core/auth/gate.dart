@@ -48,6 +48,8 @@ const _gateRoutes = {
 const _protectedScreens = {
   '/menu/users': Permission.userManage,
   '/menu/roles': Permission.roleManage,
+  '/menu/geography': Permission.geographyManage,
+  '/menu/branches': Permission.branchManage,
 };
 
 /// The redirect for [location], or null to stay. [tabAllowed] says whether a

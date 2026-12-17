@@ -95,6 +95,22 @@ void main() {
       );
       expect(go(Gate.ready, '/menu/roles', {Permission.userManage}), '/menu');
       expect(go(Gate.ready, '/menu/roles', {Permission.roleManage}), isNull);
+      expect(
+        go(Gate.ready, '/menu/geography/x', {Permission.userManage}),
+        '/menu',
+      );
+      expect(
+        go(Gate.ready, '/menu/geography/x', {Permission.geographyManage}),
+        isNull,
+      );
+      expect(
+        go(Gate.ready, '/menu/branches', {Permission.geographyManage}),
+        '/menu',
+      );
+      expect(
+        go(Gate.ready, '/menu/branches', {Permission.branchManage}),
+        isNull,
+      );
     });
     test('tabs need their permission', () {
       expect(go(Gate.ready, '/devotees', {}), '/home');

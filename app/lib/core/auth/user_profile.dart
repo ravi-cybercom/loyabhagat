@@ -11,6 +11,8 @@ class UserProfile {
     this.devoteeId,
     this.mfaRequired = false,
     this.aal = 'aal1',
+    this.globalScope = false,
+    this.scopes = const [],
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
@@ -24,6 +26,10 @@ class UserProfile {
     permissions: PermissionSet.fromJson(json['permissions']),
     mfaRequired: json['mfa_required'] as bool? ?? false,
     aal: json['aal'] as String? ?? 'aal1',
+    globalScope: json['global_scope'] as bool? ?? false,
+    scopes: [
+      for (final s in json['scopes'] as List<dynamic>? ?? const []) s as String,
+    ],
   );
 
   final String userId;
@@ -38,6 +44,12 @@ class UserProfile {
 
   /// Assurance level of this session: `aal1` (one factor) or `aal2`.
   final String aal;
+
+  /// The user sees every area (Admin, Restricted Admin).
+  final bool globalScope;
+
+  /// Names of the places and branches the user is limited to.
+  final List<String> scopes;
 
   /// True when the second factor is needed but this session has not given it.
   bool get needsSecondFactor => mfaRequired && aal != 'aal2';

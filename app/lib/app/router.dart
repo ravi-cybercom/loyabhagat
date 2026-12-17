@@ -9,6 +9,8 @@ import '../features/admin/roles_screen.dart';
 import '../features/admin/user_detail_screen.dart';
 import '../features/admin/users_screen.dart';
 import '../features/auth/mfa_screen.dart';
+import '../features/branches/branches_screen.dart';
+import '../features/geography/geography_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/auth/status_screens.dart';
 import '../features/home/home_screen.dart';
@@ -90,6 +92,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: ':id',
                     builder: (c, s) =>
                         UserDetailScreen(userId: s.pathParameters['id']!),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'geography',
+                builder: (c, s) => const GeographyScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (c, s) =>
+                        GeographyScreen(parentId: s.pathParameters['id']),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'branches',
+                builder: (c, s) => const BranchesScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (c, s) =>
+                        BranchDetailScreen(branchId: s.pathParameters['id']!),
                   ),
                 ],
               ),

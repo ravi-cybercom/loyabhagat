@@ -12,6 +12,8 @@ abstract final class Permission {
   static const dashboardView = 'dashboard.view';
   static const userManage = 'user.manage';
   static const roleManage = 'role.manage';
+  static const geographyManage = 'geography.manage';
+  static const branchManage = 'branch.manage';
   static const selfRead = 'self.read';
   static const selfFamilyRead = 'self.family.read';
 }

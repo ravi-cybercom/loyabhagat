@@ -54,6 +54,18 @@ class MenuScreen extends ConsumerWidget {
             ),
             isThreeLine: email != null && (profile?.roles.isNotEmpty ?? false),
           ),
+          if (profile != null)
+            ListTile(
+              key: const Key('menu-areas'),
+              leading: const Icon(Icons.place_outlined),
+              title: Text(
+                profile.globalScope
+                    ? l10n.menuAllAreas
+                    : profile.scopes.isEmpty
+                    ? l10n.menuNoAreas
+                    : l10n.menuYourAreas(profile.scopes.join('; ')),
+              ),
+            ),
           const Divider(),
           if (permissions.has(Permission.userManage))
             ListTile(
@@ -68,6 +80,20 @@ class MenuScreen extends ConsumerWidget {
               leading: const Icon(Icons.admin_panel_settings_outlined),
               title: Text(l10n.rolesTitle),
               onTap: () => context.go('/menu/roles'),
+            ),
+          if (permissions.has(Permission.geographyManage))
+            ListTile(
+              key: const Key('menu-geography'),
+              leading: const Icon(Icons.public),
+              title: Text(l10n.geoTitle),
+              onTap: () => context.go('/menu/geography'),
+            ),
+          if (permissions.has(Permission.branchManage))
+            ListTile(
+              key: const Key('menu-branches'),
+              leading: const Icon(Icons.account_tree_outlined),
+              title: Text(l10n.branchesTitle),
+              onTap: () => context.go('/menu/branches'),
             ),
           ListTile(
             key: const Key('menu-sign-out'),
