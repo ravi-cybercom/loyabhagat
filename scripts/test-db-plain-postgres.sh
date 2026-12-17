@@ -12,7 +12,7 @@ db="loyabhagat_test_$$"
 createdb "$db"
 trap 'dropdb --if-exists "$db"' EXIT
 
-psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$root/supabase/tests/local_shim/00_supabase_shim.sql"
+psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$root/scripts/plain-postgres-supabase-shim.sql"
 for f in "$root"/supabase/migrations/*.sql; do
   echo "migrate: $(basename "$f")"
   psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$f"

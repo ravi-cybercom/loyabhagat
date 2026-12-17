@@ -1,7 +1,8 @@
 -- Minimal stand-in for the parts of Supabase that our migrations use, so the
 -- migrations and pgTAP tests can run on a plain PostgreSQL server.
 -- NOT used by `supabase start` / `supabase test db` (the real Supabase stack
--- provides all of this). Used only by scripts/test-db-plain-postgres.sh.
+-- provides all of this). Used only by scripts/test-db-plain-postgres.sh. Kept outside supabase/tests
+-- because `supabase test db` runs every .sql file in that folder.
 
 do $$
 begin
