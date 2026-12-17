@@ -6,12 +6,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/devotee/devotee_models.dart';
 import '../../core/devotee/devotee_providers.dart';
+import '../../core/lifecycle/lifecycle_providers.dart';
 import '../../core/geo/geo_models.dart' show localName;
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../addresses/addresses_section.dart';
 import '../photos/photo_widgets.dart';
 import '../geography/geo_widgets.dart';
+import '../lifecycle/lifecycle_sections.dart';
 import 'devotee_dialogs.dart';
 import 'devotee_labels.dart';
 
@@ -28,7 +30,10 @@ class DevoteeProfileScreen extends ConsumerStatefulWidget {
 
 class _DevoteeProfileScreenState extends ConsumerState<DevoteeProfileScreen> {
   void _reload() {
-    ref.invalidate(devoteeDetailProvider(widget.devoteeId));
+    ref
+      ..invalidate(devoteeDetailProvider(widget.devoteeId))
+      ..invalidate(lifeStatusProvider(widget.devoteeId))
+      ..invalidate(adminSectionProvider(widget.devoteeId));
   }
 
   Future<void> _edit() async {
@@ -217,7 +222,11 @@ class _Body extends StatelessWidget {
                     ),
                   ),
                 if (d.lifeStatus == 'deceased')
-                  Chip(label: Text(l10n.devoteeDeceased)),
+                  Chip(
+                    key: const Key('devotee-deceased-badge'),
+                    avatar: const Icon(Icons.local_florist_outlined, size: 18),
+                    label: Text(l10n.devoteeDeceased),
+                  ),
               ],
             ),
           ),
@@ -284,6 +293,12 @@ class _Body extends StatelessWidget {
             child: Text(p.notes!),
           ),
         ],
+        LifeStatusSection(
+          devoteeId: d.id,
+          devoteeName: d.fullName,
+          dateOfBirth: p.dateOfBirth,
+        ),
+        AdminSectionView(devoteeId: d.id),
       ],
     );
   }

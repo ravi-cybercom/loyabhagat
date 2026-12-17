@@ -232,7 +232,7 @@ Indexes: GiST on `location`; btree on (`devotee_id`, `address_type`) where curre
 
 ### 3.4 Life status (additional requirement 3)
 
-`devotee.life_status` holds the current value. **devotee_life_status_history** keeps every change: `devotee_id`, `status`, `date_of_death`, `death_location`, `notes`, `changed_by`, `changed_at`. A deceased devotee can be restored to alive (data-entry mistake) only by an Admin, and that change is also recorded.
+`devotee.life_status` holds the current value. **devotee_life_status_history** keeps every change: `devotee_id`, `status`, `date_of_death`, `death_location`, `notes`, `changed_by`, `changed_at`. A deceased devotee can be restored to alive (data-entry mistake) only by an Admin, and that change is also recorded. (Built in M7 with its own permission, `devotee.life_status.restore`, held only by Admin.)
 
 When a devotee is marked deceased, `fn_mark_deceased` in one transaction:
 1. Writes the history row and sets `devotee.life_status = 'deceased'`.

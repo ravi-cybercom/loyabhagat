@@ -420,5 +420,87 @@
   "photoRemoveTitle": "Remove this photo?",
   "photoRemoveMessage": "It comes off the profile but is kept in the history. Give a reason.",
   "photoSaved": "Photo saved.",
-  "photoRemoved": "Photo removed."
+  "photoRemoved": "Photo removed.",
+  "lifeStatusTitle": "Life status",
+  "lifeMarkDeceased": "Mark as deceased",
+  "lifeDateOfDeath": "Date of death",
+  "lifeChooseDate": "Choose the date",
+  "lifeDateRequired": "Please choose the date of death.",
+  "lifeDateApproximate": "The date is approximate",
+  "lifePlace": "Place",
+  "lifeNotes": "Notes",
+  "lifeDeceasedWarning": "Any login this devotee has will be switched off. Their profile, family and history stay as they are.",
+  "lifeConfirmTitle": "Mark {name} as deceased?",
+  "@lifeConfirmTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lifeConfirmMessage": "Their login will be switched off. Only an Admin can undo this.",
+  "lifeMarkDone": "Marked as deceased.",
+  "lifeRestore": "Restore to alive",
+  "lifeRestoreMessage": "Use this only if the devotee was marked deceased by mistake. Their login stays off until an admin turns it on.",
+  "lifeRestoreDone": "Restored to alive.",
+  "lifeDiedOn": "Died {date}",
+  "@lifeDiedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lifeRecordedBy": "Recorded by {name} on {date}",
+  "@lifeRecordedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lifeHistory": "Life status history",
+  "lifeHistoryDeceased": "Marked deceased (died {date})",
+  "@lifeHistoryDeceased": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lifeHistoryAlive": "Restored to alive",
+  "adminSectionTitle": "Admin",
+  "adminSectionHint": "The devotee never sees this section.",
+  "associationStatus": "Association status",
+  "associationActive": "Active",
+  "associationInactive": "Inactive",
+  "associationTemporarilyAway": "Temporarily away",
+  "associationUnderReview": "Under review",
+  "associationChange": "Change",
+  "associationChangeTitle": "Change association status",
+  "associationNewStatus": "New status",
+  "associationStatusRequired": "Please choose the new status.",
+  "associationAdminNotes": "Admin notes (optional)",
+  "associationChangeDone": "Association status changed.",
+  "associationHistory": "Association status history",
+  "adminNotesTitle": "Admin notes",
+  "adminNoteAdd": "Add note",
+  "adminNoteNone": "No notes yet.",
+  "adminNoteText": "Note",
+  "adminNoteRequired": "Please write the note.",
+  "adminNoteType": "Type",
+  "noteTypeGeneral": "General",
+  "noteTypeStatus": "Status",
+  "noteTypeFamily": "Family",
+  "noteTypeVerification": "Verification",
+  "noteVisibility": "Who can see it",
+  "noteVisibilityAdminOnly": "Admins only",
+  "noteVisibilityAdminAndEditor": "Admins and editors",
+  "adminNoteAdded": "Note added.",
+  "adminNoteRemove": "Remove note",
+  "adminNoteRemoveMessage": "The note comes off the profile but stays in the records. Give a reason.",
+  "adminNoteRemoved": "Note removed."
 }

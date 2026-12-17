@@ -312,7 +312,10 @@ class _DevoteeTile extends StatelessWidget {
       trailing: d.isArchived
           ? Chip(label: Text(l10n.devoteeArchived))
           : d.isDeceased
-          ? Chip(label: Text(l10n.devoteeDeceased))
+          ? Chip(
+              key: Key('devotee-deceased-${d.id}'),
+              label: Text(l10n.devoteeDeceased),
+            )
           : null,
       onTap: onTap,
     );

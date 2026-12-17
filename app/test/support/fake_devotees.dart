@@ -69,6 +69,10 @@ class FakeDevoteeRepository implements DevoteeRepository {
     );
   }
 
+  /// Used by the fake lifecycle repository.
+  void setLifeStatus(String id, String status) =>
+      details[id] = _with(details[id]!, lifeStatus: status);
+
   Future<void> _record(String call) async {
     calls.add(call);
     if (failWith != null) throw failWith!;
@@ -78,6 +82,7 @@ class FakeDevoteeRepository implements DevoteeRepository {
     DevoteeDetail d, {
     DevoteeDraft? personal,
     String? recordStatus,
+    String? lifeStatus,
     BranchAssignment? branch,
     List<BranchAssignment>? history,
   }) {
@@ -92,6 +97,7 @@ class FakeDevoteeRepository implements DevoteeRepository {
       ].whereType<String>().where((s) => s.isNotEmpty).join(' '),
       personal: p,
       recordStatus: recordStatus ?? d.recordStatus,
+      lifeStatus: lifeStatus ?? d.lifeStatus,
       branch: branch ?? d.branch,
       branchHistory: history ?? d.branchHistory,
       canEdit: canEdit,
@@ -113,6 +119,7 @@ class FakeDevoteeRepository implements DevoteeRepository {
     final all = [
       for (final d in details.values)
         if ((includeArchived || !d.isArchived) &&
+            (includeDeceased || d.lifeStatus != 'deceased') &&
             (q.isEmpty ||
                 d.fullName.toLowerCase().contains(q) ||
                 d.code.toLowerCase().contains(q)))
@@ -127,6 +134,7 @@ class FakeDevoteeRepository implements DevoteeRepository {
                 .map((c) => c.value)
                 .firstOrNull,
             recordStatus: d.recordStatus,
+            lifeStatus: d.lifeStatus,
           ),
     ];
     return DevoteePage(all.skip(offset).take(limit).toList(), all.length);

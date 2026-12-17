@@ -308,6 +308,7 @@ class _DevoteePickerDialogState extends ConsumerState<DevoteePickerDialog> {
                         [
                           h.code,
                           if (h.fatherName != null) h.fatherName!,
+                          if (h.isDeceased) l10n.devoteeDeceased,
                         ].join(' · '),
                       ),
                       onTap: () => Navigator.pop(context, h),

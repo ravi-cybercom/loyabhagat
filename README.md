@@ -2,7 +2,7 @@
 
 Devotee management app for the Swaminarayan Sampraday: devotees, families, branches, geography, Sants, seva, map and dashboards. Flutter (Android first) with a Supabase (PostgreSQL) backend and free OpenStreetMap-based maps.
 
-**Current stage:** plan approved 17 Dec 2026. Built so far: M0 (project setup), M1 (database foundation: roles, permissions, audit log, security tests), M2 (sign-in with Google or an email code, two-step verification for admins, user and role management), M3 (geography tree, branches with coverage history, staff areas) M4 (devotee records, contacts, languages, vehicles, branch history, archive) M5 (addresses with history and the free map location picker) and M6 (photos, with female photos closed to the Restricted Admin in the database and storage). Next: M7 (life status and association status). Open questions are in the planning report, section 17.
+**Current stage:** plan approved 17 Dec 2026. Built so far: M0 (project setup), M1 (database foundation: roles, permissions, audit log, security tests), M2 (sign-in with Google or an email code, two-step verification for admins, user and role management), M3 (geography tree, branches with coverage history, staff areas) M4 (devotee records, contacts, languages, vehicles, branch history, archive), M5 (addresses with history and the free map location picker) M6 (photos, with female photos closed to the Restricted Admin in the database and storage) and M7 (marking a devotee deceased, admin-only association status and admin notes, each with history). Next: M8 (lookups: categories, Sant and seva). Open questions are in the planning report, section 17.
 
 ## Repository layout
 
