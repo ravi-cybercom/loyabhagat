@@ -11,6 +11,7 @@ abstract final class Permission {
   static const mapView = 'map.view';
   static const dashboardView = 'dashboard.view';
   static const userManage = 'user.manage';
+  static const roleManage = 'role.manage';
   static const selfRead = 'self.read';
   static const selfFamilyRead = 'self.family.read';
 }
@@ -32,4 +33,13 @@ class PermissionSet {
   bool hasAny(Iterable<String> codes) => codes.any(_codes.contains);
 
   bool get isEmpty => _codes.isEmpty;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PermissionSet &&
+      other._codes.length == _codes.length &&
+      other._codes.containsAll(_codes);
+
+  @override
+  int get hashCode => Object.hashAllUnordered(_codes);
 }

@@ -50,6 +50,7 @@ flowchart TD
 - **Screens**: AUTH-02..06, ADM-07, ADM-08. **APIs**: invite/disable user (Edge Function), get_my_permissions.
 - **Permissions**: user.manage. **Tests**: role switching, disabled user blocked, menus by permission.
 - **Acceptance**: Admin can invite an Editor with two geographic scopes; Editor sees only allowed menus.
+- **Status**: done 17 Dec 2026. Sign-in by Google or a 6-digit email code (Q2 answered); authenticator-app second step required for Admin and Restricted Admin and enforced in the database; users screen (add, roles, extra permissions, turn off, reset second step); roles screen (create, edit permissions); `admin-users` Edge Function. Geographic scopes move to M3 with the geography tables. 60 pgTAP tests, 5 function tests, 45 app tests. Setup steps: [05 · Sign-in setup](05-sign-in-setup.md).
 
 ### M3 · Geography and branches
 - **Scope**: geography tree with ltree paths, seed data, branch CRUD, branch coverage with history.

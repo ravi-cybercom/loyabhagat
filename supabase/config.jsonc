@@ -190,7 +190,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000"],
+    "additional_redirect_urls": ["https://127.0.0.1:3000", "org.loyabhagat.app://login-callback"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -282,13 +282,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Sign-in by email sends a 6-digit code (not a link). Both templates
+      // show {{ .Token }}; set the same text on the hosted project.
+      "template": {
+        "magic_link": {
+          "subject": "Your Loya Bhagat sign-in code",
+          "content_path": "./supabase/templates/email-code.html"
+        },
+        "confirmation": {
+          "subject": "Your Loya Bhagat sign-in code",
+          "content_path": "./supabase/templates/email-code.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
@@ -355,8 +360,8 @@
 
       // Control MFA via App Authenticator (TOTP)
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false
+        "enroll_enabled": true,
+        "verify_enabled": true
       },
 
       // Configure MFA via Phone Messaging
@@ -379,6 +384,17 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     "external": {
+      // Google sign-in. To try it locally, set the two env values (never
+      // commit them) and turn "enabled" on; see docs/05-sign-in-setup.md.
+      "google": {
+        "enabled": false,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)",
+        "redirect_uri": "",
+        "url": "",
+        "skip_nonce_check": true,
+        "email_optional": false
+      },
       "apple": {
         "enabled": false,
         "client_id": "",

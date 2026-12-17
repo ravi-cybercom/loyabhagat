@@ -1,0 +1,39 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/auth/auth_providers.dart';
+import '../../l10n/generated/app_localizations.dart';
+
+/// Home tab. The dashboard comes in M13; for now it greets the user and says
+/// when an admin has not given them access yet.
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final profile = ref.watch(profileProvider).value;
+    final permissions = ref.watch(permissionsProvider);
+    final name = profile?.displayName;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.navHome)),
+      body: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text(
+            name == null ? l10n.homeWelcomeNoName : l10n.homeWelcome(name),
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            permissions.isEmpty
+                ? l10n.homeNoAccess
+                : l10n.placeholderModule('M13'),
+            key: const Key('home-body'),
+          ),
+        ],
+      ),
+    );
+  }
+}

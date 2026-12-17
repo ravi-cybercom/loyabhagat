@@ -50,6 +50,26 @@ jobs:
       - name: Run pgTAP tests
         run: supabase test db
 
+  functions:
+    name: Server functions
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: supabase/functions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Format
+        run: deno fmt --check .
+      - name: Lint
+        run: deno lint
+      - name: Type check
+        run: deno check admin-users/index.ts
+      - name: Test
+        run: deno test admin-users/
+
   secrets:
     name: No secrets committed
     runs-on: ubuntu-latest

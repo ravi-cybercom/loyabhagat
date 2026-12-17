@@ -1,0 +1,105 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:loya_bhagat/app/router.dart';
+import 'package:loya_bhagat/core/auth/gate.dart';
+import 'package:loya_bhagat/core/auth/permissions.dart';
+
+import '../support/fakes.dart';
+
+Gate gate({
+  bool authLoading = false,
+  bool signedIn = true,
+  bool profileLoading = false,
+  bool profileFailed = false,
+  bool withProfile = true,
+  bool isActive = true,
+  bool mfaRequired = false,
+  String aal = 'aal1',
+}) => computeGate(
+  authLoading: authLoading,
+  signedIn: signedIn,
+  profileLoading: profileLoading,
+  profileFailed: profileFailed,
+  profile: withProfile
+      ? profileWith(isActive: isActive, mfaRequired: mfaRequired, aal: aal)
+      : null,
+);
+
+String? go(Gate g, String location, Set<String> permissions) {
+  final set = PermissionSet(permissions);
+  return redirectFor(
+    gate: g,
+    location: location,
+    permissions: set,
+    tabAllowed: (l) => tabAllowedFor(set, l),
+  );
+}
+
+void main() {
+  group('computeGate', () {
+    test('loading while the session is unknown', () {
+      expect(gate(authLoading: true), Gate.loading);
+    });
+    test('signed out', () => expect(gate(signedIn: false), Gate.signedOut));
+    test('loading while the profile loads', () {
+      expect(gate(withProfile: false, profileLoading: true), Gate.loading);
+    });
+    test('error when the profile fails', () {
+      expect(gate(withProfile: false, profileFailed: true), Gate.error);
+    });
+    test(
+      'inactive account',
+      () => expect(gate(isActive: false), Gate.inactive),
+    );
+    test('admin without second factor', () {
+      expect(gate(mfaRequired: true), Gate.needsSecondFactor);
+    });
+    test('admin with second factor', () {
+      expect(gate(mfaRequired: true, aal: 'aal2'), Gate.ready);
+    });
+    test('editor needs no second factor', () => expect(gate(), Gate.ready));
+    test('inactive wins over second factor', () {
+      expect(gate(isActive: false, mfaRequired: true), Gate.inactive);
+    });
+  });
+
+  group('redirectFor', () {
+    test('signed out users always go to sign-in', () {
+      expect(go(Gate.signedOut, '/home', {}), '/sign-in');
+      expect(
+        go(Gate.signedOut, '/menu/users', {Permission.userManage}),
+        '/sign-in',
+      );
+      expect(go(Gate.signedOut, '/sign-in', {}), isNull);
+    });
+    test('second factor screen until verified', () {
+      expect(go(Gate.needsSecondFactor, '/home', {}), '/mfa');
+      expect(go(Gate.needsSecondFactor, '/mfa', {}), isNull);
+    });
+    test('disabled accounts see only the disabled screen', () {
+      expect(go(Gate.inactive, '/devotees', {}), '/account-disabled');
+    });
+    test('ready users leave the sign-in screens', () {
+      expect(go(Gate.ready, '/sign-in', {}), '/home');
+      expect(go(Gate.ready, '/mfa', {}), '/home');
+      expect(go(Gate.ready, '/splash', {}), '/home');
+    });
+    test('admin screens need their permission', () {
+      expect(go(Gate.ready, '/menu/users', {}), '/menu');
+      expect(
+        go(Gate.ready, '/menu/users/abc', {Permission.roleManage}),
+        '/menu',
+      );
+      expect(
+        go(Gate.ready, '/menu/users/abc', {Permission.userManage}),
+        isNull,
+      );
+      expect(go(Gate.ready, '/menu/roles', {Permission.userManage}), '/menu');
+      expect(go(Gate.ready, '/menu/roles', {Permission.roleManage}), isNull);
+    });
+    test('tabs need their permission', () {
+      expect(go(Gate.ready, '/devotees', {}), '/home');
+      expect(go(Gate.ready, '/devotees', {Permission.devoteeRead}), isNull);
+      expect(go(Gate.ready, '/menu', {}), isNull);
+    });
+  });
+}

@@ -2,7 +2,7 @@
 
 Devotee management app for the Swaminarayan Sampraday: devotees, families, branches, geography, Sants, seva, map and dashboards. Flutter (Android first) with a Supabase (PostgreSQL) backend and free OpenStreetMap-based maps.
 
-**Current stage:** plan approved 17 Dec 2026. Built so far: M0 (project setup) and M1 (database foundation: roles, permissions, audit log, security tests). Next: M2 (sign-in and user management). Open questions are in the planning report, section 17.
+**Current stage:** plan approved 17 Dec 2026. Built so far: M0 (project setup), M1 (database foundation: roles, permissions, audit log, security tests) and M2 (sign-in with Google or an email code, two-step verification for admins, user and role management). Next: M3 (geography and branches). Open questions are in the planning report, section 17.
 
 ## Repository layout
 
@@ -12,8 +12,9 @@ Devotee management app for the Swaminarayan Sampraday: devotees, families, branc
 | `app/` | Flutter Android app ([app/README.md](app/README.md)) |
 | `supabase/migrations/` | Database migrations, applied in filename order |
 | `supabase/tests/database/` | pgTAP tests for tables, permissions and security rules |
+| `supabase/functions/` | Server functions (Deno), e.g. `admin-users` for invites and turning accounts off |
 | `scripts/` | Developer scripts |
-| `.github/workflows/ci.yml` | CI: app format/analyze/test/build, database tests, secret check |
+| `.github/workflows/ci.yml` | CI: app format/analyze/test/build, database tests, server function tests, secret check |
 
 ## Planning documents
 
@@ -23,6 +24,7 @@ Devotee management app for the Swaminarayan Sampraday: devotees, families, branc
 | [02 · Database design](docs/02-database-design.md) | ER diagrams, table definitions, business rules, how permissions are enforced |
 | [03 · Screen inventory](docs/03-screen-inventory.md) | Navigation, all screens by role, key user flows |
 | [04 · Roadmap](docs/04-roadmap.md) | Modules in build order with scope, dependencies, tests and acceptance criteria |
+| [05 · Sign-in setup](docs/05-sign-in-setup.md) | Google and email-code sign-in, two-step verification, first admin, hosted project steps |
 
 ## Local development
 
@@ -42,13 +44,13 @@ PGHOST=... PGPORT=... PGUSER=postgres scripts/test-db-plain-postgres.sh
 
 ### First admin
 
-After the first person signs up (M2), make them Admin once from the Supabase SQL editor:
+After the first person signs in once, make them Admin from the Supabase SQL editor (full steps in [docs/05-sign-in-setup.md](docs/05-sign-in-setup.md)):
 
 ```sql
 select core.bootstrap_admin('their-email@example.org');
 ```
 
-This function cannot be called from the app.
+This function cannot be called from the app. At their next sign-in the app asks them to set up an authenticator app, because Admin needs two-step verification.
 
 ## Security model in one paragraph
 

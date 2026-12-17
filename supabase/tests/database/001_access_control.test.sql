@@ -24,9 +24,10 @@ from (values ('00000000-0000-0000-0000-0000000000a1', 'admin'),
              ('00000000-0000-0000-0000-0000000000a4', 'devotee')) v(uid, code)
 join core.role r on r.code = v.code;
 
+-- Sessions here are verified with a second factor (aal2); M2 tests cover aal1.
 create function pg_temp.login_as(p_uid uuid) returns void language plpgsql as $$
 begin
-  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   execute 'set local role authenticated';
 end $$;
 

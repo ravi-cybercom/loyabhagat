@@ -1,18 +1,198 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../shared/async_view.dart';
 
-/// Placeholder until M2 adds Supabase sign-in.
-class SignInScreen extends StatelessWidget {
+/// Sign in with Google, or with a 6-digit code sent by email.
+class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
+
+  @override
+  ConsumerState<SignInScreen> createState() => _SignInScreenState();
+}
+
+class _SignInScreenState extends ConsumerState<SignInScreen> {
+  final _email = TextEditingController();
+  final _code = TextEditingController();
+  String? _codeSentTo;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _sendCode() async {
+    final l10n = AppLocalizations.of(context);
+    final email = _email.text.trim().toLowerCase();
+    if (!isValidEmail(email)) {
+      setState(() => _error = l10n.errorInvalidEmail);
+      return;
+    }
+    await _run(() async {
+      await ref.read(authRepositoryProvider).sendEmailCode(email);
+      if (mounted) {
+        setState(() {
+          _codeSentTo = email;
+          _code.clear();
+        });
+      }
+    });
+  }
+
+  Future<void> _verify() async {
+    final l10n = AppLocalizations.of(context);
+    final email = _codeSentTo;
+    if (email == null) return;
+    if (!isSixDigitCode(_code.text)) {
+      setState(() => _error = l10n.errorInvalidCode);
+      return;
+    }
+    await _run(
+      () => ref
+          .read(authRepositoryProvider)
+          .verifyEmailCode(email: email, code: _code.text.trim()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final sentTo = _codeSentTo;
+
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.signInTitle)),
-      body: Center(
-        child: Text(l10n.signInComingSoon, textAlign: TextAlign.center),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.appTitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.signInSubtitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 32),
+                  if (sentTo == null) ...[
+                    FilledButton.icon(
+                      key: const Key('google'),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                              ref.read(authRepositoryProvider).signInWithGoogle,
+                            ),
+                      icon: const Icon(Icons.account_circle_outlined),
+                      label: Text(l10n.signInWithGoogle),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(l10n.signInOr, textAlign: TextAlign.center),
+                    const SizedBox(height: 24),
+                    TextField(
+                      key: const Key('email'),
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _busy ? null : _sendCode(),
+                      decoration: InputDecoration(
+                        labelText: l10n.signInEmailLabel,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      key: const Key('send-code'),
+                      onPressed: _busy ? null : _sendCode,
+                      child: Text(l10n.signInSendCode),
+                    ),
+                  ] else ...[
+                    Text(l10n.signInCodeSent(sentTo)),
+                    const SizedBox(height: 16),
+                    TextField(
+                      key: const Key('code'),
+                      controller: _code,
+                      keyboardType: TextInputType.number,
+                      autofillHints: const [AutofillHints.oneTimeCode],
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(6),
+                      ],
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _busy ? null : _verify(),
+                      decoration: InputDecoration(
+                        labelText: l10n.codeLabel,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      key: const Key('verify'),
+                      onPressed: _busy ? null : _verify,
+                      child: Text(l10n.signInVerify),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: _busy ? null : _sendCode,
+                      child: Text(l10n.signInResend),
+                    ),
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                              _codeSentTo = null;
+                              _error = null;
+                            }),
+                      child: Text(l10n.signInUseOtherEmail),
+                    ),
+                  ],
+                  if (_busy) ...[
+                    const SizedBox(height: 16),
+                    const Center(child: CircularProgressIndicator()),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      _error!,
+                      key: const Key('sign-in-error'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

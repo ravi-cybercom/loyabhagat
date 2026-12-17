@@ -1,0 +1,75 @@
+import 'permissions.dart';
+import 'user_profile.dart';
+
+/// Where the signed-in state lets the user go.
+enum Gate {
+  /// Session or profile still loading.
+  loading,
+  signedOut,
+
+  /// Role needs an authenticator code that this session has not given.
+  needsSecondFactor,
+
+  /// An admin turned the account off.
+  inactive,
+
+  /// The profile could not be loaded.
+  error,
+  ready,
+}
+
+Gate computeGate({
+  required bool authLoading,
+  required bool signedIn,
+  required bool profileLoading,
+  required bool profileFailed,
+  required UserProfile? profile,
+}) {
+  if (authLoading) return Gate.loading;
+  if (!signedIn) return Gate.signedOut;
+  if (profile == null) {
+    if (profileFailed) return Gate.error;
+    return profileLoading ? Gate.loading : Gate.error;
+  }
+  if (!profile.isActive) return Gate.inactive;
+  if (profile.needsSecondFactor) return Gate.needsSecondFactor;
+  return Gate.ready;
+}
+
+const _gateRoutes = {
+  Gate.loading: '/splash',
+  Gate.signedOut: '/sign-in',
+  Gate.needsSecondFactor: '/mfa',
+  Gate.inactive: '/account-disabled',
+  Gate.error: '/session-error',
+};
+
+/// Screens that need a permission, apart from the bottom tabs.
+const _protectedScreens = {
+  '/menu/users': Permission.userManage,
+  '/menu/roles': Permission.roleManage,
+};
+
+/// The redirect for [location], or null to stay. [tabAllowed] says whether a
+/// bottom-tab path is visible for the user (null for paths that are not tabs).
+String? redirectFor({
+  required Gate gate,
+  required String location,
+  required PermissionSet permissions,
+  required bool? Function(String location) tabAllowed,
+}) {
+  final target = _gateRoutes[gate];
+  if (target != null) {
+    return location == target ? null : target;
+  }
+  // Ready: leave the sign-in screens.
+  if (_gateRoutes.values.contains(location)) return '/home';
+
+  for (final entry in _protectedScreens.entries) {
+    if (location.startsWith(entry.key) && !permissions.has(entry.value)) {
+      return '/menu';
+    }
+  }
+  if (tabAllowed(location) == false) return '/home';
+  return null;
+}

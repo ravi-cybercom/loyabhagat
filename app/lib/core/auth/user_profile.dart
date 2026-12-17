@@ -9,6 +9,8 @@ class UserProfile {
     required this.roles,
     required this.permissions,
     this.devoteeId,
+    this.mfaRequired = false,
+    this.aal = 'aal1',
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
@@ -20,6 +22,8 @@ class UserProfile {
       for (final r in json['roles'] as List<dynamic>? ?? const []) r as String,
     ],
     permissions: PermissionSet.fromJson(json['permissions']),
+    mfaRequired: json['mfa_required'] as bool? ?? false,
+    aal: json['aal'] as String? ?? 'aal1',
   );
 
   final String userId;
@@ -28,4 +32,13 @@ class UserProfile {
   final String? devoteeId;
   final List<String> roles;
   final PermissionSet permissions;
+
+  /// The user holds a role that needs a second factor (authenticator app).
+  final bool mfaRequired;
+
+  /// Assurance level of this session: `aal1` (one factor) or `aal2`.
+  final String aal;
+
+  /// True when the second factor is needed but this session has not given it.
+  bool get needsSecondFactor => mfaRequired && aal != 'aal2';
 }

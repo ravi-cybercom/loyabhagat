@@ -342,7 +342,7 @@ Critical points where I recommend a different approach than the brief:
 
 **Must answer before database work starts**
 - **Q1 Scale**: roughly how many devotees at launch, and how many admin/editor users? Will devotees self-register from day one, or is the first release admin-only?
-- **Q2 Sign-in method** for devotees: phone OTP (needs a paid SMS provider), Google sign-in (free), email OTP (free with an email provider), or a mix?
+- **Q2 Sign-in method** for devotees: phone OTP (needs a paid SMS provider), Google sign-in (free), email OTP (free with an email provider), or a mix? **Answered 17 Dec 2026: Google and email code.**
 - **Q3 Devotee ID format**: any existing numbering to keep (e.g. from current registers)? Should branch code be part of it?
 - **Q4 Temporary/out-of-town**: OK to store "living away" details (reason, employment location, expected return) on the current residential address, and use the separate Temporary type only for additional part-time places?
 - **Q5 Languages and names**: should names be stored in both Gujarati and English script? Should the app UI be bilingual from version 1?

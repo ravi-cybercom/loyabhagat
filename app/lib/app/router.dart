@@ -3,38 +3,65 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/auth/auth_providers.dart';
+import '../core/auth/gate.dart';
+import '../core/auth/permissions.dart';
+import '../features/admin/roles_screen.dart';
+import '../features/admin/user_detail_screen.dart';
+import '../features/admin/users_screen.dart';
+import '../features/auth/mfa_screen.dart';
 import '../features/auth/sign_in_screen.dart';
+import '../features/auth/status_screens.dart';
+import '../features/home/home_screen.dart';
+import '../features/menu/menu_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'destinations.dart';
 import 'shell.dart';
 
+/// Whether a bottom-tab path is visible for these permissions, or null if the
+/// location is not a tab.
+bool? tabAllowedFor(PermissionSet permissions, String location) {
+  final tab = allDestinations.where((d) => location.startsWith(d.path));
+  if (tab.isEmpty) return null;
+  return destinationsFor(permissions).any((d) => d.path == tab.first.path);
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
+  // Re-run the redirect whenever the session or permissions change.
+  final refresh = ValueNotifier<int>(0);
+  ref
+    ..listen(gateProvider, (_, _) => refresh.value++)
+    ..listen(permissionsProvider, (_, _) => refresh.value++)
+    ..onDispose(refresh.dispose);
+
   return GoRouter(
     initialLocation: '/home',
+    refreshListenable: refresh,
     redirect: (context, state) {
-      // Never let a user open a tab they are not allowed to see, even by deep
-      // link. (The database still enforces access on every request.)
       final permissions = ref.read(permissionsProvider);
-      final allowed = destinationsFor(permissions).map((d) => d.path);
-      final tab = allDestinations.where(
-        (d) => state.matchedLocation.startsWith(d.path),
+      return redirectFor(
+        gate: ref.read(gateProvider),
+        location: state.matchedLocation,
+        permissions: permissions,
+        tabAllowed: (l) => tabAllowedFor(permissions, l),
       );
-      if (tab.isNotEmpty && !allowed.contains(tab.first.path)) return '/home';
-      return null;
     },
     routes: [
+      GoRoute(path: '/splash', builder: (c, s) => const SplashScreen()),
+      GoRoute(path: '/sign-in', builder: (c, s) => const SignInScreen()),
+      GoRoute(path: '/mfa', builder: (c, s) => const MfaScreen()),
       GoRoute(
-        path: '/sign-in',
-        builder: (context, state) => const SignInScreen(),
+        path: '/account-disabled',
+        builder: (c, s) => const AccountDisabledScreen(),
+      ),
+      GoRoute(
+        path: '/session-error',
+        builder: (c, s) => const SessionErrorScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) =>
             AppShell(location: state.matchedLocation, child: child),
         routes: [
-          GoRoute(
-            path: '/home',
-            builder: (c, s) => _placeholder(c, (l) => l.navHome, 'M13'),
-          ),
+          GoRoute(path: '/home', builder: (c, s) => const HomeScreen()),
           GoRoute(
             path: '/devotees',
             builder: (c, s) => _placeholder(c, (l) => l.navDevotees, 'M4'),
@@ -53,7 +80,31 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/menu',
-            builder: (c, s) => _placeholder(c, (l) => l.navMenu, 'M2'),
+            builder: (c, s) => const MenuScreen(),
+            routes: [
+              GoRoute(
+                path: 'users',
+                builder: (c, s) => const UsersScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (c, s) =>
+                        UserDetailScreen(userId: s.pathParameters['id']!),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'roles',
+                builder: (c, s) => const RolesScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':code',
+                    builder: (c, s) =>
+                        RoleDetailScreen(code: s.pathParameters['code']!),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),
