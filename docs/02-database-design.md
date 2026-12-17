@@ -289,6 +289,8 @@ The family screen then shows both families: "Daughter of … (Patel family, Ahme
 **sant_branch** — many-to-many with `valid_from`, `valid_to`.
 **seva_type** (lookup, admin-extendable; seeded with the nine examples in the spec).
 
+(Built in M8. `sant` keeps `photo_id`; the photo and its thumbnail sit in the private `sant-photos` bucket, readable by active staff with devotee.read or sant.manage. Sant photos are not under the female-photo rule, a working assumption for Q12. `devotee_seva` also has an optional `level`, `can_help` or `experienced`, and every link keeps `end_reason`; links are ended, never deleted.)
+
 ### 3.9 Users, roles and permissions
 
 **app_user** — `id` = `auth.users.id`, `devotee_id` (nullable; staff users may not be devotees), `display_name`, `is_active`, `last_login_at`.
