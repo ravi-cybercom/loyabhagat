@@ -348,7 +348,7 @@ Critical points where I recommend a different approach than the brief:
 - **Q5 Languages and names**: should names be stored in both Gujarati and English script? Should the app UI be bilingual from version 1?
 - **Q6 House ownership**: are Owned and Rented enough, or add "Family-owned (parents/relatives)" and "Unknown"?
 - **Q7 Association status for new devotees**: start as Under Review until approved, then Active?
-- **Q8 Editor scope**: which address decides whether a devotee is inside an editor's area: current residential (my suggestion), permanent, or branch assignment? What happens when a devotee moves out of the editor's area: does the editor lose access immediately?
+- **Q8 Editor scope** *(answered 17 Dec 2026: an editor can see and edit a devotee whose home address or temporary address is inside their area; until addresses exist in M5, the devotee's branch decides)*: which address decides whether a devotee is inside an editor's area: current residential (my suggestion), permanent, or branch assignment? What happens when a devotee moves out of the editor's area: does the editor lose access immediately?
 - **Q9 Restricted Admin and other sensitive data**: is the restriction only about female photographs, or also female devotees' contact numbers/addresses?
 
 **Needed before the relevant module**
