@@ -117,5 +117,20 @@ void main() {
       expect(go(Gate.ready, '/devotees', {Permission.devoteeRead}), isNull);
       expect(go(Gate.ready, '/menu', {}), isNull);
     });
+    test('adding and editing devotees need their permission', () {
+      const read = Permission.devoteeRead;
+      expect(go(Gate.ready, '/devotees/new', {read}), '/devotees');
+      expect(
+        go(Gate.ready, '/devotees/new', {read, Permission.devoteeCreate}),
+        isNull,
+      );
+      expect(go(Gate.ready, '/devotees/abc', {read}), isNull);
+      expect(go(Gate.ready, '/devotees/abc/edit', {read}), '/devotees');
+      expect(
+        go(Gate.ready, '/devotees/abc/edit', {read, Permission.devoteeUpdate}),
+        isNull,
+      );
+      expect(go(Gate.ready, '/devotees/new', {}), '/home');
+    });
   });
 }

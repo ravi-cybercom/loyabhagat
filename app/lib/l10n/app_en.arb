@@ -205,5 +205,129 @@
         "type": "String"
       }
     }
-  }
+  },
+  "devoteeAdd": "Add devotee",
+  "devoteesEmpty": "No devotees yet in your areas.",
+  "devoteesNoMatch": "No devotee matches this search.",
+  "loadMore": "Load more",
+  "devoteesSearch": "Search by name, code or phone",
+  "devoteesShowDeceased": "Include deceased",
+  "devoteesShowArchived": "Include archived",
+  "devoteesCount": "{count, plural, =1{1 devotee} other{{count} devotees}}",
+  "@devoteesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "devoteeAgeYears": "{age} yrs",
+  "@devoteeAgeYears": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "devoteeArchived": "Archived",
+  "devoteeDeceased": "Deceased",
+  "devoteeBranchChanged": "Branch changed.",
+  "devoteeArchiveTitle": "Archive this devotee?",
+  "devoteeArchiveMessage": "The record is hidden from everyone without archive access. Nothing is deleted, and it can be restored.",
+  "devoteeArchive": "Archive",
+  "devoteeArchiveDone": "Devotee archived.",
+  "devoteeRestore": "Restore",
+  "devoteeRestoreDone": "Devotee restored.",
+  "devoteeApproximate": "{date} (approximate)",
+  "@devoteeApproximate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "devoteeYears": "{years, plural, =1{1 year} other{{years} years}}",
+  "@devoteeYears": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "devoteeFather": "Father's name",
+  "devoteeGender": "Gender",
+  "devoteeDob": "Date of birth",
+  "devoteeBloodGroup": "Blood group",
+  "devoteeEducation": "Education",
+  "devoteeOccupation": "Occupation",
+  "devoteeJoinedOn": "Joined the Sansthan on",
+  "devoteeJoinedThrough": "Joined through",
+  "devoteeJoinedThroughHelp": "A name, or pick a devotee below",
+  "devoteePickDevotee": "Pick a devotee",
+  "devoteeVehicles": "Vehicles",
+  "devoteeOverview": "Details",
+  "devoteeContacts": "Phone and email",
+  "devoteeNoContacts": "No phone or email yet",
+  "devoteeLanguages": "Languages",
+  "devoteeBranch": "Branch",
+  "devoteeNoBranch": "No branch",
+  "devoteeNoBranches": "You have no branches in your areas yet. Ask an admin to give you an area with a branch.",
+  "devoteeSince": "Since {date}",
+  "@devoteeSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "devoteeFromTo": "{from} to {to}",
+  "@devoteeFromTo": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "devoteeChangeBranch": "Change branch",
+  "devoteeNewBranch": "New branch",
+  "devoteeMoveFrom": "Moves on",
+  "devoteeBranchHistory": "Earlier branches",
+  "devoteeBranchRequired": "Choose a branch.",
+  "devoteeNotes": "Notes",
+  "devoteeContactPrimary": "Main number",
+  "devoteeContactWhatsapp": "WhatsApp",
+  "devoteeContactAdd": "Add phone or email",
+  "devoteeCall": "Call",
+  "devoteeEmail": "Send email",
+  "devoteeCannotEdit": "You cannot edit this devotee.",
+  "devoteePhoneInvalid": "Enter a valid phone number.",
+  "devoteeFixErrors": "Please fix the marked fields.",
+  "devoteeEditTitle": "Edit devotee",
+  "devoteeName": "Name",
+  "devoteeFirstName": "First name",
+  "devoteeMiddleName": "Middle name",
+  "devoteeSurname": "Surname",
+  "devoteeFirstNameGu": "First name in Gujarati",
+  "devoteeMiddleNameGu": "Middle name in Gujarati",
+  "devoteeSurnameGu": "Surname in Gujarati",
+  "devoteeDobApproximate": "The date is approximate",
+  "devoteeJoining": "Joining",
+  "genderMale": "Male",
+  "genderFemale": "Female",
+  "vehicleCar": "Car",
+  "vehicleBike": "Two-wheeler",
+  "vehicleOther": "Other",
+  "contactMobile": "Mobile",
+  "contactLandline": "Landline",
+  "contactEmail": "Email",
+  "reason": "Reason",
+  "reasonRequired": "Please give a reason.",
+  "fieldRequired": "Required",
+  "notSet": "Not set",
+  "clear": "Clear",
+  "less": "Fewer",
+  "more": "More"
 }

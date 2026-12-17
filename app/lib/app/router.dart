@@ -10,6 +10,9 @@ import '../features/admin/user_detail_screen.dart';
 import '../features/admin/users_screen.dart';
 import '../features/auth/mfa_screen.dart';
 import '../features/branches/branches_screen.dart';
+import '../features/devotees/devotee_form_screen.dart';
+import '../features/devotees/devotee_list_screen.dart';
+import '../features/devotees/devotee_profile_screen.dart';
 import '../features/geography/geography_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/auth/status_screens.dart';
@@ -66,7 +69,25 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(path: '/home', builder: (c, s) => const HomeScreen()),
           GoRoute(
             path: '/devotees',
-            builder: (c, s) => _placeholder(c, (l) => l.navDevotees, 'M4'),
+            builder: (c, s) => const DevoteeListScreen(),
+            routes: [
+              GoRoute(
+                path: 'new',
+                builder: (c, s) => const DevoteeFormScreen(),
+              ),
+              GoRoute(
+                path: ':id',
+                builder: (c, s) =>
+                    DevoteeProfileScreen(devoteeId: s.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'edit',
+                    builder: (c, s) =>
+                        DevoteeFormScreen(devoteeId: s.pathParameters['id']),
+                  ),
+                ],
+              ),
+            ],
           ),
           GoRoute(
             path: '/families',

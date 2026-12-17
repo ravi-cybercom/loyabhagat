@@ -7,6 +7,8 @@
 abstract final class Permission {
   static const devoteeRead = 'devotee.read';
   static const devoteeCreate = 'devotee.create';
+  static const devoteeUpdate = 'devotee.update';
+  static const devoteeArchive = 'devotee.archive';
   static const familyRead = 'family.read';
   static const mapView = 'map.view';
   static const dashboardView = 'dashboard.view';

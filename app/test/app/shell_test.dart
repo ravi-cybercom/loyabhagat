@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loya_bhagat/core/auth/permissions.dart';
 
@@ -30,6 +31,6 @@ void main() {
     await pumpSignedIn(tester, {Permission.devoteeRead});
     await tester.tap(find.text('Devotees'));
     await tester.pumpAndSettle();
-    expect(find.text('Planned in module M4.'), findsOneWidget);
+    expect(find.byKey(const Key('devotee-search')), findsOneWidget);
   });
 }

@@ -52,6 +52,12 @@ const _protectedScreens = {
   '/menu/branches': Permission.branchManage,
 };
 
+/// Devotee screens that need more than the tab's devotee.read.
+final _devoteeScreens = [
+  (RegExp(r'^/devotees/new$'), Permission.devoteeCreate),
+  (RegExp(r'^/devotees/[^/]+/edit$'), Permission.devoteeUpdate),
+];
+
 /// The redirect for [location], or null to stay. [tabAllowed] says whether a
 /// bottom-tab path is visible for the user (null for paths that are not tabs).
 String? redirectFor({
@@ -73,5 +79,10 @@ String? redirectFor({
     }
   }
   if (tabAllowed(location) == false) return '/home';
+  for (final (pattern, permission) in _devoteeScreens) {
+    if (pattern.hasMatch(location) && !permissions.has(permission)) {
+      return '/devotees';
+    }
+  }
   return null;
 }

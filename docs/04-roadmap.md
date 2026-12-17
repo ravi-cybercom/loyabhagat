@@ -57,7 +57,7 @@ flowchart TD
 - **Database**: geo_level, geo_unit, branch, branch_coverage, user_geo_scope. **Screens**: ADM-01, ADM-02. **APIs**: geo search/picker, coverage.
 - **Tests**: path maintenance on rename/move; coverage includes descendants; no hard deletes.
 - **Acceptance**: India states/districts seeded; Admin creates a branch covering two cities.
-- **Status**: done 17 Dec 2026. One geography tree (country, state or union territory, district, city or village, area; levels can be skipped for places abroad), with paths that stay correct on rename and move; places are turned off, never deleted. Seeded: India, its 28 states and 8 union territories, and Gujarat's 34 districts, with Gujarati names to review. Branches with coverage history (ending coverage keeps the row). Staff areas: a user is limited to places and/or branches; Admin and Restricted Admin see every area; everyone else sees no area until given one. Screens: Places (ADM-02), Branches (ADM-01), Areas on a user's page, a place search used by all three. 107 pgTAP tests, 57 app tests. Which address decides an editor's area (Q8) is still open and is needed in M4.
+- **Status**: done 17 Dec 2026. One geography tree (country, state or union territory, district, city or village, area; levels can be skipped for places abroad), with paths that stay correct on rename and move; places are turned off, never deleted. Seeded: India, its 28 states and 8 union territories, and Gujarat's 34 districts, with Gujarati names to review. Branches with coverage history (ending coverage keeps the row). Staff areas: a user is limited to places and/or branches; Admin and Restricted Admin see every area; everyone else sees no area until given one. Screens: Places (ADM-02), Branches (ADM-01), Areas on a user's page, a place search used by all three. 107 pgTAP tests, 57 app tests. Which address decides an editor's area (Q8) was answered on 17 Dec 2026: the home address or a temporary address.
 
 ### M4 · Devotee core and contacts
 - **Scope**: devotee record, contacts (E.164), languages, vehicles, branch assignment with history, archive, devotee code.
@@ -66,13 +66,14 @@ flowchart TD
 - **Permissions**: devotee.read/create/update/archive with geographic scope.
 - **Tests**: Editor cannot read/write out-of-scope devotees via API; age computed; one primary mobile.
 - **Acceptance**: create, edit, archive devotee; branch change keeps history.
+- **Status**: done 17 Dec 2026. Devotee records with a code (LB-000001), names in English and Gujarati, father's name, date of birth (can be marked approximate), blood group, education, occupation, joining date and who they joined through; phone numbers stored in E.164 (Indian numbers without +91 are understood); one main mobile; WhatsApp flag; languages; vehicles; branch with history (a change needs a reason and closes the old row); archive and restore with a reason (needs devotee.archive). Database functions replace the planned v_devotee_current view, so every read checks permission and area. Until addresses exist, an editor's devotees are those in branches inside the editor's areas; M5 adds the home or temporary address rule (Q8). Screens: Devotees list with search and paging, profile, add and edit, change branch, archive. Erasing a devotee's personal data (BR-40) waits until addresses (M5) and photos (M6) exist. 152 pgTAP tests, 73 app tests.
 
 ### M5 · Addresses and map location picker *(additional requirements 1, 2, 7)*
 - **Scope**: devotee_address with types, ownership, validity, living-away details; change-address function; map picker with MapLibre + OpenFreeMap; GPS; optional reverse-geocoding proxy; computed "outside home city" and "outside branch area".
 - **Database**: devotee_address, v_devotee_address (coordinate masking), fn_change_address.
 - **Screens**: ADDR-01..04, profile Addresses tab. **APIs**: change_address, verify_address, reverse_geocode (Edge Function, cached, 1 req/s).
-- **Permissions**: location.view_coordinates, scope.
-- **Tests**: history preserved on change; one current permanent/residential; coordinates hidden without permission; Ahmedabad→Mumbai scenario computes "outside home city".
+- **Permissions**: location.view_coordinates, scope. An editor sees and edits a devotee whose current home address or current temporary address is inside the editor's areas, or whose branch is (Q8, answered 17 Dec 2026): replace `core.devotee_in_scope()`.
+- **Tests**: history preserved on change; one current permanent/residential; editor reaches a devotee through a temporary address in their area and loses access when it ends; coordinates hidden without permission; Ahmedabad→Mumbai scenario computes "outside home city".
 - **Acceptance**: admin pins an address on the map, changes it, and sees both in history.
 
 ### M6 · Photos and Restricted Admin enforcement
