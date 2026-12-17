@@ -17,7 +17,11 @@ class DevoteeSummary {
     this.fatherName,
     this.age,
     this.branchName,
+    this.branchNameGu,
     this.primaryMobile,
+    this.place,
+    this.placeGu,
+    this.livingAway = false,
     this.lifeStatus = 'alive',
     this.recordStatus = 'active',
   });
@@ -31,7 +35,11 @@ class DevoteeSummary {
     gender: j['gender'] as String,
     age: (j['age'] as num?)?.toInt(),
     branchName: j['branch_name'] as String?,
+    branchNameGu: j['branch_name_gu'] as String?,
     primaryMobile: j['primary_mobile'] as String?,
+    place: j['place'] as String?,
+    placeGu: j['place_gu'] as String?,
+    livingAway: j['living_away'] as bool? ?? false,
     lifeStatus: j['life_status'] as String? ?? 'alive',
     recordStatus: j['record_status'] as String? ?? 'active',
   );
@@ -44,7 +52,15 @@ class DevoteeSummary {
   final String gender;
   final int? age;
   final String? branchName;
+  final String? branchNameGu;
   final String? primaryMobile;
+
+  /// The area of the current home address, if any.
+  final String? place;
+  final String? placeGu;
+
+  /// Has a current temporary address (staying away from home).
+  final bool livingAway;
   final String lifeStatus;
   final String recordStatus;
 

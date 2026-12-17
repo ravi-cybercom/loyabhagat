@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'devotee_models.dart';
 import 'devotee_repository.dart';
+import 'devotee_search.dart';
 import 'supabase_devotee_repository.dart';
 
 final devoteeRepositoryProvider = Provider<DevoteeRepository>(
@@ -20,4 +21,8 @@ final languagesProvider = FutureProvider.autoDispose<List<LanguageOption>>(
 
 final myBranchesProvider = FutureProvider.autoDispose<List<BranchOption>>(
   (ref) => ref.watch(devoteeRepositoryProvider).myBranches(),
+);
+
+final savedFiltersProvider = FutureProvider.autoDispose<List<SavedFilter>>(
+  (ref) => ref.watch(devoteeRepositoryProvider).savedFilters(),
 );

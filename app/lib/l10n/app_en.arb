@@ -842,5 +842,94 @@
     }
   },
   "relationshipTypeOff": "Switched off",
-  "relationshipTypeActive": "In use"
+  "relationshipTypeActive": "In use",
+  "searchFilters": "Filters",
+  "searchFiltersTitle": "Filter devotees",
+  "searchLife": "Life status",
+  "searchLifeAlive": "Living",
+  "searchLifeDeceased": "Deceased only",
+  "searchLifeAny": "Living and deceased",
+  "searchPerson": "Person",
+  "searchAny": "Any",
+  "searchAgeMin": "Age from",
+  "searchAgeMax": "Age to",
+  "searchAgeInvalid": "Age from can't be more than age to.",
+  "searchAgeNumber": "Use a number from 0 to 150.",
+  "searchPlaceSection": "Place and branch",
+  "searchBranches": "Branches",
+  "searchPlace": "Place",
+  "searchPlacePick": "Choose a place",
+  "searchPlaceAddresses": "Look at these addresses",
+  "searchAway": "Living away from home city",
+  "searchAwayYes": "Living away",
+  "searchAwayNo": "Not living away",
+  "searchMore": "Languages, Sants and more",
+  "searchLanguages": "Languages",
+  "searchSants": "Sants",
+  "searchSevas": "Seva",
+  "searchCategories": "Categories",
+  "searchAssociation": "Association status",
+  "searchFamily": "Family",
+  "searchClear": "Clear all",
+  "searchApply": "Show results",
+  "searchChipCount": "{label}: {count}",
+  "@searchChipCount": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchAgeRange": "Age {min} to {max}",
+  "@searchAgeRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "searchAgeFrom": "Age {min} and over",
+  "@searchAgeFrom": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      }
+    }
+  },
+  "searchAgeTo": "Age up to {max}",
+  "@searchAgeTo": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "searchLivingAway": "Living away",
+  "savedFilters": "Saved filters",
+  "savedFiltersEmpty": "You have no saved filters yet.",
+  "savedFilterSave": "Save current search",
+  "savedFilterName": "Name for this search",
+  "savedFilterNothing": "Type a search or set a filter first.",
+  "savedFilterSaved": "Saved “{name}”.",
+  "@savedFilterSaved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "savedFilterDeleted": "Deleted “{name}”.",
+  "@savedFilterDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

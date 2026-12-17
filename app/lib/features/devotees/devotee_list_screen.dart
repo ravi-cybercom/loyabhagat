@@ -8,12 +8,18 @@ import '../../core/auth/auth_providers.dart';
 import '../../core/auth/permissions.dart';
 import '../../core/devotee/devotee_models.dart';
 import '../../core/devotee/devotee_providers.dart';
+import '../../core/devotee/devotee_search.dart';
+import '../../core/geo/geo_models.dart';
+import '../../core/geo/geo_providers.dart';
 import '../../core/photo/photo_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../geography/geo_widgets.dart';
 import '../photos/photo_widgets.dart';
+import 'devotee_filter_screen.dart';
+import 'devotee_labels.dart';
 
-/// Devotees tab (DEV-01): search within the user's areas.
+/// Devotees tab (DEV-01): search within the user's areas by name, code,
+/// phone, email or family, with the filters of DEV-02 and saved filters.
 class DevoteeListScreen extends ConsumerStatefulWidget {
   const DevoteeListScreen({super.key});
 
@@ -24,14 +30,14 @@ class DevoteeListScreen extends ConsumerStatefulWidget {
 }
 
 class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
+  final _search = TextEditingController();
   Timer? _debounce;
-  String _query = '';
-  bool _deceased = false;
-  bool _archived = false;
+  DevoteeFilters _filters = const DevoteeFilters();
   final _items = <DevoteeSummary>[];
 
   /// Thumbnails for the devotees whose photo the user may see.
   final _thumbs = <String, String>{};
+  Map<String, dynamic>? _next;
   int _total = 0;
   bool _loading = false;
   Object? _error;
@@ -46,6 +52,7 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    _search.dispose();
     super.dispose();
   }
 
@@ -57,23 +64,23 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
       if (reset) {
         _items.clear();
         _thumbs.clear();
+        _next = null;
         _total = 0;
       }
     });
     try {
       final page = await ref
           .read(devoteeRepositoryProvider)
-          .search(
-            query: _query,
-            includeDeceased: _deceased,
-            includeArchived: _archived,
+          .find(
+            _filters,
+            after: reset ? null : _next,
             limit: DevoteeListScreen.pageSize,
-            offset: _items.length,
           );
       if (!mounted || request != _request) return;
       setState(() {
         _items.addAll(page.items);
-        _total = page.total;
+        _next = page.next;
+        if (page.total != null) _total = page.total!;
       });
       unawaited(_loadThumbs(page.items, request));
     } catch (e) {
@@ -95,10 +102,17 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
     }
   }
 
+  void _setFilters(DevoteeFilters f) {
+    _debounce?.cancel();
+    _filters = f;
+    if (_search.text.trim() != f.query) _search.text = f.query;
+    _load(reset: true);
+  }
+
   void _onQuery(String v) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
-      _query = v.trim();
+      _filters = _filters.copyWith(query: v.trim());
       _load(reset: true);
     });
   }
@@ -109,6 +123,75 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
     if (mounted) await _load(reset: true);
   }
 
+  Future<void> _openFilters() async {
+    final f = await showDevoteeFilters(
+      context,
+      _filters.copyWith(query: _search.text.trim()),
+    );
+    if (f != null && mounted) _setFilters(f);
+  }
+
+  Future<void> _openSaved() async {
+    final picked = await showModalBottomSheet<Object>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _SavedFiltersSheet(),
+    );
+    if (!mounted || picked == null) return;
+    if (picked is SavedFilter) {
+      await _applySaved(picked);
+    } else {
+      await _saveCurrent();
+    }
+  }
+
+  Future<void> _applySaved(SavedFilter s) async {
+    var f = s.filters;
+    if (f.placeId != null) {
+      final lang = languageOf(context);
+      try {
+        final crumbs = await ref
+            .read(geoRepositoryProvider)
+            .ancestors(f.placeId!);
+        f = f.copyWith(
+          placeName: crumbs.reversed
+              .map((c) => localName(c.name, c.nameGu, lang))
+              .join(', '),
+        );
+      } catch (_) {
+        // The chip falls back to the word "Place".
+      }
+    }
+    if (mounted) _setFilters(f);
+  }
+
+  Future<void> _saveCurrent() async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final current = _filters.copyWith(query: _search.text.trim());
+    if (current.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.savedFilterNothing)));
+      return;
+    }
+    final name = await showDialog<String>(
+      context: context,
+      builder: (_) => const _SaveFilterDialog(),
+    );
+    if (name == null || name.trim().isEmpty || !mounted) return;
+    try {
+      await ref
+          .read(devoteeRepositoryProvider)
+          .saveFilter(name.trim(), current);
+      ref.invalidate(savedFiltersProvider);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.savedFilterSaved(name.trim()))),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -117,7 +200,17 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
     final canArchive = permissions.has(Permission.devoteeArchive);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.navDevotees)),
+      appBar: AppBar(
+        title: Text(l10n.navDevotees),
+        actions: [
+          IconButton(
+            key: const Key('devotee-saved'),
+            icon: const Icon(Icons.bookmarks_outlined),
+            tooltip: l10n.savedFilters,
+            onPressed: _openSaved,
+          ),
+        ],
+      ),
       floatingActionButton: canCreate
           ? FloatingActionButton.extended(
               key: const Key('devotee-add'),
@@ -134,18 +227,13 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
           itemBuilder: (context, i) {
             if (i == 0) {
               return _Filters(
-                onQuery: _onQuery,
-                deceased: _deceased,
-                archived: canArchive ? _archived : null,
+                controller: _search,
+                filters: _filters,
+                canArchive: canArchive,
                 total: _loading && _items.isEmpty ? null : _total,
-                onDeceased: (v) {
-                  _deceased = v;
-                  _load(reset: true);
-                },
-                onArchived: (v) {
-                  _archived = v;
-                  _load(reset: true);
-                },
+                onQuery: _onQuery,
+                onChanged: _setFilters,
+                onOpenFilters: _openFilters,
               );
             }
             if (i == _items.length + 1) return _footer(l10n);
@@ -188,13 +276,13 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
         padding: const EdgeInsets.all(24),
         child: Center(
           child: Text(
-            _query.isEmpty ? l10n.devoteesEmpty : l10n.devoteesNoMatch,
+            _filters.isEmpty ? l10n.devoteesEmpty : l10n.devoteesNoMatch,
             textAlign: TextAlign.center,
           ),
         ),
       );
     }
-    if (_items.length < _total) {
+    if (_next != null) {
       return Padding(
         padding: const EdgeInsets.all(16),
         child: Center(
@@ -210,28 +298,124 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
   }
 }
 
-class _Filters extends StatelessWidget {
+class _Filters extends ConsumerWidget {
   const _Filters({
-    required this.onQuery,
-    required this.deceased,
-    required this.archived,
+    required this.controller,
+    required this.filters,
+    required this.canArchive,
     required this.total,
-    required this.onDeceased,
-    required this.onArchived,
+    required this.onQuery,
+    required this.onChanged,
+    required this.onOpenFilters,
   });
 
-  final ValueChanged<String> onQuery;
-  final bool deceased;
-
-  /// Null when the user may not see archived records.
-  final bool? archived;
+  final TextEditingController controller;
+  final DevoteeFilters filters;
+  final bool canArchive;
   final int? total;
-  final ValueChanged<bool> onDeceased;
-  final ValueChanged<bool> onArchived;
+  final ValueChanged<String> onQuery;
+  final ValueChanged<DevoteeFilters> onChanged;
+  final VoidCallback onOpenFilters;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final f = filters;
+    final count = f.screenCount;
+    final branches = f.branchIds.isEmpty
+        ? const <BranchOption>[]
+        : ref.watch(myBranchesProvider).value ?? const <BranchOption>[];
+    final lang = languageOf(context);
+
+    String many(String label, Set<String> values) => values.length == 1
+        ? '$label: ${values.first}'
+        : l10n.searchChipCount(label, values.length);
+
+    final active = <(String, String, DevoteeFilters)>[
+      if (f.gender != null)
+        (
+          'gender',
+          genderLabel(l10n, f.gender) ?? f.gender!,
+          f.copyWith(gender: null),
+        ),
+      if (f.ageMin != null || f.ageMax != null)
+        (
+          'age',
+          f.ageMin != null && f.ageMax != null
+              ? l10n.searchAgeRange(f.ageMin!, f.ageMax!)
+              : f.ageMin != null
+              ? l10n.searchAgeFrom(f.ageMin!)
+              : l10n.searchAgeTo(f.ageMax!),
+          f.copyWith(ageMin: null, ageMax: null),
+        ),
+      if (f.branchIds.isNotEmpty)
+        (
+          'branches',
+          f.branchIds.length == 1 && branches.isNotEmpty
+              ? branches
+                        .where((b) => b.id == f.branchIds.first)
+                        .map((b) => localName(b.name, b.nameGu, lang))
+                        .firstOrNull ??
+                    l10n.searchChipCount(l10n.searchBranches, 1)
+              : l10n.searchChipCount(l10n.searchBranches, f.branchIds.length),
+          f.copyWith(branchIds: const {}),
+        ),
+      if (f.placeId != null)
+        (
+          'place',
+          f.placeName ?? l10n.searchPlace,
+          f.copyWith(placeId: null, placeName: null, addressTypes: const {}),
+        ),
+      if (f.livingAway != null)
+        (
+          'away',
+          f.livingAway! ? l10n.searchAwayYes : l10n.searchAwayNo,
+          f.copyWith(livingAway: null),
+        ),
+      if (f.bloodGroups.isNotEmpty)
+        (
+          'blood',
+          many(l10n.devoteeBloodGroup, f.bloodGroups),
+          f.copyWith(bloodGroups: const {}),
+        ),
+      if (f.languages.isNotEmpty)
+        (
+          'languages',
+          l10n.searchChipCount(l10n.searchLanguages, f.languages.length),
+          f.copyWith(languages: const {}),
+        ),
+      if (f.santIds.isNotEmpty)
+        (
+          'sants',
+          l10n.searchChipCount(l10n.searchSants, f.santIds.length),
+          f.copyWith(santIds: const {}),
+        ),
+      if (f.sevaTypeIds.isNotEmpty)
+        (
+          'sevas',
+          l10n.searchChipCount(l10n.searchSevas, f.sevaTypeIds.length),
+          f.copyWith(sevaTypeIds: const {}),
+        ),
+      if (f.categoryIds.isNotEmpty)
+        (
+          'categories',
+          l10n.searchChipCount(l10n.searchCategories, f.categoryIds.length),
+          f.copyWith(categoryIds: const {}),
+        ),
+      if (f.association.isNotEmpty)
+        (
+          'association',
+          l10n.searchChipCount(l10n.searchAssociation, f.association.length),
+          f.copyWith(association: const {}),
+        ),
+      if (f.familyId != null)
+        (
+          'family',
+          f.familyName ?? l10n.searchFamily,
+          f.copyWith(familyId: null, familyName: null),
+        ),
+    ];
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
@@ -239,6 +423,7 @@ class _Filters extends StatelessWidget {
         children: [
           TextField(
             key: const Key('devotee-search'),
+            controller: controller,
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
               hintText: l10n.devoteesSearch,
@@ -249,26 +434,180 @@ class _Filters extends StatelessWidget {
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
+            runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              ActionChip(
+                key: const Key('devotee-filters'),
+                avatar: const Icon(Icons.tune, size: 18),
+                label: Text(
+                  count == 0
+                      ? l10n.searchFilters
+                      : '${l10n.searchFilters} ($count)',
+                ),
+                onPressed: onOpenFilters,
+              ),
               FilterChip(
                 key: const Key('devotee-filter-deceased'),
                 label: Text(l10n.devoteesShowDeceased),
-                selected: deceased,
-                onSelected: onDeceased,
+                selected: f.life != LifeFilter.alive,
+                onSelected: (v) => onChanged(
+                  f.copyWith(life: v ? LifeFilter.any : LifeFilter.alive),
+                ),
               ),
-              if (archived != null)
+              if (canArchive)
                 FilterChip(
                   key: const Key('devotee-filter-archived'),
                   label: Text(l10n.devoteesShowArchived),
-                  selected: archived!,
-                  onSelected: onArchived,
+                  selected: f.archived,
+                  onSelected: (v) => onChanged(f.copyWith(archived: v)),
+                ),
+              for (final (kind, text, without) in active)
+                InputChip(
+                  key: Key('devotee-active-$kind'),
+                  label: Text(text),
+                  deleteIcon: const Icon(Icons.close, size: 18),
+                  onDeleted: () => onChanged(without),
                 ),
               if (total != null) Text(l10n.devoteesCount(total!)),
             ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The user's saved filters. Pops a [SavedFilter] to apply it, or the string
+/// 'save' to save the current search.
+class _SavedFiltersSheet extends ConsumerWidget {
+  const _SavedFiltersSheet();
+
+  Future<void> _delete(
+    BuildContext context,
+    WidgetRef ref,
+    SavedFilter s,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(devoteeRepositoryProvider).deleteSavedFilter(s.id);
+      ref.invalidate(savedFiltersProvider);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.savedFilterDeleted(s.name))),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final saved = ref.watch(savedFiltersProvider);
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Text(
+              l10n.savedFilters,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          ListTile(
+            key: const Key('saved-filter-save'),
+            leading: const Icon(Icons.bookmark_add_outlined),
+            title: Text(l10n.savedFilterSave),
+            onTap: () => Navigator.of(context).pop('save'),
+          ),
+          const Divider(),
+          Flexible(
+            child: saved.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (e, _) => Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('$e', textAlign: TextAlign.center),
+              ),
+              data: (list) => list.isEmpty
+                  ? Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        l10n.savedFiltersEmpty,
+                        textAlign: TextAlign.center,
+                      ),
+                    )
+                  : ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final s in list)
+                          ListTile(
+                            key: Key('saved-filter-${s.id}'),
+                            leading: const Icon(Icons.bookmark_outline),
+                            title: Text(s.name),
+                            trailing: IconButton(
+                              key: Key('saved-filter-delete-${s.id}'),
+                              icon: const Icon(Icons.delete_outline),
+                              tooltip: l10n.remove,
+                              onPressed: () => _delete(context, ref, s),
+                            ),
+                            onTap: () => Navigator.of(context).pop(s),
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SaveFilterDialog extends StatefulWidget {
+  const _SaveFilterDialog();
+
+  @override
+  State<_SaveFilterDialog> createState() => _SaveFilterDialogState();
+}
+
+class _SaveFilterDialogState extends State<_SaveFilterDialog> {
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AlertDialog(
+      title: Text(l10n.savedFilterSave),
+      content: TextField(
+        key: const Key('saved-filter-name'),
+        controller: _name,
+        autofocus: true,
+        maxLength: 60,
+        decoration: InputDecoration(labelText: l10n.savedFilterName),
+        onSubmitted: (v) => Navigator.of(context).pop(v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const Key('saved-filter-confirm'),
+          onPressed: () => Navigator.of(context).pop(_name.text),
+          child: Text(l10n.save),
+        ),
+      ],
     );
   }
 }
@@ -295,8 +634,11 @@ class _DevoteeTile extends StatelessWidget {
     final details = [
       d.code,
       if (d.age != null) l10n.devoteeAgeYears(d.age!),
-      if (d.branchName != null) d.branchName!,
+      if (d.branchName != null)
+        localName(d.branchName!, d.branchNameGu, gu ? 'gu' : 'en'),
+      if (d.place != null) localName(d.place!, d.placeGu, gu ? 'gu' : 'en'),
       if (d.primaryMobile != null) formatPhone(d.primaryMobile!),
+      if (d.livingAway) l10n.searchLivingAway,
     ];
     return ListTile(
       key: Key('devotee-${d.id}'),

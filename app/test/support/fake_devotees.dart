@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:loya_bhagat/core/devotee/devotee_models.dart';
+import 'package:loya_bhagat/core/devotee/devotee_search.dart';
 import 'package:loya_bhagat/core/devotee/devotee_repository.dart';
 import 'package:loya_bhagat/core/errors/app_exception.dart';
 
@@ -26,6 +29,12 @@ class FakeDevoteeRepository implements DevoteeRepository {
   bool canArchive = false;
   AppException? failWith;
   int _next = 100;
+
+  /// Saved filter sets, newest last.
+  final saved = <SavedFilter>[];
+
+  /// The filters of the last find call.
+  DevoteeFilters? lastFilters;
 
   void add(
     String id,
@@ -103,6 +112,85 @@ class FakeDevoteeRepository implements DevoteeRepository {
       canEdit: canEdit,
       canArchive: canArchive,
     );
+  }
+
+  @override
+  Future<DevoteeFindPage> find(
+    DevoteeFilters filters, {
+    Map<String, dynamic>? after,
+    int limit = 50,
+  }) async {
+    lastFilters = filters;
+    final start = (after?['i'] as int?) ?? 0;
+    await _record('find:${jsonEncode(filters.toJson())}:$start');
+    final q = filters.query.trim().toLowerCase();
+    final all = [
+      for (final d in details.values)
+        if ((filters.archived || !d.isArchived) &&
+            (filters.life == LifeFilter.any ||
+                d.lifeStatus == filters.life.code) &&
+            (filters.gender == null || d.personal.gender == filters.gender) &&
+            (filters.branchIds.isEmpty ||
+                filters.branchIds.contains(d.branch?.branchId)) &&
+            (q.isEmpty ||
+                d.fullName.toLowerCase().contains(q) ||
+                d.code.toLowerCase().contains(q)))
+          DevoteeSummary(
+            id: d.id,
+            code: d.code,
+            fullName: d.fullName,
+            gender: d.personal.gender ?? 'male',
+            branchName: d.branch?.name,
+            primaryMobile: d.personal.contacts
+                .where((c) => c.isPrimary)
+                .map((c) => c.value)
+                .firstOrNull,
+            recordStatus: d.recordStatus,
+            lifeStatus: d.lifeStatus,
+          ),
+    ];
+    final page = all.skip(start).take(limit).toList();
+    final end = start + page.length;
+    return DevoteeFindPage(
+      page,
+      next: end < all.length ? {'i': end} : null,
+      total: after == null ? all.length : null,
+    );
+  }
+
+  @override
+  Future<List<SavedFilter>> savedFilters() async {
+    await _record('savedFilters');
+    return List.of(saved);
+  }
+
+  @override
+  Future<String> saveFilter(
+    String name,
+    DevoteeFilters filters, {
+    String? id,
+  }) async {
+    await _record('saveFilter:$name:${jsonEncode(filters.toJson())}');
+    final clash = saved.any(
+      (f) => f.name.toLowerCase() == name.toLowerCase() && f.id != id,
+    );
+    if (clash) {
+      throw const AppException(
+        'You already have a saved filter with that name.',
+        code: '23505',
+      );
+    }
+    final newId = id ?? 'sf${_next++}';
+    saved
+      ..removeWhere((f) => f.id == newId)
+      ..add(SavedFilter(id: newId, name: name, filters: filters));
+    return newId;
+  }
+
+  @override
+  Future<void> deleteSavedFilter(String id) async {
+    await _record('deleteSavedFilter:$id');
+    saved.removeWhere((f) => f.id == id);
   }
 
   @override

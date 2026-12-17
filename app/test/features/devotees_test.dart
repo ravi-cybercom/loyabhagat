@@ -56,7 +56,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Ramesh Patel'), findsNothing);
     expect(find.text('Suresh Shah'), findsOneWidget);
-    expect(repo.calls, contains('search:sur:0'));
+    expect(repo.calls, contains('find:{"q":"sur"}:0'));
   });
 
   testWidgets('loads more pages', (tester) async {
@@ -69,7 +69,7 @@ void main() {
     await scrollTo(tester, more);
     await tester.tap(more);
     await tester.pumpAndSettle();
-    expect(repo.calls, contains('search::50'));
+    expect(repo.calls, contains('find:{}:50'));
     expect(more, findsNothing);
   });
 

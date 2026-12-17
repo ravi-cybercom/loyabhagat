@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../errors/app_exception.dart';
 import 'devotee_models.dart';
 import 'devotee_repository.dart';
+import 'devotee_search.dart';
 
 class SupabaseDevoteeRepository implements DevoteeRepository {
   SupabaseDevoteeRepository(this._client);
@@ -38,6 +39,49 @@ class SupabaseDevoteeRepository implements DevoteeRepository {
         : ((rows.first as Map)['total_count'] as num).toInt();
     return DevoteePage(items, total);
   });
+
+  @override
+  Future<DevoteeFindPage> find(
+    DevoteeFilters filters, {
+    Map<String, dynamic>? after,
+    int limit = 50,
+  }) => _guard(() async {
+    final json = await _client.rpc<Map<String, dynamic>>(
+      'devotee_find',
+      params: {
+        'p_filters': filters.toJson(),
+        'p_after': after,
+        'p_limit': limit,
+      },
+    );
+    return DevoteeFindPage.fromJson(json);
+  });
+
+  @override
+  Future<List<SavedFilter>> savedFilters() => _guard(() async {
+    final rows = await _client.rpc<List<dynamic>>('saved_filter_list');
+    return [
+      for (final r in rows)
+        SavedFilter.fromJson(Map<String, dynamic>.from(r as Map)),
+    ];
+  });
+
+  @override
+  Future<String> saveFilter(
+    String name,
+    DevoteeFilters filters, {
+    String? id,
+  }) => _guard(
+    () => _client.rpc<String>(
+      'saved_filter_save',
+      params: {'p_id': id, 'p_name': name, 'p_filters': filters.toJson()},
+    ),
+  );
+
+  @override
+  Future<void> deleteSavedFilter(String id) => _guard(
+    () => _client.rpc<void>('saved_filter_delete', params: {'p_id': id}),
+  );
 
   @override
   Future<DevoteeDetail> get(String id) => _guard(() async {
