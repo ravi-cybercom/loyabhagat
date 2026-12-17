@@ -16,6 +16,8 @@ lib/
 2. Copy `env/dev.example.json` to `env/dev.json` and paste the publishable key that `supabase start` prints. `10.0.2.2` is how the Android emulator reaches your computer.
 3. `flutter run --dart-define-from-file=env/dev.json`
 
+Android builds need JDK 21 (the MapLibre map plugin compiles with it); Android Studio's bundled JDK is fine. The map uses OpenFreeMap's free tiles with no key; another style can be set with `--dart-define=MAP_STYLE_URL=...`.
+
 Without a config file the app opens a "not configured" screen instead of crashing.
 
 Only public values go in `env/*.json` (Supabase URL and publishable key). Never put a service-role key or other secret in the app.
