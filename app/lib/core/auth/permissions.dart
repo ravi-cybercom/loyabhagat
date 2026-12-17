@@ -16,6 +16,10 @@ abstract final class Permission {
   static const roleManage = 'role.manage';
   static const geographyManage = 'geography.manage';
   static const branchManage = 'branch.manage';
+  static const categoryRead = 'category.read';
+  static const categoryManage = 'category.manage';
+  static const santManage = 'sant.manage';
+  static const sevaManage = 'seva.manage';
   static const selfRead = 'self.read';
   static const selfFamilyRead = 'self.family.read';
 }

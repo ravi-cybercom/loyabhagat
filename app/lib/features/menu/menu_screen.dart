@@ -95,6 +95,30 @@ class MenuScreen extends ConsumerWidget {
               title: Text(l10n.branchesTitle),
               onTap: () => context.go('/menu/branches'),
             ),
+          if (permissions.hasAny([
+            Permission.categoryRead,
+            Permission.categoryManage,
+          ]))
+            ListTile(
+              key: const Key('menu-categories'),
+              leading: const Icon(Icons.label_outline),
+              title: Text(l10n.categoriesTitle),
+              onTap: () => context.go('/menu/categories'),
+            ),
+          if (permissions.has(Permission.santManage))
+            ListTile(
+              key: const Key('menu-sants'),
+              leading: const Icon(Icons.self_improvement),
+              title: Text(l10n.santsTitle),
+              onTap: () => context.go('/menu/sants'),
+            ),
+          if (permissions.has(Permission.sevaManage))
+            ListTile(
+              key: const Key('menu-seva'),
+              leading: const Icon(Icons.volunteer_activism_outlined),
+              title: Text(l10n.sevaTypesTitle),
+              onTap: () => context.go('/menu/seva'),
+            ),
           ListTile(
             key: const Key('menu-sign-out'),
             leading: const Icon(Icons.logout),

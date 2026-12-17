@@ -502,5 +502,84 @@
   "adminNoteAdded": "Note added.",
   "adminNoteRemove": "Remove note",
   "adminNoteRemoveMessage": "The note comes off the profile but stays in the records. Give a reason.",
-  "adminNoteRemoved": "Note removed."
+  "adminNoteRemoved": "Note removed.",
+  "add": "Add",
+  "categoriesTitle": "Categories",
+  "categoryAdd": "Add category",
+  "categoriesEmpty": "No categories yet.",
+  "categoriesHint": "Drag to change the order. A switched-off category stays on devotees who have it, but cannot be given to anyone new.",
+  "categoryCount": "{count, plural, =0{No devotees} =1{1 devotee} other{{count} devotees}}",
+  "@categoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lookupSwitchedOff": "Switched off",
+  "lookupActive": "In use",
+  "categoryTitle": "Category",
+  "categoryNone": "No category",
+  "categoryChange": "Change category",
+  "categoryPickNew": "Pick a different category.",
+  "categoryHistoryKept": "The current category and the reason are kept in history.",
+  "categoryHistory": "Earlier categories ({count})",
+  "@categoryHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sevaTypesTitle": "Seva types",
+  "sevaTypeAdd": "Add seva type",
+  "sevaTypesEmpty": "No seva types yet.",
+  "santsTitle": "Sadhus and Sants",
+  "santAdd": "Add Sant",
+  "santsEmpty": "No Sants yet.",
+  "santNoBranches": "No branch linked",
+  "santTitleField": "Title",
+  "santTitleHint": "For example Pujya or Sadguru",
+  "santNotes": "Notes for admins",
+  "santActiveHint": "A switched-off Sant stays on devotees linked to them but cannot be picked for anyone new.",
+  "santBranches": "Branches",
+  "santAddBranch": "Add branch",
+  "santEndBranch": "End link",
+  "santEndBranchTitle": "End the link with {branch}?",
+  "@santEndBranchTitle": {
+    "placeholders": {
+      "branch": {
+        "type": "String"
+      }
+    }
+  },
+  "santEndBranchBody": "The link ends today and stays in the history.",
+  "santPick": "Pick a Sant",
+  "sevaPick": "Pick a seva",
+  "sevaLevel": "How much can they do?",
+  "sevaLevelCanHelp": "Can help",
+  "sevaLevelExperienced": "Experienced",
+  "sevaLevelNotSet": "Not set",
+  "devoteeSantsTitle": "Sadhu and Sant",
+  "devoteeSevaTitle": "Seva",
+  "santNone": "No Sant linked",
+  "sevaNone": "No seva added",
+  "linkEnd": "Remove",
+  "linkEndTitle": "Remove {name}?",
+  "@linkEndTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkEndMessage": "It comes off the profile today and stays in the history. Give a reason.",
+  "santSevaHistory": "Earlier Sants and seva ({count})",
+  "@santSevaHistory": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

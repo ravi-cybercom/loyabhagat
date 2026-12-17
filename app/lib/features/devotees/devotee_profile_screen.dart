@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/devotee/devotee_models.dart';
 import '../../core/devotee/devotee_providers.dart';
 import '../../core/lifecycle/lifecycle_providers.dart';
+import '../../core/lookups/lookups_providers.dart';
 import '../../core/geo/geo_models.dart' show localName;
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
@@ -14,6 +15,7 @@ import '../addresses/addresses_section.dart';
 import '../photos/photo_widgets.dart';
 import '../geography/geo_widgets.dart';
 import '../lifecycle/lifecycle_sections.dart';
+import '../lookups/devotee_lookup_sections.dart';
 import 'devotee_dialogs.dart';
 import 'devotee_labels.dart';
 
@@ -33,7 +35,9 @@ class _DevoteeProfileScreenState extends ConsumerState<DevoteeProfileScreen> {
     ref
       ..invalidate(devoteeDetailProvider(widget.devoteeId))
       ..invalidate(lifeStatusProvider(widget.devoteeId))
-      ..invalidate(adminSectionProvider(widget.devoteeId));
+      ..invalidate(adminSectionProvider(widget.devoteeId))
+      ..invalidate(devoteeCategoryProvider(widget.devoteeId))
+      ..invalidate(devoteeSantSevaProvider(widget.devoteeId));
   }
 
   Future<void> _edit() async {
@@ -286,6 +290,7 @@ class _Body extends StatelessWidget {
             ],
           ),
         AddressesSection(devoteeId: d.id, readOnly: d.isArchived),
+        SantSevaSection(devoteeId: d.id),
         if (p.notes != null && p.notes!.isNotEmpty) ...[
           _Section(l10n.devoteeNotes),
           Padding(
@@ -298,6 +303,7 @@ class _Body extends StatelessWidget {
           devoteeName: d.fullName,
           dateOfBirth: p.dateOfBirth,
         ),
+        CategorySection(devoteeId: d.id),
         AdminSectionView(devoteeId: d.id),
       ],
     );

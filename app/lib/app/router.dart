@@ -18,6 +18,9 @@ import '../features/geography/geography_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/auth/status_screens.dart';
 import '../features/home/home_screen.dart';
+import '../features/lookups/categories_screen.dart';
+import '../features/lookups/sant_screens.dart';
+import '../features/lookups/seva_types_screen.dart';
 import '../features/menu/menu_screen.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'destinations.dart';
@@ -162,6 +165,22 @@ final routerProvider = Provider<GoRouter>((ref) {
                   ),
                 ],
               ),
+              GoRoute(
+                path: 'categories',
+                builder: (c, s) => const CategoriesScreen(),
+              ),
+              GoRoute(
+                path: 'sants',
+                builder: (c, s) => const SantsScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (c, s) =>
+                        SantDetailScreen(santId: s.pathParameters['id']!),
+                  ),
+                ],
+              ),
+              GoRoute(path: 'seva', builder: (c, s) => const SevaTypesScreen()),
               GoRoute(
                 path: 'roles',
                 builder: (c, s) => const RolesScreen(),

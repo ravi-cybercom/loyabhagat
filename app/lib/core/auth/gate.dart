@@ -44,12 +44,15 @@ const _gateRoutes = {
   Gate.error: '/session-error',
 };
 
-/// Screens that need a permission, apart from the bottom tabs.
+/// Screens that need one of these permissions, apart from the bottom tabs.
 const _protectedScreens = {
-  '/menu/users': Permission.userManage,
-  '/menu/roles': Permission.roleManage,
-  '/menu/geography': Permission.geographyManage,
-  '/menu/branches': Permission.branchManage,
+  '/menu/users': [Permission.userManage],
+  '/menu/roles': [Permission.roleManage],
+  '/menu/geography': [Permission.geographyManage],
+  '/menu/branches': [Permission.branchManage],
+  '/menu/categories': [Permission.categoryRead, Permission.categoryManage],
+  '/menu/sants': [Permission.santManage],
+  '/menu/seva': [Permission.sevaManage],
 };
 
 /// Devotee screens that need more than the tab's devotee.read.
@@ -75,7 +78,7 @@ String? redirectFor({
   if (_gateRoutes.values.contains(location)) return '/home';
 
   for (final entry in _protectedScreens.entries) {
-    if (location.startsWith(entry.key) && !permissions.has(entry.value)) {
+    if (location.startsWith(entry.key) && !permissions.hasAny(entry.value)) {
       return '/menu';
     }
   }
