@@ -1,0 +1,142 @@
+# 04 · Development Roadmap
+
+Status: **Draft for review** · Version 0.1 · 17 Dec 2026
+
+Development starts only after this plan is approved. One module at a time; each module ends with its tests passing and a short demo before the next begins. Previously finished modules must keep passing their tests.
+
+## Module order and dependencies
+
+```mermaid
+flowchart TD
+    M0[M0 Project setup] --> M1[M1 Database foundation and security core]
+    M1 --> M2[M2 Auth, users, roles, scopes]
+    M2 --> M3[M3 Geography and branches]
+    M3 --> M4[M4 Devotee core and contacts]
+    M4 --> M5[M5 Addresses and map picker]
+    M4 --> M6[M6 Photos and restricted access]
+    M4 --> M7[M7 Lifecycle: life status and association status]
+    M4 --> M8[M8 Lookups: categories, Sant, seva]
+    M5 --> M9[M9 Family and marriage]
+    M4 --> M10[M10 Search and filters]
+    M9 --> M11[M11 Registration and change requests]
+    M10 --> M12[M12 Map module]
+    M5 --> M12
+    M10 --> M13[M13 Dashboard]
+    M7 --> M13
+    M4 --> M14[M14 Bulk import]
+    M13 --> M15[M15 Audit viewer, hardening, release]
+    M12 --> M15
+    M11 --> M15
+    M14 --> M15
+```
+
+## Modules
+
+### M0 · Project setup
+- **Scope**: repository structure, Flutter app shell (theme, router, localization scaffolding, Riverpod), Supabase projects (dev free, prod later), Supabase CLI and migrations folder, CI (format, analyze, tests, SQL tests), environment configuration without secrets in git.
+- **Dependencies**: none. **Database**: none. **Screens**: AUTH-01 placeholder.
+- **Acceptance**: CI green on an empty app; `supabase db reset` works locally; no keys committed.
+
+### M1 · Database foundation and security core
+- **Scope**: extensions; schemas `core`, `public`, `audit`; audit triggers; permission helper functions; base RLS pattern; pgTAP test harness.
+- **Database**: sansthan, role, permission, role_permission, app_user, user_role, user_geo_scope (geo_unit stub), audit_log.
+- **Tests**: helper functions return correct results per role; audit rows written and not editable.
+- **Acceptance**: a test user of each role exists; RLS denies by default.
+
+### M2 · Authentication, users, roles, scopes
+- **Scope**: sign-in method(s) from Q2, MFA for admins, user management, permission loading in the app, account disable.
+- **Screens**: AUTH-02..06, ADM-07, ADM-08. **APIs**: invite/disable user (Edge Function), get_my_permissions.
+- **Permissions**: user.manage. **Tests**: role switching, disabled user blocked, menus by permission.
+- **Acceptance**: Admin can invite an Editor with two geographic scopes; Editor sees only allowed menus.
+
+### M3 · Geography and branches
+- **Scope**: geography tree with ltree paths, seed data, branch CRUD, branch coverage with history.
+- **Database**: geo_level, geo_unit, branch, branch_coverage. **Screens**: ADM-01, ADM-02. **APIs**: geo search/picker, coverage.
+- **Tests**: path maintenance on rename/move; coverage includes descendants; no hard deletes.
+- **Acceptance**: India states/districts seeded; Admin creates a branch covering two cities.
+
+### M4 · Devotee core and contacts
+- **Scope**: devotee record, contacts (E.164), languages, vehicles, branch assignment with history, archive, devotee code.
+- **Database**: devotee, devotee_contact, contact_type, language, devotee_language, devotee_vehicle, devotee_branch_assignment, v_devotee_current.
+- **Screens**: DEV-01 (basic), DEV-03, DEV-04 (without photo/addresses steps), DEV-06, DEV-07, DEV-14.
+- **Permissions**: devotee.read/create/update/archive with geographic scope.
+- **Tests**: Editor cannot read/write out-of-scope devotees via API; age computed; one primary mobile.
+- **Acceptance**: create, edit, archive devotee; branch change keeps history.
+
+### M5 · Addresses and map location picker *(additional requirements 1, 2, 7)*
+- **Scope**: devotee_address with types, ownership, validity, living-away details; change-address function; map picker with MapLibre + OpenFreeMap; GPS; optional reverse-geocoding proxy; computed "outside home city" and "outside branch area".
+- **Database**: devotee_address, v_devotee_address (coordinate masking), fn_change_address.
+- **Screens**: ADDR-01..04, profile Addresses tab. **APIs**: change_address, verify_address, reverse_geocode (Edge Function, cached, 1 req/s).
+- **Permissions**: location.view_coordinates, scope.
+- **Tests**: history preserved on change; one current permanent/residential; coordinates hidden without permission; Ahmedabad→Mumbai scenario computes "outside home city".
+- **Acceptance**: admin pins an address on the map, changes it, and sees both in history.
+
+### M6 · Photos and Restricted Admin enforcement
+- **Scope**: capture/crop/compress, thumbnails, private bucket, storage policies, masked photo paths, signed URLs.
+- **Screens**: DEV-05, photo areas across the app. **APIs**: upload, get_photo_url.
+- **Tests**: Restricted Admin cannot select path, sign URL, download or list female photos (male works); gender change flips access.
+- **Acceptance**: all four bypass tests pass in CI.
+
+### M7 · Lifecycle: life status and association status *(additional requirements 3, 4)*
+- **Scope**: mark deceased (with account deactivation), restore by Admin, association status with history, admin notes, default exclusion of deceased.
+- **Database**: devotee_life_status_history, devotee_admin_profile, devotee_association_status_history, admin_note; fn_mark_deceased, fn_set_association_status.
+- **Screens**: DEV-09, DEV-10, DEV-11, profile Admin tab, deceased badge everywhere.
+- **Permissions**: devotee.life_status.update, devotee.association_status.update, admin_note.read/write.
+- **Tests**: devotee role cannot read admin profile/notes even for self; deceased user cannot sign in; nothing deleted; no automatic status changes.
+- **Acceptance**: mark a devotee with a login as deceased: login blocked, profile and family intact.
+
+### M8 · Lookups: categories, Sant, seva
+- **Scope**: category CRUD + assignment history; Sant module with branches and photo; seva types; devotee-Sant and devotee-seva links.
+- **Screens**: ADM-03..05, DEV-08, profile Sant & Seva tab.
+- **Tests**: devotee cannot see categories; history kept.
+- **Acceptance**: filter-ready data for Sant, seva, category.
+
+### M9 · Family and marriage
+- **Scope**: families, memberships, relationship types, automatic inverse edges, derived relationships, marriage flow, family details screen.
+- **Database**: family, family_membership, relationship_type, devotee_relationship; fn_add_relationship, fn_end_relationship, fn_record_marriage.
+- **Screens**: FAM-01..06, ADM-06.
+- **Tests**: inverse edges correct by gender; marriage keeps birth family; Ahmedabad→London scenario end to end; no deletes.
+- **Acceptance**: Patel family of six created; daughter's marriage shows both families and both addresses.
+
+### M10 · Search and filters
+- **Scope**: search RPC with trigram matching, combined filters, keyset pagination, saved filters.
+- **Screens**: DEV-01 (full), DEV-02.
+- **Tests**: results respect scope; performance with 50,000 seeded devotees (target under 500 ms per page).
+- **Acceptance**: search by phone, name, family, city returns correct paged results.
+
+### M11 · Self-registration and change requests
+- **Scope**: registration form, pending state, duplicate suggestions, approve/reject/correct, family link requests, devotee change requests, devotee self view and family view.
+- **Screens**: REG-01..06, FAM-07, devotee Home/My Family.
+- **Tests**: pending user sees nothing else; family access only after verification; changes only through approval.
+- **Acceptance**: register → approve → linked to family → sees permitted family members.
+
+### M12 · Map module *(additional requirement 6)*
+- **Scope**: bbox map RPC, clustering, marker styles per address type, filters (address type, life status, association status, branch, geography, category, Sant, seva, name), summary card, navigation intent, attribution.
+- **Screens**: MAP-01..03.
+- **Tests**: no coordinates outside scope; deceased hidden by default; 5,000 markers render smoothly on a mid-range phone.
+- **Acceptance**: filter to "Temporarily Away in Mumbai" shows the right markers.
+
+### M13 · Dashboard *(additional requirement 5)*
+- **Scope**: statistics RPC respecting scope, including active, inactive, temporarily away, deceased, rented, owned, outside home city; charts; drill-down to lists.
+- **Screens**: DASH-01..03.
+- **Tests**: counts equal list counts for the same filters; Editor sees only own scope; deceased excluded from active totals.
+- **Acceptance**: numbers verified against seeded data.
+
+### M14 · Bulk import
+- **Scope**: file upload, streaming parse in isolate, mapping templates, staging, validation, duplicate detection, preview, batch commit, summary, failed-row download.
+- **Screens**: IMP-01..06.
+- **Tests**: 20,000-row file imports without running out of memory; invalid rows reported, never dropped; duplicates detected within file and against database.
+- **Acceptance**: sample spreadsheet from Q20 imports with a correct summary.
+
+### M15 · Audit viewer, hardening and release
+- **Scope**: activity log screen, per-devotee history, security review, performance pass, backup/restore drill, Play Store release build, deployment documentation.
+- **Screens**: ADM-09, DEV-12, ADM-10.
+- **Acceptance**: restore tested from backup; release build signed; runbook written.
+
+## Phase 6 · Test plan (across modules)
+
+Functional tests per module, plus dedicated suites for: role-based access, geographic restrictions, family relationships, marriage/migration, restricted photo access, import and duplicate detection, map filtering, performance with seeded data, and database security (pgTAP, run in CI on every change).
+
+## Phase 7 · Deployment checklist
+
+Production Supabase project (Pro, Mumbai region if approved), migrations applied by CI, environment variables per environment, Edge Function secrets, storage buckets and policies, MFA enforced for admins, backups verified, Android release signing, Play Store listing and data-safety form, deployment and rollback documentation.
