@@ -4,13 +4,24 @@
 export type AdminRequest =
   | { action: 'invite'; email: string; displayName: string | null; roles: string[] }
   | { action: 'set_active'; userId: string; active: boolean; reason: string | null }
-  | { action: 'reset_mfa'; userId: string };
+  | { action: 'reset_mfa'; userId: string }
+  | MarkDeceasedRequest;
+
+export type MarkDeceasedRequest = {
+  action: 'mark_deceased';
+  devoteeId: string;
+  dateOfDeath: string;
+  isApproximate: boolean;
+  location: string | null;
+  notes: string | null;
+};
 
 export class BadRequest extends Error {}
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const roleCodePattern = /^[a-z][a-z0-9_]*$/;
+const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 function str(v: unknown): string | null {
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
@@ -49,6 +60,29 @@ export function parseRequest(body: unknown): AdminRequest {
     }
     case 'reset_mfa':
       return { action: 'reset_mfa', userId: userIdOf(b) };
+    case 'mark_deceased': {
+      const devoteeId = str(b.devotee_id);
+      if (!devoteeId || !uuidPattern.test(devoteeId)) throw new BadRequest('devotee_id must be a uuid');
+      const date = str(b.date_of_death);
+      if (!date || !datePattern.test(date) || Number.isNaN(Date.parse(date + 'T00:00:00Z'))) {
+        throw new BadRequest('date_of_death must be a date (YYYY-MM-DD)');
+      }
+      if (b.is_approximate !== undefined && typeof b.is_approximate !== 'boolean') {
+        throw new BadRequest('is_approximate must be true or false');
+      }
+      const location = str(b.location);
+      if (location && location.length > 200) throw new BadRequest('location is too long');
+      const notes = str(b.notes);
+      if (notes && notes.length > 2000) throw new BadRequest('notes are too long');
+      return {
+        action: 'mark_deceased',
+        devoteeId: devoteeId.toLowerCase(),
+        dateOfDeath: date,
+        isApproximate: b.is_approximate === true,
+        location,
+        notes,
+      };
+    }
     default:
       throw new BadRequest('unknown action');
   }

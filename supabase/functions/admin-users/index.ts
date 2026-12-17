@@ -3,6 +3,8 @@
 //   invite      create a sign-in account for an email and give it roles
 //   set_active  disable or re-enable a user (also blocks their sign-in)
 //   reset_mfa   remove a user's authenticator so they can set it up again
+//   mark_deceased  mark a devotee deceased; any linked login is switched off
+//                  in the database and blocked in Supabase Auth
 //
 // Every action first runs a database function AS THE CALLER (their JWT), so
 // the permission check (user.manage, second factor) and the audit log entry
@@ -91,6 +93,25 @@ Deno.serve(async (req) => {
         });
         if (error) return json(502, { error: 'saved, but sign-in could not be updated: ' + error.message });
         return json(200, { ok: true });
+      }
+
+      case 'mark_deceased': {
+        // The database function checks devotee.life_status.update and the
+        // devotee's area, writes the history and switches the login off.
+        const userId = await rpc(asCaller, 'devotee_mark_deceased', {
+          p_devotee_id: request.devoteeId,
+          p_date_of_death: request.dateOfDeath,
+          p_is_approximate: request.isApproximate,
+          p_location: request.location,
+          p_notes: request.notes,
+        });
+        if (typeof userId === 'string') {
+          const { error } = await asService.auth.admin.updateUserById(userId, {
+            ban_duration: banDuration(false),
+          });
+          if (error) return json(502, { error: 'saved, but sign-in could not be blocked: ' + error.message });
+        }
+        return json(200, { ok: true, login_blocked: typeof userId === 'string' });
       }
 
       case 'reset_mfa': {
