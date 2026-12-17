@@ -8,8 +8,10 @@ import '../../core/auth/auth_providers.dart';
 import '../../core/auth/permissions.dart';
 import '../../core/devotee/devotee_models.dart';
 import '../../core/devotee/devotee_providers.dart';
+import '../../core/photo/photo_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../geography/geo_widgets.dart';
+import '../photos/photo_widgets.dart';
 
 /// Devotees tab (DEV-01): search within the user's areas.
 class DevoteeListScreen extends ConsumerStatefulWidget {
@@ -27,6 +29,9 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
   bool _deceased = false;
   bool _archived = false;
   final _items = <DevoteeSummary>[];
+
+  /// Thumbnails for the devotees whose photo the user may see.
+  final _thumbs = <String, String>{};
   int _total = 0;
   bool _loading = false;
   Object? _error;
@@ -51,6 +56,7 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
       _error = null;
       if (reset) {
         _items.clear();
+        _thumbs.clear();
         _total = 0;
       }
     });
@@ -69,10 +75,23 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
         _items.addAll(page.items);
         _total = page.total;
       });
+      unawaited(_loadThumbs(page.items, request));
     } catch (e) {
       if (mounted && request == _request) setState(() => _error = e);
     } finally {
       if (mounted && request == _request) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadThumbs(List<DevoteeSummary> items, int request) async {
+    try {
+      final thumbs = await ref.read(photoRepositoryProvider).thumbs([
+        for (final d in items) d.id,
+      ]);
+      if (!mounted || request != _request) return;
+      setState(() => _thumbs.addAll(thumbs));
+    } catch (_) {
+      // The list still works with initials.
     }
   }
 
@@ -133,6 +152,7 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
             final d = _items[i - 1];
             return _DevoteeTile(
               devotee: d,
+              thumbPath: _thumbs[d.id],
               onTap: () => _open('/devotees/${d.id}'),
             );
           },
@@ -254,10 +274,15 @@ class _Filters extends StatelessWidget {
 }
 
 class _DevoteeTile extends StatelessWidget {
-  const _DevoteeTile({required this.devotee, required this.onTap});
+  const _DevoteeTile({
+    required this.devotee,
+    required this.onTap,
+    this.thumbPath,
+  });
 
   final DevoteeSummary devotee;
   final VoidCallback onTap;
+  final String? thumbPath;
 
   @override
   Widget build(BuildContext context) {
@@ -275,8 +300,12 @@ class _DevoteeTile extends StatelessWidget {
     ];
     return ListTile(
       key: Key('devotee-${d.id}'),
-      leading: CircleAvatar(
-        child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase()),
+      leading: PhotoAvatar(
+        key: Key('devotee-avatar-${d.id}'),
+        path: thumbPath,
+        fallback: Text(
+          name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+        ),
       ),
       title: Text(name),
       subtitle: Text(details.join(' · ')),

@@ -8,12 +8,14 @@ import 'package:loya_bhagat/core/auth/user_profile.dart';
 import 'package:loya_bhagat/core/devotee/devotee_providers.dart';
 import 'package:loya_bhagat/core/geo/geo_providers.dart';
 import 'package:loya_bhagat/core/map/location_service.dart';
+import 'package:loya_bhagat/core/photo/photo_providers.dart';
 import 'package:loya_bhagat/features/map/picker_map.dart';
 
 import 'fake_addresses.dart';
 
 import 'fake_devotees.dart';
 import 'fake_geo.dart';
+import 'fake_photos.dart';
 import 'fakes.dart';
 
 /// Pumps the whole app against fake repositories.
@@ -25,6 +27,8 @@ Future<void> pumpFullApp(
   FakeDevoteeRepository? devotees,
   FakeAddressRepository? addresses,
   FakeLocationService? location,
+  FakePhotoRepository? photos,
+  FakePhotoPicker? picker,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -44,6 +48,11 @@ Future<void> pumpFullApp(
           location ?? FakeLocationService(),
         ),
         pickerMapBuilderProvider.overrideWithValue(fakePickerMap),
+        photoRepositoryProvider.overrideWithValue(
+          photos ?? FakePhotoRepository(),
+        ),
+        photoPickerProvider.overrideWithValue(picker ?? FakePhotoPicker()),
+        photoPreparerProvider.overrideWithValue(fakePrepare),
       ],
       child: const LoyaBhagatApp(),
     ),
@@ -60,6 +69,8 @@ Future<FakeAuthRepository> pumpSignedIn(
   FakeDevoteeRepository? devotees,
   FakeAddressRepository? addresses,
   FakeLocationService? location,
+  FakePhotoRepository? photos,
+  FakePhotoPicker? picker,
   UserProfile? profile,
 }) async {
   final auth = FakeAuthRepository(
@@ -74,6 +85,8 @@ Future<FakeAuthRepository> pumpSignedIn(
     devotees: devotees,
     addresses: addresses,
     location: location,
+    photos: photos,
+    picker: picker,
   );
   return auth;
 }

@@ -412,5 +412,13 @@
         "type": "String"
       }
     }
-  }
+  },
+  "photoChange": "Change photo",
+  "photoTake": "Take photo",
+  "photoChoose": "Choose from gallery",
+  "photoRemove": "Remove photo",
+  "photoRemoveTitle": "Remove this photo?",
+  "photoRemoveMessage": "It comes off the profile but is kept in the history. Give a reason.",
+  "photoSaved": "Photo saved.",
+  "photoRemoved": "Photo removed."
 }

@@ -19,6 +19,8 @@ dependencies:
     sdk: flutter
   maplibre_gl: ^0.28.1
   geolocator: ^14.2.0
+  image_picker: ^1.2.4
+  image: ^4.13.1
 
 dev_dependencies:
   flutter_test:

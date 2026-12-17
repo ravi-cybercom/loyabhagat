@@ -273,5 +273,13 @@
   "addressChangeReasonHint": "કેમ ગયા",
   "addressCorrectNote": "આ ફક્ત લખવાની ભૂલ સુધારવા માટે છે. જો તેઓ બીજે ગયા હોય તો “નવા સરનામે ગયા” વાપરો જેથી જૂનું સરનામું ઇતિહાસમાં રહે.",
   "addressReturned": "{date} એ પાછા",
-  "addressExpectedBack": "{date} સુધીમાં પાછા આવવાની આશા"
+  "addressExpectedBack": "{date} સુધીમાં પાછા આવવાની આશા",
+  "photoChange": "ફોટો બદલો",
+  "photoTake": "ફોટો પાડો",
+  "photoChoose": "ગેલેરીમાંથી પસંદ કરો",
+  "photoRemove": "ફોટો કાઢો",
+  "photoRemoveTitle": "આ ફોટો કાઢવો છે?",
+  "photoRemoveMessage": "તે પ્રોફાઇલ પરથી નીકળી જશે પણ ઇતિહાસમાં રહેશે. કારણ લખો.",
+  "photoSaved": "ફોટો સાચવ્યો.",
+  "photoRemoved": "ફોટો કાઢ્યો."
 }

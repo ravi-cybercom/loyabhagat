@@ -10,6 +10,7 @@ import '../../core/geo/geo_models.dart' show localName;
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../addresses/addresses_section.dart';
+import '../photos/photo_widgets.dart';
 import '../geography/geo_widgets.dart';
 import 'devotee_dialogs.dart';
 import 'devotee_labels.dart';
@@ -189,6 +190,8 @@ class _Body extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 88),
       children: [
+        const SizedBox(height: 16),
+        ProfilePhoto(devoteeId: d.id, readOnly: d.isArchived),
         ListTile(
           title: Text(name, style: theme.textTheme.headlineSmall),
           subtitle: Text(
