@@ -113,6 +113,7 @@ flowchart TD
 - **Screens**: DEV-01 (full), DEV-02.
 - **Tests**: results respect scope; performance with 50,000 seeded devotees (target under 500 ms per page).
 - **Acceptance**: search by phone, name, family, city returns correct paged results.
+- **Status**: done 17 Dec 2026. The Devotees tab searches by name, code, phone, email or family through `devotee_find`, with close-spelling matches for a single word. The filter screen combines life status, archive, gender, age, blood group, branches, a place with the addresses to look at, living away, languages, Sants and seva, plus category and association status for those allowed to see them. Active filters show as chips that can be removed one by one, results load 50 at a time by keyset, and each user can save, apply and delete named searches. Every result respects the user's areas. With 50,000 seeded devotees the slowest test search took 72 ms (target 500 ms). Screens: Devotees (full) and Filters. 580 pgTAP tests, 156 app tests.
 
 ### M11 · Self-registration and change requests
 - **Scope**: registration form, pending state, duplicate suggestions, approve/reject/correct, family link requests, devotee change requests, devotee self view and family view.
