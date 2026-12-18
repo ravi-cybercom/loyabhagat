@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/address/address_models.dart';
 import '../../core/auth/auth_providers.dart';
 import '../../core/auth/permissions.dart';
 import '../../core/devotee/devotee_models.dart';
@@ -13,6 +14,7 @@ import '../../core/geo/geo_models.dart';
 import '../../core/geo/geo_providers.dart';
 import '../../core/photo/photo_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../addresses/address_labels.dart';
 import '../geography/geo_widgets.dart';
 import '../photos/photo_widgets.dart';
 import 'devotee_filter_screen.dart';
@@ -20,8 +22,14 @@ import 'devotee_labels.dart';
 
 /// Devotees tab (DEV-01): search within the user's areas by name, code,
 /// phone, email or family, with the filters of DEV-02 and saved filters.
+///
+/// The dashboard (DASH-03) opens it with [initialFilters] and a [title] that
+/// says which count was tapped.
 class DevoteeListScreen extends ConsumerStatefulWidget {
-  const DevoteeListScreen({super.key});
+  const DevoteeListScreen({this.initialFilters, this.title, super.key});
+
+  final DevoteeFilters? initialFilters;
+  final String? title;
 
   static const pageSize = 50;
 
@@ -32,7 +40,8 @@ class DevoteeListScreen extends ConsumerStatefulWidget {
 class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
   final _search = TextEditingController();
   Timer? _debounce;
-  DevoteeFilters _filters = const DevoteeFilters();
+  late DevoteeFilters _filters =
+      widget.initialFilters ?? const DevoteeFilters();
   final _items = <DevoteeSummary>[];
 
   /// Thumbnails for the devotees whose photo the user may see.
@@ -46,6 +55,7 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
   @override
   void initState() {
     super.initState();
+    _search.text = _filters.query;
     _load(reset: true);
   }
 
@@ -201,7 +211,7 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.navDevotees),
+        title: Text(widget.title ?? l10n.navDevotees),
         actions: [
           IconButton(
             key: const Key('devotee-saved'),
@@ -407,6 +417,23 @@ class _Filters extends ConsumerWidget {
           'association',
           l10n.searchChipCount(l10n.searchAssociation, f.association.length),
           f.copyWith(association: const {}),
+        ),
+      if (f.ownership.isNotEmpty)
+        (
+          'ownership',
+          f.ownership.length == 1
+              ? ownershipLabel(
+                  l10n,
+                  HouseOwnership.fromCode(f.ownership.first)!,
+                )
+              : l10n.searchChipCount(l10n.searchOwnership, f.ownership.length),
+          f.copyWith(ownership: const {}),
+        ),
+      if (f.outsideHomeCity != null)
+        (
+          'outside',
+          f.outsideHomeCity! ? l10n.searchOutsideYes : l10n.searchOutsideNo,
+          f.copyWith(outsideHomeCity: null),
         ),
       if (f.familyId != null)
         (

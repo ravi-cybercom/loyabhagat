@@ -27,6 +27,9 @@ const addressTypeCodes = [
   'business',
 ];
 
+/// Home ownership values (M13).
+const ownershipCodes = ['owned', 'rented', 'family_owned', 'other', 'unknown'];
+
 const bloodGroupCodes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
 const _unset = Object();
@@ -55,6 +58,8 @@ class DevoteeFilters {
     this.association = const {},
     this.familyId,
     this.familyName,
+    this.ownership = const {},
+    this.outsideHomeCity,
   });
 
   factory DevoteeFilters.fromJson(Map<String, dynamic> j) {
@@ -79,6 +84,8 @@ class DevoteeFilters {
       categoryIds: set('category_ids'),
       association: set('association'),
       familyId: j['family_id'] as String?,
+      ownership: set('ownership'),
+      outsideHomeCity: j['outside_home_city'] as bool?,
     );
   }
 
@@ -102,9 +109,16 @@ class DevoteeFilters {
   final String? familyId;
   final String? familyName;
 
+  /// Home ownership of the current residential address (M13).
+  final Set<String> ownership;
+
+  /// True: the current home is in another city than the permanent address.
+  final bool? outsideHomeCity;
+
   /// What the server receives: only the filters that are set. The list sends
   /// address types only with a place; the map ([forMap]) always sends them,
-  /// because there they choose which pins to draw.
+  /// because there they choose which pins to draw. The map does not use the
+  /// ownership and outside home city filters, so they are not sent there.
   Map<String, dynamic> toJson({bool forMap = false}) {
     List<String> sorted(Set<String> s) => s.toList()..sort();
     final q = query.trim();
@@ -127,6 +141,8 @@ class DevoteeFilters {
       if (categoryIds.isNotEmpty) 'category_ids': sorted(categoryIds),
       if (association.isNotEmpty) 'association': sorted(association),
       'family_id': ?familyId,
+      if (!forMap && ownership.isNotEmpty) 'ownership': sorted(ownership),
+      if (!forMap) 'outside_home_city': ?outsideHomeCity,
     };
   }
 
@@ -147,6 +163,8 @@ class DevoteeFilters {
     categoryIds.isNotEmpty,
     association.isNotEmpty,
     familyId != null,
+    ownership.isNotEmpty,
+    outsideHomeCity != null,
   ].where((x) => x).length;
 
   /// The same text, deceased and archived choices with every screen filter
@@ -174,6 +192,8 @@ class DevoteeFilters {
     Set<String>? association,
     Object? familyId = _unset,
     Object? familyName = _unset,
+    Set<String>? ownership,
+    Object? outsideHomeCity = _unset,
   }) => DevoteeFilters(
     query: query ?? this.query,
     life: life ?? this.life,
@@ -200,6 +220,10 @@ class DevoteeFilters {
     familyName: identical(familyName, _unset)
         ? this.familyName
         : familyName as String?,
+    ownership: ownership ?? this.ownership,
+    outsideHomeCity: identical(outsideHomeCity, _unset)
+        ? this.outsideHomeCity
+        : outsideHomeCity as bool?,
   );
 }
 

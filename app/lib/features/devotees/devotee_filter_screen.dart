@@ -342,6 +342,39 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
                     setState(() => _f = _f.copyWith(livingAway: value)),
               ),
           ]),
+          if (!widget.forMap) ...[
+            label(l10n.searchOutsideHomeCity),
+            chips([
+              for (final (value, text) in [
+                (null, l10n.searchAny),
+                (true, l10n.searchOutsideYes),
+                (false, l10n.searchOutsideNo),
+              ])
+                ChoiceChip(
+                  key: Key('filter-outside-${value ?? 'any'}'),
+                  label: Text(text),
+                  selected: _f.outsideHomeCity == value,
+                  onSelected: (_) =>
+                      setState(() => _f = _f.copyWith(outsideHomeCity: value)),
+                ),
+            ]),
+            label(l10n.searchOwnership),
+            chips([
+              for (final code in ownershipCodes)
+                FilterChip(
+                  key: Key('filter-ownership-$code'),
+                  label: Text(
+                    ownershipLabel(l10n, HouseOwnership.fromCode(code)!),
+                  ),
+                  selected: _f.ownership.contains(code),
+                  onSelected: (on) => setState(
+                    () => _f = _f.copyWith(
+                      ownership: _toggle(_f.ownership, code, on),
+                    ),
+                  ),
+                ),
+            ]),
+          ],
           heading(l10n.searchMore),
           if (languages.isNotEmpty) ...[
             label(l10n.searchLanguages),

@@ -4,12 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/auth_providers.dart';
 import '../../core/auth/permissions.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../dashboard/dashboard_screen.dart';
 import '../registration/registration_screens.dart';
 import '../registration/self_screens.dart';
 
-/// Home tab. The dashboard comes in M13. Someone with no access yet sees
-/// their registration (REG-01/02); a devotee sees their own record and
-/// requests.
+/// Home tab. Staff with dashboard.view see the dashboard (M13). Someone with
+/// no access yet sees their registration (REG-01/02); a devotee sees their
+/// own record and requests.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -19,6 +20,9 @@ class HomeScreen extends ConsumerWidget {
     final profile = ref.watch(profileProvider).value;
     final permissions = ref.watch(permissionsProvider);
     final name = profile?.displayName;
+    if (permissions.has(Permission.dashboardView)) {
+      return const DashboardScreen();
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navHome)),
@@ -39,9 +43,7 @@ class HomeScreen extends ConsumerWidget {
             const DevoteeHome()
           else
             Text(
-              permissions.isEmpty
-                  ? l10n.homeNoAccess
-                  : l10n.placeholderModule('M13'),
+              permissions.isEmpty ? l10n.homeNoAccess : l10n.homeUseTabs,
               key: const Key('home-body'),
             ),
         ],

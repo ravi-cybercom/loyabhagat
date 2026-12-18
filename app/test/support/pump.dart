@@ -5,6 +5,7 @@ import 'package:loya_bhagat/core/address/address_providers.dart';
 import 'package:loya_bhagat/core/admin/admin_providers.dart';
 import 'package:loya_bhagat/core/auth/auth_providers.dart';
 import 'package:loya_bhagat/core/auth/user_profile.dart';
+import 'package:loya_bhagat/core/dashboard/dashboard_providers.dart';
 import 'package:loya_bhagat/core/devotee/devotee_providers.dart';
 import 'package:loya_bhagat/core/family/family_providers.dart';
 import 'package:loya_bhagat/core/geo/geo_providers.dart';
@@ -19,6 +20,7 @@ import 'package:loya_bhagat/features/map/picker_map.dart';
 
 import 'fake_addresses.dart';
 
+import 'fake_dashboard.dart';
 import 'fake_devotees.dart';
 import 'fake_family.dart';
 import 'fake_geo.dart';
@@ -45,6 +47,7 @@ Future<void> pumpFullApp(
   FakeFamilyRepository? family,
   FakeRequestRepository? requests,
   FakeMapRepository? map,
+  FakeDashboardRepository? dashboard,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -83,6 +86,9 @@ Future<void> pumpFullApp(
         ),
         mapRepositoryProvider.overrideWithValue(map ?? FakeMapRepository()),
         devoteeMapBuilderProvider.overrideWithValue(fakeDevoteeMap),
+        dashboardRepositoryProvider.overrideWithValue(
+          dashboard ?? FakeDashboardRepository(),
+        ),
       ],
       child: const LoyaBhagatApp(),
     ),
@@ -106,6 +112,7 @@ Future<FakeAuthRepository> pumpSignedIn(
   FakeFamilyRepository? family,
   FakeRequestRepository? requests,
   FakeMapRepository? map,
+  FakeDashboardRepository? dashboard,
   UserProfile? profile,
 }) async {
   final auth = FakeAuthRepository(
@@ -127,6 +134,7 @@ Future<FakeAuthRepository> pumpSignedIn(
     family: family,
     requests: requests,
     map: map,
+    dashboard: dashboard,
   );
   return auth;
 }

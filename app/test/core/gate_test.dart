@@ -191,6 +191,14 @@ void main() {
       expect(go(Gate.ready, '/map', {coords}), '/home');
       expect(go(Gate.ready, '/map', {map, coords}), isNull);
     });
+    test('dashboard report and its lists need their permission (M13)', () {
+      const dash = Permission.dashboardView;
+      const read = Permission.devoteeRead;
+      expect(go(Gate.ready, '/home/report/branch', {}), '/home');
+      expect(go(Gate.ready, '/home/report/branch', {dash}), isNull);
+      expect(go(Gate.ready, '/home/devotees', {dash}), '/home');
+      expect(go(Gate.ready, '/home/devotees', {dash, read}), isNull);
+    });
     test('tabs need their permission', () {
       expect(go(Gate.ready, '/devotees', {}), '/home');
       expect(go(Gate.ready, '/devotees', {Permission.devoteeRead}), isNull);

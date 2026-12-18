@@ -57,6 +57,8 @@ const _protectedScreens = {
   '/menu/registrations': [Permission.registrationReview],
   '/menu/change-requests': [Permission.changeRequestReview],
   '/home/request-change': [Permission.selfRequestChange],
+  '/home/report': [Permission.dashboardView],
+  '/home/devotees': [Permission.devoteeRead],
 };
 
 /// Devotee screens that need more than the tab's devotee.read.

@@ -358,6 +358,8 @@ Written by generic triggers on all business tables plus explicit calls from func
 - BR-40 Erasure procedure: an Admin with `devotee.erase` can permanently remove a devotee's personal data on a legal request; the audit log keeps only a tombstone (record id, date, who approved).
 - BR-41 Female devotees' photos are never returned to users without `photo.view_female`, by any query, URL or storage request.
 - BR-42 Residential coordinates are returned only to users with `location.view_coordinates` and within their geographic scope. *As built (M12)*: the map functions `map_points` and `map_card` also need `map.view`, so the map needs both permissions.
+
+(Built in M13. `devotee_find` and `dashboard_stats` now share `core.search_matching`, which turns a filter set into the matching devotees, so the list and the dashboard always count the same people. Two filters were added for both: `ownership` (home ownership of the current home) and `outside_home_city` (BR-14, worked out from the cities of the current and permanent addresses, never stored). Association totals count living devotees only; the deceased card counts the deceased among all matches. Parts the user may not see come back empty: association totals without `devotee.association_status.read`, the category chart without `category.read`, pending registrations without `registration.review`. The map's `map_points` accepts the two new filters but does not apply them.)
 - BR-43 Editors can read and write only devotees inside their geographic scope: the devotee's current home (residential) address or current temporary address lies inside one of the editor's places, or the devotee's current branch is one of the editor's branches (Q8, answered 17 Dec 2026).
 
 ---

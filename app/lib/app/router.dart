@@ -5,11 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../core/auth/auth_providers.dart';
 import '../core/auth/gate.dart';
 import '../core/auth/permissions.dart';
+import '../core/devotee/devotee_search.dart';
 import '../features/admin/roles_screen.dart';
 import '../features/admin/user_detail_screen.dart';
 import '../features/admin/users_screen.dart';
 import '../features/auth/mfa_screen.dart';
 import '../features/branches/branches_screen.dart';
+import '../features/dashboard/dashboard_charts.dart';
+import '../features/dashboard/dashboard_screen.dart';
 import '../features/addresses/address_form_screen.dart';
 import '../features/devotees/devotee_form_screen.dart';
 import '../features/devotees/devotee_list_screen.dart';
@@ -83,6 +86,29 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'register',
                 builder: (c, s) => const RegistrationFormScreen(),
+              ),
+              GoRoute(
+                path: 'devotees',
+                builder: (c, s) {
+                  final drill = s.extra is DashboardDrill
+                      ? s.extra! as DashboardDrill
+                      : null;
+                  return DevoteeListScreen(
+                    initialFilters: drill?.filters,
+                    title: drill?.title,
+                  );
+                },
+              ),
+              GoRoute(
+                path: 'report/:chart',
+                builder: (c, s) => DashboardReportScreen(
+                  chart:
+                      DashboardChart.fromName(s.pathParameters['chart']) ??
+                      DashboardChart.gender,
+                  filters: s.extra is DevoteeFilters
+                      ? s.extra! as DevoteeFilters
+                      : const DevoteeFilters(),
+                ),
               ),
               GoRoute(
                 path: 'request-change',

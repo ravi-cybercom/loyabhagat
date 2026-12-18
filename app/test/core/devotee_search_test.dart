@@ -145,4 +145,22 @@ void main() {
     expect(saved.filters.query, 'patel');
     expect(saved.filters.ageMax, 25);
   });
+
+  test('ownership and outside home city (M13)', () {
+    final f = const DevoteeFilters().copyWith(
+      ownership: {'rented', 'owned'},
+      outsideHomeCity: false,
+    );
+    expect(f.toJson(), {
+      'ownership': ['owned', 'rented'],
+      'outside_home_city': false,
+    });
+    expect(f.screenCount, 2);
+    // The map does not use them, so they are not sent there.
+    expect(f.toJson(forMap: true), isEmpty);
+    final back = DevoteeFilters.fromJson(f.toJson());
+    expect(back.ownership, {'owned', 'rented'});
+    expect(back.outsideHomeCity, isFalse);
+    expect(f.copyWith(outsideHomeCity: null).outsideHomeCity, isNull);
+  });
 }
