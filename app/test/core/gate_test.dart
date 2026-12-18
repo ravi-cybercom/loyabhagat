@@ -145,6 +145,44 @@ void main() {
         isNull,
       );
     });
+    test('registration and request screens (M11)', () {
+      expect(go(Gate.ready, '/home/register', {}), isNull);
+      expect(
+        go(Gate.ready, '/home/register', {Permission.devoteeRead}),
+        '/home',
+      );
+      expect(go(Gate.ready, '/home/register', {Permission.selfRead}), '/home');
+      expect(go(Gate.ready, '/home/request-change', {}), '/home');
+      expect(
+        go(Gate.ready, '/home/request-change', {
+          Permission.selfRead,
+          Permission.selfRequestChange,
+        }),
+        isNull,
+      );
+      expect(
+        go(Gate.ready, '/menu/registrations', {Permission.devoteeRead}),
+        '/menu',
+      );
+      expect(
+        go(Gate.ready, '/menu/registrations/r1', {
+          Permission.registrationReview,
+        }),
+        isNull,
+      );
+      expect(
+        go(Gate.ready, '/menu/change-requests/c1', {
+          Permission.registrationReview,
+        }),
+        '/menu',
+      );
+      expect(
+        go(Gate.ready, '/menu/change-requests', {
+          Permission.changeRequestReview,
+        }),
+        isNull,
+      );
+    });
     test('tabs need their permission', () {
       expect(go(Gate.ready, '/devotees', {}), '/home');
       expect(go(Gate.ready, '/devotees', {Permission.devoteeRead}), isNull);

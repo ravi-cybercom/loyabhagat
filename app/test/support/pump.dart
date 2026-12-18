@@ -12,6 +12,7 @@ import 'package:loya_bhagat/core/lifecycle/lifecycle_providers.dart';
 import 'package:loya_bhagat/core/lookups/lookups_providers.dart';
 import 'package:loya_bhagat/core/map/location_service.dart';
 import 'package:loya_bhagat/core/photo/photo_providers.dart';
+import 'package:loya_bhagat/core/requests/request_providers.dart';
 import 'package:loya_bhagat/features/map/picker_map.dart';
 
 import 'fake_addresses.dart';
@@ -22,6 +23,7 @@ import 'fake_geo.dart';
 import 'fake_lifecycle.dart';
 import 'fake_lookups.dart';
 import 'fake_photos.dart';
+import 'fake_requests.dart';
 import 'fakes.dart';
 
 /// Pumps the whole app against fake repositories.
@@ -38,6 +40,7 @@ Future<void> pumpFullApp(
   FakeLifecycleRepository? lifecycle,
   FakeLookupsRepository? lookups,
   FakeFamilyRepository? family,
+  FakeRequestRepository? requests,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -71,6 +74,9 @@ Future<void> pumpFullApp(
         familyRepositoryProvider.overrideWithValue(
           family ?? FakeFamilyRepository(),
         ),
+        requestRepositoryProvider.overrideWithValue(
+          requests ?? FakeRequestRepository(),
+        ),
       ],
       child: const LoyaBhagatApp(),
     ),
@@ -92,6 +98,7 @@ Future<FakeAuthRepository> pumpSignedIn(
   FakeLifecycleRepository? lifecycle,
   FakeLookupsRepository? lookups,
   FakeFamilyRepository? family,
+  FakeRequestRepository? requests,
   UserProfile? profile,
 }) async {
   final auth = FakeAuthRepository(
@@ -111,6 +118,7 @@ Future<FakeAuthRepository> pumpSignedIn(
     lifecycle: lifecycle,
     lookups: lookups,
     family: family,
+    requests: requests,
   );
   return auth;
 }

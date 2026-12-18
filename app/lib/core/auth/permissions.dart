@@ -24,6 +24,9 @@ abstract final class Permission {
   static const santManage = 'sant.manage';
   static const sevaManage = 'seva.manage';
   static const selfRead = 'self.read';
+  static const selfRequestChange = 'self.request_change';
+  static const registrationReview = 'registration.review';
+  static const changeRequestReview = 'change_request.review';
   static const selfFamilyRead = 'self.family.read';
 }
 

@@ -64,14 +64,15 @@ void main() {
     expect(find.text('Token has expired or is invalid'), findsOneWidget);
   });
 
-  testWidgets('a new account without roles is told to wait for access', (
+  testWidgets('a new account without roles is offered registration (M11)', (
     tester,
   ) async {
     await pumpFullApp(
       tester,
       auth: FakeAuthRepository(signedIn: true, profile: profileWith()),
     );
-    expect(find.textContaining('has not given you access yet'), findsOneWidget);
+    expect(find.text('Join as a devotee'), findsOneWidget);
+    expect(find.byKey(const Key('reg-start')), findsOneWidget);
   });
 
   testWidgets('admin without authenticator is asked to set one up', (

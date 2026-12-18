@@ -2,10 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_providers.dart';
+import '../../core/auth/permissions.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../registration/registration_screens.dart';
+import '../registration/self_screens.dart';
 
-/// Home tab. The dashboard comes in M13; for now it greets the user and says
-/// when an admin has not given them access yet.
+/// Home tab. The dashboard comes in M13. Someone with no access yet sees
+/// their registration (REG-01/02); a devotee sees their own record and
+/// requests.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -26,12 +30,20 @@ class HomeScreen extends ConsumerWidget {
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 16),
-          Text(
-            permissions.isEmpty
-                ? l10n.homeNoAccess
-                : l10n.placeholderModule('M13'),
-            key: const Key('home-body'),
-          ),
+          if (profile != null &&
+              permissions.isEmpty &&
+              profile.devoteeId == null)
+            const RegistrationHome()
+          else if (profile?.devoteeId != null &&
+              permissions.has(Permission.selfRead))
+            const DevoteeHome()
+          else
+            Text(
+              permissions.isEmpty
+                  ? l10n.homeNoAccess
+                  : l10n.placeholderModule('M13'),
+              key: const Key('home-body'),
+            ),
         ],
       ),
     );

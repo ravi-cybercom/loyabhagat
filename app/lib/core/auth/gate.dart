@@ -54,6 +54,9 @@ const _protectedScreens = {
   '/menu/sants': [Permission.santManage],
   '/menu/seva': [Permission.sevaManage],
   '/menu/relationships': [Permission.relationshipTypeManage],
+  '/menu/registrations': [Permission.registrationReview],
+  '/menu/change-requests': [Permission.changeRequestReview],
+  '/home/request-change': [Permission.selfRequestChange],
 };
 
 /// Devotee screens that need more than the tab's devotee.read.
@@ -81,8 +84,12 @@ String? redirectFor({
 
   for (final entry in _protectedScreens.entries) {
     if (location.startsWith(entry.key) && !permissions.hasAny(entry.value)) {
-      return '/menu';
+      return entry.key.startsWith('/home') ? '/home' : '/menu';
     }
+  }
+  // Only someone with no access yet registers.
+  if (location.startsWith('/home/register') && !permissions.isEmpty) {
+    return '/home';
   }
   if (tabAllowed(location) == false) return '/home';
   for (final (pattern, permission) in _devoteeScreens) {

@@ -6,7 +6,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(81);
+select plan(82);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-0000000001a1', 'admin11@test.local',   '{}'),
@@ -296,6 +296,8 @@ select is(pg_temp.closed_homes(pg_temp.v('bhavesh')), 1::bigint, 'the old home a
 
 -- Family link: "Kokila is my mother".
 select pg_temp.login_as('00000000-0000-0000-0000-0000000001a4');
+select ok(exists (select 1 from public.relationship_type_list() where code = 'mother'),
+  'a devotee can list relationship types for a link request');
 insert into t values ('cr2', public.change_request_submit('family_link', jsonb_build_object(
   'relationship_type_id', pg_temp.rel('mother'), 'relative_name', 'Kokila Patel')));
 select is(jsonb_array_length(public.my_family() -> 'pending_links'), 1, 'the link waits in My Family');

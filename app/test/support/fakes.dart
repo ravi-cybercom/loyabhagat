@@ -16,6 +16,7 @@ UserProfile profileWith({
   String? name = 'Asha Patel',
   bool globalScope = false,
   List<String> scopes = const [],
+  String? devoteeId,
 }) => UserProfile(
   userId: 'u1',
   displayName: name,
@@ -26,6 +27,7 @@ UserProfile profileWith({
   aal: aal,
   globalScope: globalScope,
   scopes: scopes,
+  devoteeId: devoteeId,
 );
 
 /// In-memory AuthRepository. Tests drive sign-in state through [emit].

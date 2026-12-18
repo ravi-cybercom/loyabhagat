@@ -1,0 +1,530 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/address/address_models.dart';
+import '../../core/auth/auth_providers.dart';
+import '../../core/geo/geo_models.dart';
+import '../../core/requests/request_models.dart';
+import '../../core/requests/request_providers.dart';
+import '../../core/requests/supabase_request_repository.dart';
+import '../../l10n/generated/app_localizations.dart';
+import '../../shared/async_view.dart';
+import '../addresses/address_labels.dart';
+import '../geography/geo_widgets.dart';
+import 'request_labels.dart';
+
+/// Home for someone signed in who is not a devotee or staff member yet:
+/// the registration status (REG-02), or the way to start one.
+class RegistrationHome extends ConsumerWidget {
+  const RegistrationHome({super.key});
+
+  Future<void> _withdraw(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.regWithdrawConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const Key('reg-withdraw-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.regWithdraw),
+          ),
+        ],
+      ),
+    );
+    if (!(ok ?? false) || !context.mounted) return;
+    try {
+      await ref.read(requestRepositoryProvider).withdrawRegistration();
+      ref.invalidate(myRegistrationProvider);
+      if (context.mounted) showMessage(context, l10n.regWithdrawn);
+    } on Object catch (e) {
+      if (context.mounted) showMessage(context, '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final value = ref.watch(myRegistrationProvider);
+    return AsyncView(
+      value: value,
+      onRetry: () => ref.invalidate(myRegistrationProvider),
+      builder: (reg) {
+        final theme = Theme.of(context);
+        final children = <Widget>[];
+        if (reg == null) {
+          children.addAll([
+            Text(l10n.regIntroTitle, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Text(l10n.regIntroBody),
+            const SizedBox(height: 16),
+            FilledButton(
+              key: const Key('reg-start'),
+              onPressed: () => context.go('/home/register'),
+              child: Text(l10n.regStart),
+            ),
+          ]);
+        } else {
+          final (title, body) = switch (reg.status) {
+            RequestStatus.pending => (
+              l10n.regStatusPending,
+              l10n.regStatusPendingBody,
+            ),
+            RequestStatus.needsCorrection => (l10n.regStatusCorrection, null),
+            RequestStatus.rejected => (l10n.regStatusRejected, null),
+            RequestStatus.withdrawn => (l10n.regStatusWithdrawn, null),
+            RequestStatus.approved => (l10n.regStatusApproved, null),
+          };
+          children.addAll([
+            Text(
+              title,
+              key: const Key('reg-status'),
+              style: theme.textTheme.titleMedium,
+            ),
+            if (body != null) ...[const SizedBox(height: 8), Text(body)],
+            if (reg.reviewNote != null &&
+                reg.status != RequestStatus.approved) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    l10n.regOfficeNote(reg.reviewNote!),
+                    key: const Key('reg-note'),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (reg.status.isOpen)
+                  FilledButton(
+                    key: const Key('reg-edit'),
+                    onPressed: () => context.go('/home/register'),
+                    child: Text(
+                      reg.status == RequestStatus.needsCorrection
+                          ? l10n.regEdit
+                          : l10n.regEditPending,
+                    ),
+                  ),
+                if (reg.status == RequestStatus.rejected ||
+                    reg.status == RequestStatus.withdrawn)
+                  FilledButton(
+                    key: const Key('reg-new'),
+                    onPressed: () => context.go('/home/register'),
+                    child: Text(l10n.regNew),
+                  ),
+                if (reg.status.isOpen)
+                  OutlinedButton(
+                    key: const Key('reg-withdraw'),
+                    onPressed: () => _withdraw(context, ref),
+                    child: Text(l10n.regWithdraw),
+                  ),
+                OutlinedButton(
+                  key: const Key('reg-check'),
+                  onPressed: () {
+                    ref
+                      ..invalidate(myRegistrationProvider)
+                      ..invalidate(profileProvider);
+                  },
+                  child: Text(l10n.regCheckAgain),
+                ),
+              ],
+            ),
+          ]);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: children,
+        );
+      },
+    );
+  }
+}
+
+/// REG-01: the registration form. Opens filled in when a registration is
+/// waiting or was sent back for a correction.
+class RegistrationFormScreen extends ConsumerWidget {
+  const RegistrationFormScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final value = ref.watch(myRegistrationProvider);
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.regFormTitle)),
+      body: AsyncView<SentRequest?>(
+        value: value.whenData((r) => r),
+        onRetry: () => ref.invalidate(myRegistrationProvider),
+        builder: (reg) => _RegistrationForm(
+          start: reg != null && reg.status.isOpen ? reg : null,
+        ),
+      ),
+    );
+  }
+}
+
+class _RegistrationForm extends ConsumerStatefulWidget {
+  const _RegistrationForm({this.start});
+
+  final SentRequest? start;
+
+  @override
+  ConsumerState<_RegistrationForm> createState() => _RegistrationFormState();
+}
+
+class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
+  final _form = GlobalKey<FormState>();
+  late final TextEditingController _first;
+  late final TextEditingController _middle;
+  late final TextEditingController _surname;
+  late final TextEditingController _father;
+  late final TextEditingController _mobile;
+  late final TextEditingController _email;
+  late final TextEditingController _address;
+  late final TextEditingController _landmark;
+  late final TextEditingController _pin;
+  late final TextEditingController _familyNote;
+  String? _gender;
+  DateTime? _dob;
+  String? _placeId;
+  String? _placeName;
+  HouseOwnership? _ownership;
+  String? _branchId;
+  bool _consent = false;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.start?.proposed ?? const <String, dynamic>{};
+    final address = p['address'] as Map<String, dynamic>? ?? const {};
+    final contacts = [
+      for (final c in p['contacts'] as List? ?? const [])
+        c as Map<String, dynamic>,
+    ];
+    String? contact(String type) =>
+        contacts.where((c) => c['type'] == type).firstOrNull?['value']
+            as String?;
+    TextEditingController text(Object? v) =>
+        TextEditingController(text: v as String? ?? '');
+    _first = text(p['first_name']);
+    _middle = text(p['middle_name']);
+    _surname = text(p['surname']);
+    _father = text(p['father_name']);
+    _mobile = text(contact('mobile'));
+    _email = text(contact('email'));
+    _address = text(address['full_address']);
+    _landmark = text(address['landmark']);
+    _pin = text(address['postal_code']);
+    _familyNote = text(p['family_note']);
+    _gender = p['gender'] as String?;
+    _dob = DateTime.tryParse(p['date_of_birth'] as String? ?? '');
+    _placeId = widget.start?.geoUnitId;
+    _placeName = widget.start?.place;
+    _ownership = HouseOwnership.fromCode(address['house_ownership'] as String?);
+    _branchId = widget.start?.branchId;
+  }
+
+  @override
+  void dispose() {
+    for (final c in [
+      _first,
+      _middle,
+      _surname,
+      _father,
+      _mobile,
+      _email,
+      _address,
+      _landmark,
+      _pin,
+      _familyNote,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _pickPlace() async {
+    final l10n = AppLocalizations.of(context);
+    final hit = await showGeoPicker(context, title: l10n.addressPickPlace);
+    if (hit != null) {
+      setState(() {
+        _placeId = hit.id;
+        _placeName = localName(
+          hit.fullName,
+          hit.fullNameGu,
+          languageOf(context),
+        );
+      });
+    }
+  }
+
+  Future<void> _pickDob() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dob ?? DateTime(1990),
+      firstDate: DateTime(1900),
+      lastDate: DateUtils.dateOnly(DateTime.now()),
+    );
+    if (picked != null) setState(() => _dob = picked);
+  }
+
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
+    final valid = _form.currentState!.validate();
+    String? error;
+    if (_gender == null) {
+      error = l10n.fieldRequired;
+    } else if (_placeId == null) {
+      error = l10n.addressPlaceRequired;
+    } else if (_ownership == null) {
+      error = l10n.addressOwnershipRequired;
+    } else if (!_consent) {
+      error = l10n.regConsentRequired;
+    }
+    setState(() => _error = error);
+    if (!valid || error != null) return;
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(requestRepositoryProvider)
+          .submitRegistration(
+            RegistrationInput(
+              firstName: _first.text,
+              middleName: _middle.text,
+              surname: _surname.text,
+              gender: _gender!,
+              fatherName: _father.text,
+              dateOfBirth: _dob,
+              mobile: _mobile.text,
+              email: _email.text,
+              geoUnitId: _placeId!,
+              ownership: _ownership!.code,
+              fullAddress: _address.text,
+              landmark: _landmark.text,
+              postalCode: _pin.text,
+              branchId: _branchId,
+              familyNote: _familyNote.text,
+              consentVersion: consentVersion,
+            ),
+          );
+      ref.invalidate(myRegistrationProvider);
+      if (!mounted) return;
+      showMessage(context, l10n.regSent);
+      context.go('/home');
+    } on Object catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final lang = languageOf(context);
+    final theme = Theme.of(context);
+    final branches = ref.watch(registrationBranchesProvider).value ?? const [];
+    String? required(String? v) =>
+        v == null || v.trim().isEmpty ? l10n.fieldRequired : null;
+    Widget field(
+      String key,
+      TextEditingController c,
+      String label, {
+      bool needed = false,
+      TextInputType? keyboard,
+      String? hint,
+      int maxLines = 1,
+    }) => Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        key: Key(key),
+        controller: c,
+        keyboardType: keyboard,
+        maxLines: maxLines,
+        decoration: InputDecoration(labelText: label, hintText: hint),
+        validator: needed ? required : null,
+      ),
+    );
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      child: Text(text, style: theme.textTheme.titleMedium),
+    );
+
+    return Form(
+      key: _form,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (widget.start?.reviewNote != null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(l10n.regOfficeNote(widget.start!.reviewNote!)),
+              ),
+            ),
+          heading(l10n.regPersonal),
+          field('reg-first', _first, l10n.devoteeFirstName, needed: true),
+          field('reg-middle', _middle, l10n.devoteeMiddleName),
+          field('reg-surname', _surname, l10n.devoteeSurname, needed: true),
+          field('reg-father', _father, l10n.devoteeFather),
+          Text(l10n.devoteeGender),
+          const SizedBox(height: 4),
+          SegmentedButton<String>(
+            key: const Key('reg-gender'),
+            emptySelectionAllowed: true,
+            segments: [
+              ButtonSegment(value: 'male', label: Text(l10n.genderMale)),
+              ButtonSegment(value: 'female', label: Text(l10n.genderFemale)),
+            ],
+            selected: {?_gender},
+            onSelectionChanged: (s) => setState(() => _gender = s.firstOrNull),
+          ),
+          ListTile(
+            key: const Key('reg-dob'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.devoteeDob),
+            subtitle: Text(
+              _dob == null ? '—' : DateFormat.yMMMd(lang).format(_dob!),
+            ),
+            trailing: const Icon(Icons.calendar_today_outlined),
+            onTap: _pickDob,
+          ),
+          heading(l10n.regContact),
+          field(
+            'reg-mobile',
+            _mobile,
+            l10n.contactMobile,
+            needed: true,
+            keyboard: TextInputType.phone,
+          ),
+          field(
+            'reg-email',
+            _email,
+            l10n.regEmailOptional,
+            keyboard: TextInputType.emailAddress,
+          ),
+          heading(l10n.regHome),
+          Text(l10n.regHomeHelp, style: theme.textTheme.bodySmall),
+          ListTile(
+            key: const Key('reg-place'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.addressPlace),
+            subtitle: Text(_placeName ?? l10n.addressPickPlace),
+            trailing: const Icon(Icons.search),
+            onTap: _pickPlace,
+          ),
+          DropdownButtonFormField<HouseOwnership>(
+            key: const Key('reg-ownership'),
+            initialValue: _ownership,
+            decoration: InputDecoration(labelText: l10n.addressOwnership),
+            items: [
+              for (final o in HouseOwnership.values)
+                DropdownMenuItem(
+                  value: o,
+                  child: Text(ownershipLabel(l10n, o)),
+                ),
+            ],
+            onChanged: (o) => setState(() => _ownership = o),
+          ),
+          const SizedBox(height: 12),
+          field('reg-address', _address, l10n.addressFull, maxLines: 2),
+          field('reg-landmark', _landmark, l10n.addressLandmark),
+          field(
+            'reg-pin',
+            _pin,
+            l10n.addressPostalCode,
+            keyboard: TextInputType.number,
+          ),
+          DropdownButtonFormField<String?>(
+            key: const Key('reg-branch'),
+            initialValue: branches.any((b) => b.id == _branchId)
+                ? _branchId
+                : null,
+            decoration: InputDecoration(labelText: l10n.regBranch),
+            items: [
+              DropdownMenuItem(value: null, child: Text(l10n.regBranchUnknown)),
+              for (final b in branches)
+                DropdownMenuItem(value: b.id, child: Text(b.label(lang))),
+            ],
+            onChanged: (v) => setState(() => _branchId = v),
+          ),
+          const SizedBox(height: 12),
+          field(
+            'reg-family-note',
+            _familyNote,
+            l10n.regFamilyNote,
+            hint: l10n.regFamilyNoteHint,
+            maxLines: 2,
+          ),
+          CheckboxListTile(
+            key: const Key('reg-consent'),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            value: _consent,
+            onChanged: (v) => setState(() => _consent = v ?? false),
+            title: Text(l10n.regConsent),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(
+                _error!,
+                key: const Key('reg-error'),
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            ),
+          const SizedBox(height: 8),
+          FilledButton(
+            key: const Key('reg-submit'),
+            onPressed: _busy ? null : _submit,
+            child: Text(l10n.regSubmit),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small coloured label for a request's status.
+class RequestStatusChip extends StatelessWidget {
+  const RequestStatusChip(this.status, {super.key});
+
+  final RequestStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = switch (status) {
+      RequestStatus.pending => scheme.secondaryContainer,
+      RequestStatus.needsCorrection => scheme.tertiaryContainer,
+      RequestStatus.approved => scheme.primaryContainer,
+      RequestStatus.rejected => scheme.errorContainer,
+      RequestStatus.withdrawn => scheme.surfaceContainerHighest,
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        requestStatusLabel(AppLocalizations.of(context), status),
+        style: Theme.of(context).textTheme.labelSmall,
+      ),
+    );
+  }
+}

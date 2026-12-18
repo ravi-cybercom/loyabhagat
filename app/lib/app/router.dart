@@ -25,6 +25,9 @@ import '../features/lookups/categories_screen.dart';
 import '../features/lookups/sant_screens.dart';
 import '../features/lookups/seva_types_screen.dart';
 import '../features/menu/menu_screen.dart';
+import '../features/registration/registration_screens.dart';
+import '../features/registration/review_screens.dart';
+import '../features/registration/self_screens.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'destinations.dart';
 import 'shell.dart';
@@ -73,7 +76,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, child) =>
             AppShell(location: state.matchedLocation, child: child),
         routes: [
-          GoRoute(path: '/home', builder: (c, s) => const HomeScreen()),
+          GoRoute(
+            path: '/home',
+            builder: (c, s) => const HomeScreen(),
+            routes: [
+              GoRoute(
+                path: 'register',
+                builder: (c, s) => const RegistrationFormScreen(),
+              ),
+              GoRoute(
+                path: 'request-change',
+                builder: (c, s) => ChangeRequestFormScreen(
+                  fixRequestId: s.uri.queryParameters['fix'],
+                ),
+              ),
+            ],
+          ),
           GoRoute(
             path: '/devotees',
             builder: (c, s) => const DevoteeListScreen(),
@@ -143,7 +161,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/my-family',
-            builder: (c, s) => _placeholder(c, (l) => l.navMyFamily, 'M11'),
+            builder: (c, s) => const MyFamilyScreen(),
           ),
           GoRoute(
             path: '/map',
@@ -183,6 +201,28 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: ':id',
                     builder: (c, s) =>
                         BranchDetailScreen(branchId: s.pathParameters['id']!),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'registrations',
+                builder: (c, s) => const RegistrationListScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (c, s) =>
+                        RegistrationReviewScreen(id: s.pathParameters['id']!),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'change-requests',
+                builder: (c, s) => const ChangeRequestListScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (c, s) =>
+                        ChangeRequestReviewScreen(id: s.pathParameters['id']!),
                   ),
                 ],
               ),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_providers.dart';
 import '../../core/auth/permissions.dart';
+import '../../core/requests/request_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 
 /// Menu tab: account, admin tools the user may use, and sign-out.
@@ -37,6 +38,13 @@ class MenuScreen extends ConsumerWidget {
     final profile = ref.watch(profileProvider).value;
     final email = ref.watch(authSnapshotProvider).value?.email;
     final permissions = ref.watch(permissionsProvider);
+    final reviews =
+        permissions.hasAny([
+          Permission.registrationReview,
+          Permission.changeRequestReview,
+        ])
+        ? ref.watch(reviewCountsProvider).value
+        : null;
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navMenu)),
@@ -67,6 +75,26 @@ class MenuScreen extends ConsumerWidget {
               ),
             ),
           const Divider(),
+          if (permissions.has(Permission.registrationReview))
+            ListTile(
+              key: const Key('menu-registrations'),
+              leading: const Icon(Icons.how_to_reg_outlined),
+              title: Text(l10n.reviewRegistrationsTitle),
+              trailing: (reviews?.registrations ?? 0) > 0
+                  ? Badge(label: Text('${reviews!.registrations}'))
+                  : null,
+              onTap: () => context.go('/menu/registrations'),
+            ),
+          if (permissions.has(Permission.changeRequestReview))
+            ListTile(
+              key: const Key('menu-change-requests'),
+              leading: const Icon(Icons.rate_review_outlined),
+              title: Text(l10n.reviewChangesTitle),
+              trailing: (reviews?.changes ?? 0) > 0
+                  ? Badge(label: Text('${reviews!.changes}'))
+                  : null,
+              onTap: () => context.go('/menu/change-requests'),
+            ),
           if (permissions.has(Permission.userManage))
             ListTile(
               key: const Key('menu-users'),

@@ -931,5 +931,168 @@
         "type": "String"
       }
     }
+  },
+  "regIntroTitle": "Join as a devotee",
+  "regIntroBody": "Tell us who you are. The sansthan office checks your details before you can see anything else.",
+  "regStart": "Fill in the form",
+  "regFormTitle": "Registration",
+  "regPersonal": "About you",
+  "regContact": "How to reach you",
+  "regHome": "Where you live",
+  "regHomeHelp": "Choose your area. The office will confirm the full address.",
+  "regBranch": "Branch you go to (optional)",
+  "regBranchUnknown": "I don't know",
+  "regEmailOptional": "Email (optional)",
+  "regFamilyNote": "Family already registered (optional)",
+  "regFamilyNoteHint": "For example: my father Ramesh Patel",
+  "regConsent": "I agree that the sansthan keeps these details to look after devotees and to contact me. Only authorised sevaks can see them.",
+  "regConsentRequired": "Please agree before sending the form.",
+  "regSubmit": "Send for approval",
+  "regSent": "Sent. The office will review it.",
+  "regStatusPending": "Your registration is waiting for approval.",
+  "regStatusPendingBody": "The sansthan office checks every new registration. You will see more here once it is approved.",
+  "regStatusCorrection": "The office asked you to correct your registration.",
+  "regStatusRejected": "Your registration was not approved.",
+  "regStatusWithdrawn": "You withdrew your registration.",
+  "regStatusApproved": "Your registration is approved. Tap Check again to open the app.",
+  "regOfficeNote": "Message from the office: {note}",
+  "@regOfficeNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "regEdit": "Correct and send again",
+  "regEditPending": "Change my details",
+  "regNew": "Register again",
+  "regWithdraw": "Withdraw",
+  "regWithdrawConfirm": "Withdraw your registration?",
+  "regWithdrawn": "Registration withdrawn.",
+  "regCheckAgain": "Check again",
+  "selfMyDetails": "My details",
+  "selfCode": "Devotee number {code}",
+  "@selfCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "selfNoHome": "No home address yet",
+  "selfRequestChange": "Ask for a change",
+  "selfMyRequests": "My requests",
+  "selfNoRequests": "You have not sent any requests.",
+  "requestTypeProfile": "Change to my details",
+  "requestTypeFamily": "Family link",
+  "requestTypeRegistration": "Registration",
+  "requestStatusPending": "Waiting",
+  "requestStatusCorrection": "Needs a correction",
+  "requestStatusApproved": "Approved",
+  "requestStatusRejected": "Not approved",
+  "requestStatusWithdrawn": "Withdrawn",
+  "requestSentOn": "Sent {date}",
+  "@requestSentOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "requestWithdrawn": "Request withdrawn.",
+  "requestFix": "Correct it",
+  "changeTitle": "Ask for a change",
+  "changeHelp": "Fill in only what should change. The office checks it before your record changes.",
+  "changeNewHome": "I moved to a new home",
+  "changeNote": "Note for the office (optional)",
+  "changeNothing": "Fill in at least one change.",
+  "changeSend": "Send for checking",
+  "myFamilyEmpty": "No family members are linked to you yet.",
+  "myFamilyHelp": "Only relationships the office has checked show here.",
+  "myFamilyLink": "Add a family member",
+  "myFamilyWaiting": "Waiting for the office to check",
+  "linkRelation": "This person is my…",
+  "linkName": "Their full name",
+  "linkMobile": "Their mobile number (optional)",
+  "linkRelationRequired": "Choose how you are related.",
+  "reviewRegistrationsTitle": "Registrations",
+  "reviewChangesTitle": "Change requests",
+  "reviewNone": "Nothing here.",
+  "reviewWaitingCount": "{count} waiting",
+  "@reviewWaitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewDuplicates": "Possible duplicates",
+  "reviewNoDuplicates": "No similar records in your areas.",
+  "reviewOutside": "Similar records outside your areas: {count}. Ask an admin to check them.",
+  "@reviewOutside": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "reviewMatchPhone": "Same mobile",
+  "reviewMatchName": "Similar name",
+  "reviewMatchDob": "Same date of birth",
+  "reviewHasSignIn": "Already has a sign-in",
+  "reviewSamePerson": "Same person: link to this record",
+  "reviewNewRecord": "A new person: make a new record",
+  "reviewChecked": "I checked the possible duplicates",
+  "reviewCheckFirst": "Confirm that you checked the possible duplicates.",
+  "reviewRelative": "Link a relative (optional)",
+  "reviewRelativeNone": "No relative",
+  "reviewRelativeIs": "How the relative is related to the applicant",
+  "reviewApprove": "Approve",
+  "reviewCorrect": "Ask for a correction",
+  "reviewReject": "Reject",
+  "reviewNoteForApplicant": "Message for the applicant",
+  "reviewNoteRequired": "Write a message.",
+  "reviewApproved": "Approved.",
+  "reviewReturned": "Sent back for correction.",
+  "reviewRejectedDone": "Rejected.",
+  "reviewEmail": "Signed in as {email}",
+  "@reviewEmail": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewConsent": "Agreed to the consent text ({version})",
+  "@reviewConsent": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewChanges": "Changes asked for",
+  "reviewOld": "Now",
+  "reviewNew": "Asked for",
+  "reviewWhoIsRelative": "Who is the relative?",
+  "reviewNoMatches": "No matching devotees in your areas. Add the relative first, then approve.",
+  "reviewPickRelative": "Choose who the relative is.",
+  "reviewReviewedBy": "Reviewed by {name}",
+  "@reviewReviewedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewOpenRecord": "Open the record",
+  "reviewEmpty": "(empty)",
+  "reviewApplicantNote": "Note from the applicant: {note}",
+  "@reviewApplicantNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
   }
 }

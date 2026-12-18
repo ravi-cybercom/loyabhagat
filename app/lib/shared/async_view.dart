@@ -18,8 +18,9 @@ class AsyncView<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = value.value;
-    if (data != null) return builder(data);
+    // hasValue, not a null check: some providers load a nullable value,
+    // and null is a real answer there (for example "no registration yet").
+    if (value.hasValue) return builder(value.value as T);
     if (value.hasError) {
       final l10n = AppLocalizations.of(context);
       return Center(
