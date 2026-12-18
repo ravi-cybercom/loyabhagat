@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/admin/admin_models.dart';
 import '../../core/admin/admin_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -93,6 +94,8 @@ class _UserTile extends StatelessWidget {
     ];
     return ListTile(
       leading: CircleAvatar(
+        backgroundColor: AppColors.of(context).raised,
+        foregroundColor: AppColors.of(context).text2,
         child: Icon(user.isActive ? Icons.person : Icons.person_off),
       ),
       title: Text(user.label),

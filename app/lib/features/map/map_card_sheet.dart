@@ -73,7 +73,7 @@ class _CardBody extends ConsumerWidget {
       c.devoteeCode,
       ?genderLabel(l10n, c.gender),
       if (c.age != null) l10n.mapAge(c.age!),
-    ].where((s) => s.isNotEmpty).join(' · ');
+    ].where((s) => s.isNotEmpty).join(', ');
 
     Widget line(IconData icon, String text, {Key? key}) => Padding(
       key: key,

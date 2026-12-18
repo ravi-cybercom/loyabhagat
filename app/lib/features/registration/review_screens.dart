@@ -104,7 +104,7 @@ class _RegistrationListScreenState
                                       : r.place!,
                                 ?r.branchName,
                                 ?r.mobile,
-                              ].join(' · '),
+                              ].join(', '),
                             ),
                             trailing: Text(
                               DateFormat.MMMd(lang).format(r.submittedAt),
@@ -210,7 +210,7 @@ Widget _matchTile(
         ?m.mobile,
         for (final r in m.reasons) matchReasonLabel(l10n, r),
         if (m.hasSignIn) l10n.reviewHasSignIn,
-      ].join(' · '),
+      ].join(', '),
     ),
     trailing: showOpen
         ? IconButton(
@@ -595,7 +595,7 @@ class _ChangeRequestListScreenState
                               [
                                 requestTypeLabel(l10n, r.type),
                                 ?r.branchName,
-                              ].join(' · '),
+                              ].join(', '),
                             ),
                             trailing: Text(
                               DateFormat.MMMd(lang).format(r.submittedAt),
@@ -771,7 +771,7 @@ class _ChangeReviewState extends ConsumerState<_ChangeReview> {
                     ),
                     Text(
                       '${l10n.reviewNew}: ${requestValueText(l10n, c.newValue, lang)}',
-                      style: TextStyle(color: theme.colorScheme.primary),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -780,7 +780,7 @@ class _ChangeReviewState extends ConsumerState<_ChangeReview> {
         ] else ...[
           Text(
             '${_r.relationship?.label(lang) ?? ''}: ${_r.proposed['relative_name'] ?? ''}'
-            '${_r.proposed['relative_mobile'] == null ? '' : ' · ${_r.proposed['relative_mobile']}'}',
+            '${_r.proposed['relative_mobile'] == null ? '' : ', ${_r.proposed['relative_mobile']}'}',
             style: theme.textTheme.titleMedium,
           ),
           const SizedBox(height: 8),

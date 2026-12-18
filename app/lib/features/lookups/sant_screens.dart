@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/geo/geo_models.dart' show localName;
 import '../../core/geo/geo_providers.dart';
 import '../../core/lookups/lookups_models.dart';
@@ -26,6 +27,8 @@ class SantAvatar extends ConsumerWidget {
     final p = photoPath;
     final bytes = p == null ? null : ref.watch(santPhotoBytesProvider(p)).value;
     return CircleAvatar(
+      backgroundColor: AppColors.of(context).raised,
+      foregroundColor: AppColors.of(context).text2,
       radius: radius,
       foregroundImage: bytes == null ? null : MemoryImage(bytes),
       child: Icon(Icons.self_improvement, size: radius),
@@ -98,7 +101,7 @@ class SantsScreen extends ConsumerWidget {
                             s.branches
                                 .map((b) => localName(b.name, b.nameGu, lang))
                                 .join(', '),
-                        ].join(' · '),
+                        ].join(', '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/geo/geo_models.dart';
 import '../../core/geo/geo_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
@@ -39,6 +40,8 @@ class BranchesScreen extends ConsumerWidget {
                     ListTile(
                       key: Key('branch-${b.id}'),
                       leading: CircleAvatar(
+                        backgroundColor: AppColors.of(context).raised,
+                        foregroundColor: AppColors.of(context).text2,
                         child: Text(
                           b.code.length > 3 ? b.code.substring(0, 3) : b.code,
                           style: const TextStyle(fontSize: 12),
@@ -58,7 +61,7 @@ class BranchesScreen extends ConsumerWidget {
                                       : c.fullName,
                                 )
                                 .join('; '),
-                        ].join(' · '),
+                        ].join(', '),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),

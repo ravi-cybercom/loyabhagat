@@ -85,7 +85,7 @@ class _CategoryList extends ConsumerWidget {
         [
           if (!c.isActive) l10n.lookupSwitchedOff,
           if (c.devoteeCount != null) l10n.categoryCount(c.devoteeCount!),
-        ].join(' · '),
+        ].join(', '),
       ),
       trailing: canManage
           ? Row(

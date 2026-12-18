@@ -799,7 +799,7 @@
   "auditFilterClear": "સાફ કરો",
   "auditLoadMore": "જૂનું બતાવો",
   "auditSystem": "સિસ્ટમ",
-  "auditByAt": "{who} · {when}",
+  "auditByAt": "{who}, {when}",
   "auditOnlyPerson": "ફક્ત આ વ્યક્તિની પ્રવૃત્તિ બતાવો",
   "auditOpenDevotee": "ભક્ત ખોલો",
   "auditNoDetails": "કોઈ વિગત નોંધાઈ નથી.",

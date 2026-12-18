@@ -5,18 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Delete your Loya Bhagat account</title>
 <style>
-  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.55; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #1f2328; }
-  h1 { font-size: 1.6rem; }
-  h2 { font-size: 1.15rem; margin-top: 2rem; }
-  .box { border: 1px solid #d0d7de; border-radius: 8px; padding: 1rem 1.25rem; background: #f6f8fa; }
-  a { color: #0b57d0; }
-  @media (prefers-color-scheme: dark) { body { background: #0d1117; color: #e6edf3; } .box { background: #161b22; border-color: #30363d; } a { color: #58a6ff; } }
+  /* Same tokens as the app: warm neutral ramp, saffron only for links, one font family. */
+  :root {
+    --page: #F8F6F4; --card: #FEFDFC; --text: #1E1A15; --text2: #57514C;
+    --hairline: rgba(30, 26, 21, 0.14); --accent-text: #A34500;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #161310; --card: #1C1916; --text: #EFEAE5; --text2: #A9A49E;
+            --hairline: rgba(239, 234, 229, 0.14); --accent-text: #F28E42; }
+  }
+  body { font-family: "Mukta Vaani", system-ui, -apple-system, "Segoe UI", sans-serif;
+         font-size: 1rem; line-height: 1.5; max-width: 40rem; margin: 0 auto;
+         padding: 2.5rem 1rem 4rem; background: var(--page); color: var(--text);
+         font-variant-numeric: tabular-nums; }
+  h1 { font-size: 1.75rem; line-height: 2rem; font-weight: 500; letter-spacing: -0.01em; margin: 0 0 1rem; }
+  h2 { font-size: 1rem; line-height: 1.5rem; font-weight: 600; margin: 2rem 0 0.5rem; }
+  p, ul { margin: 0 0 0.75rem; }
+  ul { padding-left: 1.25rem; }
+  .lead { color: var(--text2); }
+  .box { border: 1px solid var(--hairline); border-radius: 14px; padding: 1rem; background: var(--card); }
+  .box p:last-child { margin-bottom: 0; }
+  a { color: var(--accent-text); text-underline-offset: 0.15em; }
+  strong { font-weight: 600; }
 </style>
 </head>
 <body>
 <!-- Replace every [square bracket] before publishing. Keep this page public: it must open without signing in. -->
 <h1>Delete your Loya Bhagat account</h1>
-<p>Loya Bhagat is the devotee records app of [sansthan name]. You can ask us to delete your sign-in account and the personal details we keep about you, with or without the app.</p>
+<p class="lead">Loya Bhagat is the devotee records app of [sansthan name]. You can ask us to delete your sign-in account and the personal details we keep about you, with or without the app.</p>
 
 <h2>In the app</h2>
 <p>Open <strong>Menu</strong>, then <strong>Delete my account</strong>, and tap <strong>Ask to delete my account</strong>. You can withdraw the request until an administrator has reviewed it.</p>

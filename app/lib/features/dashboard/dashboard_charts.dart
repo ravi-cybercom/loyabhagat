@@ -6,6 +6,7 @@ import '../../core/devotee/devotee_search.dart';
 import '../../core/geo/geo_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../geography/geo_widgets.dart';
+import '../../app/theme.dart';
 
 /// The charts the dashboard shows (DASH-01), each of which also opens full
 /// screen (DASH-03).
@@ -177,6 +178,7 @@ class BarList extends StatelessWidget {
     final number = NumberFormat.decimalPattern(
       Localizations.localeOf(context).toString(),
     );
+    final colors = AppColors.of(context);
     return Column(
       children: [
         for (final b in shown)
@@ -201,18 +203,21 @@ class BarList extends StatelessWidget {
                       ),
                       Text(
                         number.format(b.count),
-                        style: theme.textTheme.titleSmall,
+                        style: theme.textTheme.titleSmall!.copyWith(
+                          fontFeatures: AppType.figures,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 4),
+                  // Neutral bars; only the largest takes the accent.
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
+                    borderRadius: BorderRadius.circular(3),
                     child: LinearProgressIndicator(
                       value: b.count / top,
-                      minHeight: 10,
-                      backgroundColor:
-                          theme.colorScheme.surfaceContainerHighest,
+                      minHeight: 6,
+                      color: b.count == top ? colors.accent : colors.muted,
+                      backgroundColor: colors.raised,
                     ),
                   ),
                 ],

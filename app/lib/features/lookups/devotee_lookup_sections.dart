@@ -12,6 +12,7 @@ import '../geography/geo_widgets.dart' show languageOf;
 import 'lookup_dialogs.dart';
 import 'lookup_labels.dart';
 import 'sant_screens.dart' show SantAvatar;
+import '../../app/theme.dart';
 
 class _Header extends StatelessWidget {
   const _Header(this.title, {this.action});
@@ -24,13 +25,7 @@ class _Header extends StatelessWidget {
     padding: EdgeInsets.fromLTRB(16, action == null ? 20 : 8, 8, 4),
     child: Row(
       children: [
-        Expanded(
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(color: Theme.of(context).colorScheme.primary),
-          ),
-        ),
+        Expanded(child: Text(title, style: AppTheme.sectionStyle(context))),
         ?action,
       ],
     ),
@@ -151,7 +146,7 @@ class CategorySection extends ConsumerWidget {
                     [
                       _range(l10n, h.validFrom, h.validTo),
                       if (h.endReason != null) h.endReason!,
-                    ].join(' · '),
+                    ].join(', '),
                   ),
                 ),
             ],
@@ -356,7 +351,7 @@ class SantSevaSection extends ConsumerWidget {
               [
                 if (s.level != null) sevaLevelLabel(l10n, s.level),
                 _range(l10n, s.validFrom, null),
-              ].join(' · '),
+              ].join(', '),
             ),
             onTap: info.canEdit
                 ? () async {
@@ -415,7 +410,7 @@ class SantSevaSection extends ConsumerWidget {
                     [
                       _range(l10n, s.validFrom, s.validTo),
                       if (s.endReason != null) s.endReason!,
-                    ].join(' · '),
+                    ].join(', '),
                   ),
                 ),
               for (final s in pastSevas)
@@ -427,7 +422,7 @@ class SantSevaSection extends ConsumerWidget {
                     [
                       _range(l10n, s.validFrom, s.validTo),
                       if (s.endReason != null) s.endReason!,
-                    ].join(' · '),
+                    ].join(', '),
                   ),
                 ),
             ],

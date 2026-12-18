@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/photo/photo_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
@@ -24,10 +25,21 @@ class PhotoAvatar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final p = path;
     final bytes = p == null ? null : ref.watch(photoBytesProvider(p)).value;
-    return CircleAvatar(
-      radius: radius,
-      foregroundImage: bytes == null ? null : MemoryImage(bytes),
-      child: fallback,
+    final c = AppColors.of(context);
+    // Neutral, not the accent: a missing photo is not news. The hairline
+    // keeps a pale photo from melting into the page.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(color: c.hairline),
+      ),
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: c.raised,
+        foregroundColor: c.text2,
+        foregroundImage: bytes == null ? null : MemoryImage(bytes),
+        child: fallback,
+      ),
     );
   }
 }
@@ -39,11 +51,13 @@ class ProfilePhoto extends ConsumerStatefulWidget {
   const ProfilePhoto({
     required this.devoteeId,
     this.readOnly = false,
+    this.radius = 48,
     super.key,
   });
 
   final String devoteeId;
   final bool readOnly;
+  final double radius;
 
   @override
   ConsumerState<ProfilePhoto> createState() => _ProfilePhotoState();
@@ -113,8 +127,8 @@ class _ProfilePhotoState extends ConsumerState<ProfilePhoto> {
             photo == null ? 'profile-photo-none' : 'profile-photo-${photo.id}',
           ),
           path: photo?.path,
-          radius: 48,
-          fallback: const Icon(Icons.person, size: 48),
+          radius: widget.radius,
+          fallback: Icon(Icons.person_outline, size: widget.radius),
         ),
         if (_busy) const CircularProgressIndicator(),
       ],

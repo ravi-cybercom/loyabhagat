@@ -12,6 +12,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../devotees/devotee_dialogs.dart';
 import '../geography/geo_widgets.dart' show languageOf;
+import '../../app/theme.dart';
 
 String membershipTypeLabel(AppLocalizations l10n, String type) =>
     switch (type) {
@@ -51,13 +52,7 @@ class FamilyHeader extends StatelessWidget {
     padding: EdgeInsets.fromLTRB(16, action == null ? 20 : 8, 8, 4),
     child: Row(
       children: [
-        Expanded(
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(color: Theme.of(context).colorScheme.primary),
-          ),
-        ),
+        Expanded(child: Text(title, style: AppTheme.sectionStyle(context))),
         ?action,
       ],
     ),
@@ -97,12 +92,14 @@ class FamilyPersonTile extends StatelessWidget {
     ];
     return ListTile(
       leading: CircleAvatar(
+        backgroundColor: AppColors.of(context).raised,
+        foregroundColor: AppColors.of(context).text2,
         child: p.isDeceased
             ? const Icon(Icons.local_florist_outlined, size: 20)
             : Text(p.fullName.isEmpty ? '?' : p.fullName[0]),
       ),
       title: Text(p.name(lang)),
-      subtitle: subtitle.isEmpty ? null : Text(subtitle.join(' · ')),
+      subtitle: subtitle.isEmpty ? null : Text(subtitle.join(', ')),
       isThreeLine: subtitle.length > 2,
       trailing: trailing,
       onTap: p.inScope ? () => context.push('/devotees/${p.id}') : null,

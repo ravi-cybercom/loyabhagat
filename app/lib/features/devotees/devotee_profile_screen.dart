@@ -24,6 +24,8 @@ import '../lifecycle/lifecycle_sections.dart';
 import '../lookups/devotee_lookup_sections.dart';
 import 'devotee_dialogs.dart';
 import 'devotee_labels.dart';
+import '../../app/theme.dart';
+import '../../shared/register_number.dart';
 
 /// Devotee profile (DEV-02).
 class DevoteeProfileScreen extends ConsumerStatefulWidget {
@@ -133,7 +135,6 @@ class _DevoteeProfileScreenState extends ConsumerState<DevoteeProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(d?.code ?? l10n.navDevotees),
         actions: [
           if (d != null &&
               ref.watch(permissionsProvider).has(Permission.devoteeHistoryRead))
@@ -251,15 +252,30 @@ class _Body extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 88),
       children: [
-        const SizedBox(height: 16),
-        ProfilePhoto(devoteeId: d.id, readOnly: d.isArchived),
-        ListTile(
-          title: Text(name, style: theme.textTheme.headlineSmall),
-          subtitle: Text(
-            [
-              if (otherName != null && otherName.isNotEmpty) otherName,
-              if (d.age != null) l10n.devoteeAgeYears(d.age!),
-            ].join(' · '),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Row(
+            children: [
+              ProfilePhoto(devoteeId: d.id, readOnly: d.isArchived, radius: 36),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: theme.textTheme.headlineMedium),
+                    if (otherName != null && otherName.isNotEmpty)
+                      Text(otherName, style: theme.textTheme.bodyLarge),
+                    const SizedBox(height: 6),
+                    RegisterLine(
+                      code: d.code,
+                      details: d.age == null
+                          ? ''
+                          : l10n.devoteeAgeYears(d.age!),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
         if (d.isArchived || d.lifeStatus == 'deceased')
@@ -289,7 +305,7 @@ class _Body extends StatelessWidget {
         _Section(l10n.devoteeOverview),
         for (final (label, value) in overview)
           if (value != null && value.isNotEmpty)
-            ListTile(dense: true, title: Text(label), subtitle: Text(value)),
+            _Fact(label: label, value: value),
         _Section(l10n.devoteeContacts),
         if (p.contacts.isEmpty)
           ListTile(dense: true, title: Text(l10n.devoteeNoContacts)),
@@ -336,7 +352,7 @@ class _Body extends StatelessWidget {
                               date.format(b.validTo!),
                             ),
                       if (b.reason != null) b.reason!,
-                    ].join(' · '),
+                    ].join(', '),
                   ),
                 ),
             ],
@@ -367,6 +383,30 @@ class _Body extends StatelessWidget {
   }
 }
 
+/// A label over its value; the value is what people came for, so it gets
+/// the body size and the label steps back.
+class _Fact extends StatelessWidget {
+  const _Fact({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: t.bodySmall),
+          Text(value, style: t.bodyLarge),
+        ],
+      ),
+    );
+  }
+}
+
 class _Section extends StatelessWidget {
   const _Section(this.title);
 
@@ -375,11 +415,7 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-    child: Text(
-      title,
-      style: Theme.of(context).textTheme.titleSmall
-          ?.copyWith(color: Theme.of(context).colorScheme.primary),
-    ),
+    child: Text(title, style: AppTheme.sectionStyle(context)),
   );
 }
 
@@ -406,7 +442,7 @@ class _ContactTile extends StatelessWidget {
           contactTypeLabel(l10n, c.type),
           if (c.isPrimary) l10n.devoteeContactPrimary,
           if (c.isWhatsapp) l10n.devoteeContactWhatsapp,
-        ].join(' · '),
+        ].join(', '),
       ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,

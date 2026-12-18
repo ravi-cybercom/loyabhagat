@@ -34,3 +34,15 @@ dev_dependencies:
 flutter:
   generate: true
   uses-material-design: true
+  assets:
+    - assets/fonts/OFL.txt
+  fonts:
+    # Mukta Vaani by Ek Type, SIL Open Font License 1.1 (assets/fonts/OFL.txt).
+    # One family for English and Gujarati, with tabular figures.
+    - family: Mukta Vaani
+      fonts:
+        - asset: assets/fonts/MuktaVaani-Regular.ttf
+        - asset: assets/fonts/MuktaVaani-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/MuktaVaani-SemiBold.ttf
+          weight: 600

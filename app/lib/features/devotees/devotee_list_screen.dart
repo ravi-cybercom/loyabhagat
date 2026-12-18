@@ -19,6 +19,7 @@ import '../geography/geo_widgets.dart';
 import '../photos/photo_widgets.dart';
 import 'devotee_filter_screen.dart';
 import 'devotee_labels.dart';
+import '../../shared/register_number.dart';
 
 /// Devotees tab (DEV-01): search within the user's areas by name, code,
 /// phone, email or family, with the filters of DEV-02 and saved filters.
@@ -658,13 +659,14 @@ class _DevoteeTile extends StatelessWidget {
     final name = gu && (d.fullNameGu?.isNotEmpty ?? false)
         ? d.fullNameGu!
         : d.fullName;
-    final details = [
-      d.code,
-      if (d.age != null) l10n.devoteeAgeYears(d.age!),
+    final where = [
       if (d.branchName != null)
         localName(d.branchName!, d.branchNameGu, gu ? 'gu' : 'en'),
       if (d.place != null) localName(d.place!, d.placeGu, gu ? 'gu' : 'en'),
+    ];
+    final more = [
       if (d.primaryMobile != null) formatPhone(d.primaryMobile!),
+      if (d.age != null) l10n.devoteeAgeYears(d.age!),
       if (d.livingAway) l10n.searchLivingAway,
     ];
     return ListTile(
@@ -677,7 +679,13 @@ class _DevoteeTile extends StatelessWidget {
         ),
       ),
       title: Text(name),
-      subtitle: Text(details.join(' · ')),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          RegisterLine(code: d.code, details: where.join(', ')),
+          if (more.isNotEmpty) Text(more.join(', ')),
+        ],
+      ),
       trailing: d.isArchived
           ? Chip(label: Text(l10n.devoteeArchived))
           : d.isDeceased

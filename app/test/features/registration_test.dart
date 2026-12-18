@@ -402,12 +402,12 @@ void main() {
 
       expect(find.text('Ramesh Patel'), findsOneWidget);
       expect(
-        find.textContaining('Father · Male · 64 yrs · Ahmedabad Branch'),
+        find.textContaining('Father, Male, 64 yrs, Ahmedabad Branch'),
         findsOneWidget,
       );
       expect(find.text('Kokila Patel'), findsOneWidget);
       expect(
-        find.text('Mother · Waiting for the office to check'),
+        find.text('Mother, Waiting for the office to check'),
         findsOneWidget,
       );
 

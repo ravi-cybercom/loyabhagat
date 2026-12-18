@@ -14,6 +14,7 @@ import '../devotees/devotee_dialogs.dart';
 import '../geography/geo_widgets.dart';
 import '../map/location_picker_screen.dart';
 import 'address_labels.dart';
+import '../../app/theme.dart';
 
 /// The Addresses part of a devotee's profile (ADDR-01): current addresses,
 /// the "living away" flags and, on request, earlier addresses.
@@ -133,8 +134,7 @@ class _AddressesSectionState extends ConsumerState<AddressesSection> {
               Expanded(
                 child: Text(
                   l10n.addressesTitle,
-                  style: Theme.of(context).textTheme.titleSmall
-                      ?.copyWith(color: Theme.of(context).colorScheme.primary),
+                  style: AppTheme.sectionStyle(context),
                 ),
               ),
               if (canEdit && b!.addableTypes.isNotEmpty)
@@ -266,7 +266,7 @@ class _AddressTile extends StatelessWidget {
           l10n.addressExpectedBack(date.format(a.expectedReturn!)),
         if (a.actualReturn != null)
           l10n.addressReturned(date.format(a.actualReturn!)),
-      ].join(' · '),
+      ].join(', '),
       a.isCurrent
           ? l10n.devoteeSince(date.format(a.validFrom))
           : [
@@ -275,7 +275,7 @@ class _AddressTile extends StatelessWidget {
                 date.format(a.validTo!),
               ),
               if (a.changeReason != null) a.changeReason!,
-            ].join(' · '),
+            ].join(', '),
     ].where((l) => l.isNotEmpty).toList();
 
     return ListTile(

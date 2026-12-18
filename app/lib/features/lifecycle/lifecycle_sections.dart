@@ -10,6 +10,7 @@ import '../../shared/async_view.dart';
 import '../devotees/devotee_dialogs.dart';
 import 'lifecycle_dialogs.dart';
 import 'lifecycle_labels.dart';
+import '../../app/theme.dart';
 
 class _Header extends StatelessWidget {
   const _Header(this.title);
@@ -19,11 +20,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-    child: Text(
-      title,
-      style: Theme.of(context).textTheme.titleSmall
-          ?.copyWith(color: Theme.of(context).colorScheme.primary),
-    ),
+    child: Text(title, style: AppTheme.sectionStyle(context)),
   );
 }
 
@@ -192,7 +189,7 @@ class LifeStatusSection extends ConsumerWidget {
                       date.format(h.changedAt.toLocal()),
                       if (h.changedBy != null) h.changedBy!,
                       if (h.reason != null) h.reason!,
-                    ].join(' · '),
+                    ].join(', '),
                   ),
                 ),
             ],
@@ -317,7 +314,7 @@ class AdminSectionView extends ConsumerWidget {
                 associationLabel(l10n, a.status),
                 if (a.since != null)
                   l10n.devoteeSince(date.format(a.since!.toLocal())),
-              ].join(' · '),
+              ].join(', '),
             ),
             trailing: s.canSetAssociation
                 ? TextButton(
@@ -348,7 +345,7 @@ class AdminSectionView extends ConsumerWidget {
                         [
                           date.format(h.changedAt.toLocal()),
                           if (h.changedBy != null) h.changedBy!,
-                        ].join(' · '),
+                        ].join(', '),
                       ].join('\n'),
                     ),
                   ),
@@ -386,7 +383,7 @@ class AdminSectionView extends ConsumerWidget {
                   visibilityLabel(l10n, n.visibility),
                   date.format(n.createdAt.toLocal()),
                   if (n.createdBy != null) n.createdBy!,
-                ].join(' · '),
+                ].join(', '),
               ),
               trailing: n.canRemove
                   ? IconButton(

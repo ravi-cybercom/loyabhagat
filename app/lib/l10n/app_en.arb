@@ -1301,7 +1301,7 @@
   "auditFilterClear": "Clear",
   "auditLoadMore": "Show older",
   "auditSystem": "System",
-  "auditByAt": "{who} · {when}",
+  "auditByAt": "{who}, {when}",
   "@auditByAt": {
     "placeholders": {
       "who": {},

@@ -138,8 +138,19 @@ Charts kept to: gender, age groups, branch-wise, city-wise, category, seva, Sant
 7. **Association status review**: DEV-10 → Under Review / Inactive / Temporarily Away with reason → history row → devotee never sees it.
 8. **Bulk import**: IMP-02 → IMP-03 → IMP-04 → IMP-05 → IMP-06 → download failed rows, fix, re-import.
 
-## 4. Wireframes and design system (next step after approval)
+## 4. Design system
 
-Proposed for Phase 3 once this inventory is approved:
-- Low-fidelity wireframes for DASH-01, DEV-01, DEV-03, DEV-04, ADDR-02/03, FAM-02, FAM-05, MAP-01/03, REG-04, IMP-03/05.
-- Design system: Material 3, a saffron/maroon seed colour, Noto Sans + Noto Sans Gujarati, 8-point spacing, large touch targets for older users, clear empty and loading states, consistent status badges (Deceased, Pending, Inactive, Temporarily Away, Rented/Owned).
+Set 18 Dec 2026, following the design guide Vivek shared (charles-skills, design). The code is `app/lib/app/theme.dart` and `app/lib/shared/register_number.dart`.
+
+- **Direction:** every screen reads like a page of the sansthan's register: names first, the register number beside them, and saffron only where something needs the sevak's hand. Character: steady, warm, exact.
+- **Signature:** the register number tag (`RegisterNumber`, `RegisterLine`), a small outlined label with the LB- code in tabular figures, used in lists, the profile header and the deletion queue.
+- **Moment:** the dashboard opens on one large total of devotees with a thin male and female split bar under it.
+- **Font:** Mukta Vaani (Ek Type, SIL Open Font License, bundled in `app/assets/fonts/` and listed on the licences page). One family for English and Gujarati, with tabular figures for every count, code and phone number.
+- **Type:** five sizes only: 12, 14, 16, 20 and 28, set by role in the text theme. Section headings are 16 medium in the text colour, not the accent.
+- **Colour:** one warm neutral ramp (page, card, raised, text, secondary text, muted, two hairlines) and one saffron accent, in light and dark. Text meets 4.5:1 contrast on its surface. Map pin colours share one lightness so no address type looks more important.
+- **Shape:** radius 6 for tags and chips, 10 for controls, 14 for cards, 20 for dialogs and sheets. Cards have no shadow, only a hairline.
+- **Touch:** buttons and rows are at least 48 high; inputs are 16px text.
+- **States:** a loading spinner appears only after 300 ms, so quick loads don't flicker.
+- **Lists of facts:** joined with commas, not middle dots.
+
+Not yet checked on a real phone. Wireframe ideas from the plan (DASH-01, DEV-01, DEV-03 and others) are covered by the built screens.

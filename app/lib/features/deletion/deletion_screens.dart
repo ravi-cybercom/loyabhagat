@@ -7,6 +7,7 @@ import '../../core/deletion/deletion_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../devotees/devotee_dialogs.dart';
+import '../../shared/register_number.dart';
 
 String _date(BuildContext context, DateTime d) =>
     DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).format(d);
@@ -332,7 +333,7 @@ class _DeletionRequestsScreenState
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(16),
             child: SegmentedButton<bool>(
               segments: [
                 ButtonSegment(
@@ -414,9 +415,9 @@ class _RequestCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       key: Key('del-card-${r.id}'),
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -424,12 +425,18 @@ class _RequestCard extends StatelessWidget {
               r.name ?? r.devoteeCode ?? '—',
               style: theme.textTheme.titleMedium,
             ),
-            Text(
-              [
-                r.devoteeCode ?? l10n.delNoRecord,
-                l10n.delAskedOn(_date(context, r.requestedAt)),
-              ].join(' · '),
+            const SizedBox(height: 4),
+            DefaultTextStyle.merge(
               style: theme.textTheme.bodySmall,
+              child: r.devoteeCode == null
+                  ? Text(
+                      '${l10n.delNoRecord}, '
+                      '${l10n.delAskedOn(_date(context, r.requestedAt))}',
+                    )
+                  : RegisterLine(
+                      code: r.devoteeCode!,
+                      details: l10n.delAskedOn(_date(context, r.requestedAt)),
+                    ),
             ),
             if (r.reason != null) ...[
               const SizedBox(height: 8),
@@ -442,7 +449,7 @@ class _RequestCard extends StatelessWidget {
                   _outcome(l10n),
                   if (r.reviewedBy != null) r.reviewedBy!,
                   if (r.reviewedAt != null) _date(context, r.reviewedAt!),
-                ].join(' · '),
+                ].join(', '),
               ),
               if (r.reviewNote != null) Text(r.reviewNote!),
               if (r.cleanupPending) ...[

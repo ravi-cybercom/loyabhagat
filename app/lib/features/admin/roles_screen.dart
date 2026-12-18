@@ -53,7 +53,7 @@ class RolesScreen extends ConsumerWidget {
                     if (r.isSystem) l10n.roleSystem,
                     l10n.roleUsers(r.userCount),
                     l10n.rolePermissionCount(r.permissions.length),
-                  ].join(' · '),
+                  ].join(', '),
                 ),
                 onTap: () => context.go('/menu/roles/${r.code}'),
               ),

@@ -11,11 +11,13 @@ import '../../core/map/map_models.dart';
 import '../../core/map/map_point.dart';
 
 /// Pin colours, one per address type (MAP-01). The legend uses the same.
+/// One OKLCH lightness and chroma (0.58, 0.13), only the hue changes, so no
+/// type looks heavier than another.
 const pinColours = {
-  AddressType.currentResidential: Color(0xFF8E2D2D),
-  AddressType.temporary: Color(0xFFE08A00),
-  AddressType.permanent: Color(0xFF2E6DB4),
-  AddressType.business: Color(0xFF3B8B4F),
+  AddressType.currentResidential: Color(0xFFBA5A42),
+  AddressType.temporary: Color(0xFFA27000),
+  AddressType.permanent: Color(0xFF347EC4),
+  AddressType.business: Color(0xFF348F4F),
 };
 
 String _hex(Color c) =>

@@ -64,7 +64,7 @@ class RelationshipTypesScreen extends ConsumerWidget {
                       name(t.inverseFemaleId),
                     ),
                     if (!t.isActive) l10n.relationshipTypeOff,
-                  ].join(' · '),
+                  ].join(', '),
                 ),
                 trailing: t.isSystem ? const Icon(Icons.lock_outline) : null,
                 onTap: () => _open(context, ref, list, t),

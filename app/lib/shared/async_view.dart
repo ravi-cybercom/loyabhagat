@@ -37,8 +37,23 @@ class AsyncView<T> extends StatelessWidget {
         ),
       );
     }
-    return const Center(child: CircularProgressIndicator());
+    return const Center(child: DelayedSpinner());
   }
+}
+
+/// A spinner that stays invisible for the first 300 ms, so a quick load
+/// shows nothing at all instead of a flicker.
+class DelayedSpinner extends StatelessWidget {
+  const DelayedSpinner({super.key});
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: const Duration(milliseconds: 450),
+    curve: const Interval(2 / 3, 1),
+    builder: (context, t, child) => Opacity(opacity: t, child: child),
+    child: const CircularProgressIndicator(),
+  );
 }
 
 void showMessage(BuildContext context, String message) {

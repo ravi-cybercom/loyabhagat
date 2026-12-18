@@ -597,7 +597,7 @@ class MyFamilyScreen extends ConsumerWidget {
                     if (r.isDeceased) l10n.devoteeDeceased,
                     if (r.branchName != null)
                       localName(r.branchName!, r.branchNameGu, lang),
-                  ].join(' · '),
+                  ].join(', '),
                 ),
               ),
             for (final p in f.pendingLinks)
@@ -606,7 +606,7 @@ class MyFamilyScreen extends ConsumerWidget {
                 leading: const Icon(Icons.hourglass_empty),
                 title: Text(p.proposed['relative_name'] as String? ?? ''),
                 subtitle: Text(
-                  '${p.relationship?.label(lang) ?? ''} · '
+                  '${p.relationship?.label(lang) ?? ''}, '
                   '${p.status == RequestStatus.needsCorrection ? l10n.requestStatusCorrection : l10n.myFamilyWaiting}',
                 ),
               ),

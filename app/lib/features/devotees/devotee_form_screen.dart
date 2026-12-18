@@ -11,6 +11,7 @@ import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
 import 'devotee_dialogs.dart';
 import 'devotee_labels.dart';
+import '../../app/theme.dart';
 
 /// Add a devotee (DEV-03), or edit one when [devoteeId] is given (DEV-04).
 class DevoteeFormScreen extends ConsumerWidget {
@@ -648,10 +649,6 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 20, bottom: 4),
-    child: Text(
-      text,
-      style: Theme.of(context).textTheme.titleSmall
-          ?.copyWith(color: Theme.of(context).colorScheme.primary),
-    ),
+    child: Text(text, style: AppTheme.sectionStyle(context)),
   );
 }

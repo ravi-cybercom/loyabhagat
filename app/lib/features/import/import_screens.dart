@@ -148,7 +148,7 @@ class ImportHistoryScreen extends ConsumerWidget {
                               DateFormat.yMMMd().add_jm().format(j.createdAt!),
                             if (!j.mine && j.startedByName != null)
                               l10n.impBy(j.startedByName!),
-                          ].join(' · '),
+                          ].join(', '),
                         ),
                         onTap: j.mine
                             ? () => context.go('/menu/import/${j.id}')
@@ -447,7 +447,7 @@ class _MappingEditorState extends ConsumerState<MappingEditor> {
                     DropdownMenuItem<String?>(
                       value: b.id,
                       child: Text(
-                        '${b.code} · ${localName(b.name, b.nameGu, lang)}',
+                        '${b.code}, ${localName(b.name, b.nameGu, lang)}',
                       ),
                     ),
                 ],
@@ -1055,7 +1055,7 @@ class _RowCard extends StatelessWidget {
               l10n.impRowTitle(row.rowNumber, name),
               style: theme.textTheme.titleSmall,
             ),
-            if (details.isNotEmpty) Text(details.join(' · ')),
+            if (details.isNotEmpty) Text(details.join(', ')),
             for (final e in row.errors)
               Text('• $e', style: TextStyle(color: theme.colorScheme.error)),
             if (row.failure != null)
@@ -1077,7 +1077,7 @@ class _RowCard extends StatelessWidget {
                             d.branch,
                             d.mobile,
                             d.dateOfBirth,
-                          ].whereType<String>().join(' · '),
+                          ].whereType<String>().join(', '),
                         )
                       : l10n.impSameAsHidden,
                 ),

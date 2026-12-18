@@ -188,10 +188,7 @@ class _EntryList extends StatelessWidget {
             subtitle: Text(
               [
                 if (showDevotee && e.devoteeName != null)
-                  [
-                    e.devoteeName,
-                    e.devoteeCode,
-                  ].whereType<String>().join(' · '),
+                  [e.devoteeName, e.devoteeCode].whereType<String>().join(', '),
                 if (changes.isNotEmpty)
                   changes.map((c) => humanize(c.field)).join(', '),
                 l10n.auditByAt(
@@ -254,7 +251,7 @@ Future<void> showAuditEntry(
             ),
             if (e.devoteeName != null)
               Text(
-                [e.devoteeName, e.devoteeCode].whereType<String>().join(' · '),
+                [e.devoteeName, e.devoteeCode].whereType<String>().join(', '),
               ),
             const SizedBox(height: 12),
             if (changes.isEmpty && (e.context == null || e.context!.isEmpty))

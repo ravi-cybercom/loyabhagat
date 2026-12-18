@@ -157,7 +157,7 @@ class _UnitTile extends ConsumerWidget {
       levelLabel(l10n, unit.level),
       if (unit.postalCodes.isNotEmpty) unit.postalCodes.join(', '),
       if (!unit.isActive) l10n.userInactive,
-    ].join(' · ');
+    ].join(', ');
     return ListTile(
       key: Key('geo-${unit.id}'),
       title: Text(

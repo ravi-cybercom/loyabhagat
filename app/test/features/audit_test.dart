@@ -46,7 +46,7 @@ void main() {
       expect(find.byKey(const Key('activity-log')), findsOneWidget);
       expect(find.text('Changed: Devotee'), findsOneWidget);
       expect(find.text('Signed in'), findsOneWidget);
-      expect(find.textContaining('Ravi Patel · LB-0002'), findsOneWidget);
+      expect(find.textContaining('Ravi Patel, LB-0002'), findsOneWidget);
       expect(find.textContaining('Occupation'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('audit-entry-2')));

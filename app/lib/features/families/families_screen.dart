@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/auth/auth_providers.dart';
 import '../../core/auth/permissions.dart';
 import '../../core/devotee/devotee_providers.dart';
@@ -132,8 +133,10 @@ class _FamiliesScreenState extends ConsumerState<FamiliesScreen> {
                     for (final f in page.items)
                       ListTile(
                         key: Key('family-${f.id}'),
-                        leading: const CircleAvatar(
-                          child: Icon(Icons.family_restroom),
+                        leading: CircleAvatar(
+                          backgroundColor: AppColors.of(context).raised,
+                          foregroundColor: AppColors.of(context).text2,
+                          child: const Icon(Icons.family_restroom),
                         ),
                         title: Text(f.displayName(lang)),
                         subtitle: Text(
@@ -144,7 +147,7 @@ class _FamiliesScreenState extends ConsumerState<FamiliesScreen> {
                             l10n.familyMembersCount(f.memberCount),
                             if (f.headName != null)
                               l10n.familyHeadLine(f.headName!),
-                          ].join(' · '),
+                          ].join(', '),
                         ),
                         onTap: () => context.push('/families/${f.id}'),
                       ),
@@ -358,7 +361,7 @@ class _FamilyBody extends StatelessWidget {
                 localName(f.branchName!, f.branchNameGu, lang),
               if (f.head != null)
                 l10n.familyHeadLine(f.head!.person.name(lang)),
-            ].join(' · '),
+            ].join(', '),
           ),
         ),
         if (f.notes != null)

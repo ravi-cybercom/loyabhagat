@@ -166,7 +166,7 @@ class DevoteeFamilySection extends ConsumerWidget {
                 if (m.branchName != null)
                   localName(m.branchName!, m.branchNameGu, lang),
                 if (!m.inScope) l10n.familyOutsideArea,
-              ].join(' · '),
+              ].join(', '),
             ),
             onTap: m.inScope
                 ? () => context.push('/families/${m.familyId}?for=$devoteeId')
@@ -219,7 +219,7 @@ class DevoteeFamilySection extends ConsumerWidget {
                       membershipTypeLabel(l10n, m.membershipType),
                       range(m.validFrom, m.validTo),
                       if (m.endReason != null) l10n.familyLeft(m.endReason!),
-                    ].where((s) => s.isNotEmpty).join(' · '),
+                    ].where((s) => s.isNotEmpty).join(', '),
                   ),
                 ),
               for (final r in info.history)

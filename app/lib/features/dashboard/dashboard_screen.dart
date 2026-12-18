@@ -15,6 +15,7 @@ import '../../core/address/address_models.dart';
 import '../devotees/devotee_filter_screen.dart';
 import '../lifecycle/lifecycle_labels.dart';
 import 'dashboard_charts.dart';
+import '../../app/theme.dart';
 
 /// Opens the devotee list behind a count (DASH-03).
 void openDrill(BuildContext context, DevoteeFilters filters, String title) =>
@@ -146,42 +147,38 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     final a = s.association;
     return [
-      if (canDrill)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(
-            l10n.dashTapHint,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-      _Section(l10n.dashDevotees, [
-        stat('total', l10n.dashTotal, s.total, f),
-        stat('male', l10n.genderMale, s.male, f.copyWith(gender: 'male')),
-        stat(
-          'female',
-          l10n.genderFemale,
-          s.female,
-          f.copyWith(gender: 'female'),
-        ),
-        stat('families', l10n.dashFamilies, s.families),
-        stat('branches', l10n.dashBranches, s.branches),
-        stat('cities', l10n.dashCities, s.cities),
-        stat('countries', l10n.dashCountries, s.countries),
-        stat(
-          'deceased',
-          l10n.dashDeceased,
-          s.deceased,
-          f.copyWith(life: LifeFilter.deceased),
-        ),
-        if (s.pendingRegistrations != null)
+      _Section(
+        l10n.dashDevotees,
+        lead: stat('total', l10n.dashTotal, s.total, f),
+        split: (s.male, s.female),
+        [
+          stat('male', l10n.genderMale, s.male, f.copyWith(gender: 'male')),
           stat(
-            'pending',
-            l10n.dashPending,
-            s.pendingRegistrations!,
-            null,
-            () => context.push('/menu/registrations'),
+            'female',
+            l10n.genderFemale,
+            s.female,
+            f.copyWith(gender: 'female'),
           ),
-      ]),
+          stat('families', l10n.dashFamilies, s.families),
+          stat('branches', l10n.dashBranches, s.branches),
+          stat('cities', l10n.dashCities, s.cities),
+          stat('countries', l10n.dashCountries, s.countries),
+          stat(
+            'deceased',
+            l10n.dashDeceased,
+            s.deceased,
+            f.copyWith(life: LifeFilter.deceased),
+          ),
+          if (s.pendingRegistrations != null)
+            stat(
+              'pending',
+              l10n.dashPending,
+              s.pendingRegistrations!,
+              null,
+              () => context.push('/menu/registrations'),
+            ),
+        ],
+      ),
       if (a != null)
         _Section(l10n.dashAssociation, [
           for (final (status, value) in [
@@ -238,75 +235,126 @@ class _Stat {
   final VoidCallback? onTap;
 }
 
-/// A heading and a grid of number cards, two to a row on a phone.
+/// A heading and one surface of rows: label on the left, the number on the
+/// right in tabular figures, a chevron where the number opens a list. The
+/// devotee total leads its section as the one large figure on the screen.
 class _Section extends StatelessWidget {
-  const _Section(this.title, this.stats);
+  const _Section(this.title, this.stats, {this.lead, this.split});
 
   final String title;
   final List<_Stat> stats;
+  final _Stat? lead;
+
+  /// Male and female, drawn as one bar under the lead figure.
+  final (int, int)? split;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final c = AppColors.of(context);
     final number = NumberFormat.decimalPattern(
       Localizations.localeOf(context).toString(),
     );
+    final l = lead;
+    final rows = <Widget>[
+      for (final s in stats)
+        InkWell(
+          key: Key('stat-${s.key}'),
+          onTap: s.onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 8, s.onTap == null ? 16 : 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(s.label, style: theme.textTheme.bodyLarge),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    number.format(s.value),
+                    key: Key('stat-${s.key}-value'),
+                    style: theme.textTheme.titleMedium!.copyWith(
+                      fontFeatures: AppType.figures,
+                    ),
+                  ),
+                  if (s.onTap != null)
+                    Icon(Icons.chevron_right, size: 20, color: c.muted)
+                  else
+                    const SizedBox(width: 0),
+                ],
+              ),
+            ),
+          ),
+        ),
+    ];
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: theme.textTheme.titleMedium),
+          Text(title, style: AppTheme.sectionStyle(context)),
           const SizedBox(height: 8),
-          LayoutBuilder(
-            builder: (context, box) {
-              final across = box.maxWidth >= 600 ? 4 : 2;
-              final width = (box.maxWidth - 8 * (across - 1)) / across;
-              return Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final s in stats)
-                    SizedBox(
-                      width: width,
-                      child: Card(
-                        key: Key('stat-${s.key}'),
-                        margin: EdgeInsets.zero,
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: s.onTap,
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  number.format(s.value),
-                                  key: Key('stat-${s.key}-value'),
-                                  style: theme.textTheme.headlineSmall,
-                                ),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        s.label,
-                                        style: theme.textTheme.bodyMedium,
-                                      ),
-                                    ),
-                                    if (s.onTap != null)
-                                      const Icon(Icons.chevron_right, size: 18),
-                                  ],
-                                ),
-                              ],
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (l != null)
+                  InkWell(
+                    key: Key('stat-${l.key}'),
+                    onTap: l.onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l.label, style: theme.textTheme.bodySmall),
+                          Text(
+                            number.format(l.value),
+                            key: Key('stat-${l.key}-value'),
+                            style: theme.textTheme.displayLarge!.copyWith(
+                              fontSize: 44,
+                              height: 52 / 44,
+                              letterSpacing: -0.4,
+                              fontFeatures: AppType.figures,
                             ),
                           ),
-                        ),
+                          if (split case (final a, final b) when a + b > 0) ...[
+                            const SizedBox(height: 8),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(3),
+                              child: SizedBox(
+                                height: 6,
+                                child: Row(
+                                  children: [
+                                    if (a > 0)
+                                      Expanded(
+                                        flex: a,
+                                        child: ColoredBox(color: c.text2),
+                                      ),
+                                    if (a > 0 && b > 0)
+                                      const SizedBox(width: 2),
+                                    if (b > 0)
+                                      Expanded(
+                                        flex: b,
+                                        child: ColoredBox(
+                                          color: c.hairlineStrong,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                ],
-              );
-            },
+                  ),
+                ...rows,
+                if (rows.isNotEmpty) const SizedBox(height: 4),
+              ],
+            ),
           ),
         ],
       ),
