@@ -24,6 +24,7 @@ import '../features/geography/geography_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/auth/status_screens.dart';
 import '../features/home/home_screen.dart';
+import '../features/import/import_screens.dart';
 import '../features/lookups/categories_screen.dart';
 import '../features/lookups/sant_screens.dart';
 import '../features/lookups/seva_types_screen.dart';
@@ -246,6 +247,21 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: ':id',
                     builder: (c, s) =>
                         ChangeRequestReviewScreen(id: s.pathParameters['id']!),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'import',
+                builder: (c, s) => const ImportHistoryScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    builder: (c, s) => const ImportNewScreen(),
+                  ),
+                  GoRoute(
+                    path: ':id',
+                    builder: (c, s) =>
+                        ImportJobScreen(jobId: s.pathParameters['id']!),
                   ),
                 ],
               ),

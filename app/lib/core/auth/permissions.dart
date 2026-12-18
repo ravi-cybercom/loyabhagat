@@ -29,6 +29,7 @@ abstract final class Permission {
   static const registrationReview = 'registration.review';
   static const changeRequestReview = 'change_request.review';
   static const selfFamilyRead = 'self.family.read';
+  static const importRun = 'import.run';
 }
 
 /// The set of permission codes the signed-in user holds.

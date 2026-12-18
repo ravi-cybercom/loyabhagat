@@ -9,12 +9,15 @@ import 'package:loya_bhagat/core/dashboard/dashboard_providers.dart';
 import 'package:loya_bhagat/core/devotee/devotee_providers.dart';
 import 'package:loya_bhagat/core/family/family_providers.dart';
 import 'package:loya_bhagat/core/geo/geo_providers.dart';
+import 'package:loya_bhagat/core/import/import_providers.dart';
+import 'package:loya_bhagat/core/import/spreadsheet_reader.dart';
 import 'package:loya_bhagat/core/lifecycle/lifecycle_providers.dart';
 import 'package:loya_bhagat/core/lookups/lookups_providers.dart';
 import 'package:loya_bhagat/core/map/location_service.dart';
 import 'package:loya_bhagat/core/map/map_providers.dart';
 import 'package:loya_bhagat/core/photo/photo_providers.dart';
 import 'package:loya_bhagat/core/requests/request_providers.dart';
+import 'package:loya_bhagat/features/import/import_screens.dart';
 import 'package:loya_bhagat/features/map/devotee_map.dart';
 import 'package:loya_bhagat/features/map/picker_map.dart';
 
@@ -24,6 +27,7 @@ import 'fake_dashboard.dart';
 import 'fake_devotees.dart';
 import 'fake_family.dart';
 import 'fake_geo.dart';
+import 'fake_import.dart';
 import 'fake_lifecycle.dart';
 import 'fake_lookups.dart';
 import 'fake_map.dart';
@@ -48,6 +52,8 @@ Future<void> pumpFullApp(
   FakeRequestRepository? requests,
   FakeMapRepository? map,
   FakeDashboardRepository? dashboard,
+  FakeImportRepository? imports,
+  FakeImportFileService? importFiles,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -89,6 +95,15 @@ Future<void> pumpFullApp(
         dashboardRepositoryProvider.overrideWithValue(
           dashboard ?? FakeDashboardRepository(),
         ),
+        importRepositoryProvider.overrideWithValue(
+          imports ?? FakeImportRepository(),
+        ),
+        importFileServiceProvider.overrideWithValue(
+          importFiles ?? FakeImportFileService(),
+        ),
+        spreadsheetReaderProvider.overrideWithValue(
+          (s) async => readSpreadsheet(s),
+        ),
       ],
       child: const LoyaBhagatApp(),
     ),
@@ -113,6 +128,8 @@ Future<FakeAuthRepository> pumpSignedIn(
   FakeRequestRepository? requests,
   FakeMapRepository? map,
   FakeDashboardRepository? dashboard,
+  FakeImportRepository? imports,
+  FakeImportFileService? importFiles,
   UserProfile? profile,
 }) async {
   final auth = FakeAuthRepository(
@@ -135,6 +152,8 @@ Future<FakeAuthRepository> pumpSignedIn(
     requests: requests,
     map: map,
     dashboard: dashboard,
+    imports: imports,
+    importFiles: importFiles,
   );
   return auth;
 }

@@ -56,6 +56,7 @@ const _protectedScreens = {
   '/menu/relationships': [Permission.relationshipTypeManage],
   '/menu/registrations': [Permission.registrationReview],
   '/menu/change-requests': [Permission.changeRequestReview],
+  '/menu/import': [Permission.importRun],
   '/home/request-change': [Permission.selfRequestChange],
   '/home/report': [Permission.dashboardView],
   '/home/devotees': [Permission.devoteeRead],

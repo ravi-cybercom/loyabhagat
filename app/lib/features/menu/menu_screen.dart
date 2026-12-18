@@ -95,6 +95,13 @@ class MenuScreen extends ConsumerWidget {
                   : null,
               onTap: () => context.go('/menu/change-requests'),
             ),
+          if (permissions.has(Permission.importRun))
+            ListTile(
+              key: const Key('menu-import'),
+              leading: const Icon(Icons.upload_file),
+              title: Text(l10n.impMenu),
+              onTap: () => context.go('/menu/import'),
+            ),
           if (permissions.has(Permission.userManage))
             ListTile(
               key: const Key('menu-users'),

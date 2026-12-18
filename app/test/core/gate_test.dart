@@ -124,6 +124,18 @@ void main() {
         isNull,
       );
     });
+    test('imports need import.run', () {
+      expect(
+        go(Gate.ready, '/menu/import', {Permission.devoteeCreate}),
+        '/menu',
+      );
+      expect(go(Gate.ready, '/menu/import/new', {}), '/menu');
+      expect(go(Gate.ready, '/menu/import', {Permission.importRun}), isNull);
+      expect(
+        go(Gate.ready, '/menu/import/abc', {Permission.importRun}),
+        isNull,
+      );
+    });
     test('family screens need their permission', () {
       const read = Permission.devoteeRead;
       expect(go(Gate.ready, '/menu/relationships', {}), '/menu');
