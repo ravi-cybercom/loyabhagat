@@ -1,0 +1,5 @@
+{
+  "APP_ENV": "prod",
+  "SUPABASE_URL": "https://hailaeqivzzskcxvrnsc.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "paste the publishable key from Supabase → Project Settings → API Keys (starts with sb_publishable_)"
+}

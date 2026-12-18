@@ -16,15 +16,21 @@ the sansthan's name, so a person from the sansthan does them.
 2. Turn on two-step verification for every person in the Supabase
    organisation (Account → Security). Give dashboard access to as few people
    as possible.
-3. Apply the migrations from a developer computer:
-   ```bash
-   supabase link --project-ref <project-ref>
-   supabase db push          # applies supabase/migrations in order
-   ```
-4. Deploy the server function:
-   ```bash
-   supabase functions deploy admin-users
-   ```
+3. Apply the migrations and deploy the server function. Either:
+   - **From GitHub (no tools needed):** add two repository secrets under
+     Settings → Secrets and variables → Actions: `SUPABASE_ACCESS_TOKEN` (make
+     one at https://supabase.com/dashboard/account/tokens) and
+     `SUPABASE_DB_PASSWORD` (the project's database password). Then run
+     **Actions → Deploy Supabase → Run workflow**. Tick "dry run" first to see
+     which migrations it would apply. The project ref defaults to
+     `hailaeqivzzskcxvrnsc`.
+   - **From a developer computer:**
+     ```bash
+     supabase link --project-ref <project-ref>
+     supabase db push          # applies supabase/migrations in order
+     supabase functions deploy admin-users
+     ```
+4. Re-run the workflow (or `supabase db push`) after every new migration.
 5. Set up sign-in exactly as in [05 · Sign-in setup](05-sign-in-setup.md):
    email codes (with an SMTP service for real users), Google, the app
    redirect URL, and the first admin with `core.bootstrap_admin`.
@@ -41,8 +47,8 @@ the sansthan's name, so a person from the sansthan does them.
 
 ### Environment file for the app
 
-Copy `app/env/dev.example.json` to `app/env/prod.json` (ignored by git) and
-fill in:
+Copy `app/env/prod.example.json` to `app/env/prod.json` (ignored by git) and
+paste the publishable key. It should look like:
 
 ```json
 {
