@@ -1,0 +1,7 @@
+# Copy to android/key.properties (never commit it) and fill in the upload key.
+# storeFile is relative to android/app, or an absolute path.
+# See docs/06-deployment-runbook.md, "Android release".
+storeFile=/absolute/path/to/loya-bhagat-upload.jks
+storePassword=
+keyAlias=upload
+keyPassword=

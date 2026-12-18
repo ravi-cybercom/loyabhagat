@@ -2,7 +2,7 @@
 
 Devotee management app for the Swaminarayan Sampraday: devotees, families, branches, geography, Sants, seva, map and dashboards. Flutter (Android first) with a Supabase (PostgreSQL) backend and free OpenStreetMap-based maps.
 
-**Current stage:** plan approved 17 Dec 2026. Built so far: M0 (project setup), M1 (database foundation: roles, permissions, audit log, security tests), M2 (sign-in with Google or an email code, two-step verification for admins, user and role management), M3 (geography tree, branches with coverage history, staff areas) M4 (devotee records, contacts, languages, vehicles, branch history, archive), M5 (addresses with history and the free map location picker) M6 (photos, with female photos closed to the Restricted Admin in the database and storage), M7 (marking a devotee deceased, admin-only association status and admin notes, each with history) M8 (categories with history, Sants with branches and photos, seva types, and their links to devotees) M9 (families, relationships with their reverses and history, and marriages that keep the birth family) M10 (search by name, phone, family or place with combined filters, paging and saved searches) M11 (self-registration with approval and duplicate checks, devotee Home and My Family, and change requests applied only on approval) M12 (devotee map with pin groups, filters and a summary card with Navigate, on free OpenStreetMap tiles) M13 (dashboard with counts, charts and a tap through to the devotees behind each number) and M14 (bulk import from CSV or Excel with column matching, row checks, duplicate review and a file of the rows not saved). Next: M15 (activity log viewer, hardening and release). Open questions are in the planning report, section 17.
+**Current stage:** plan approved 17 Dec 2026. Built so far: M0 (project setup), M1 (database foundation: roles, permissions, audit log, security tests), M2 (sign-in with Google or an email code, two-step verification for admins, user and role management), M3 (geography tree, branches with coverage history, staff areas) M4 (devotee records, contacts, languages, vehicles, branch history, archive), M5 (addresses with history and the free map location picker) M6 (photos, with female photos closed to the Restricted Admin in the database and storage), M7 (marking a devotee deceased, admin-only association status and admin notes, each with history) M8 (categories with history, Sants with branches and photos, seva types, and their links to devotees) M9 (families, relationships with their reverses and history, and marriages that keep the birth family) M10 (search by name, phone, family or place with combined filters, paging and saved searches) M11 (self-registration with approval and duplicate checks, devotee Home and My Family, and change requests applied only on approval) M12 (devotee map with pin groups, filters and a summary card with Navigate, on free OpenStreetMap tiles) M13 (dashboard with counts, charts and a tap through to the devotees behind each number) M14 (bulk import from CSV or Excel with column matching, row checks, duplicate review and a file of the rows not saved) and M15 (activity log, devotee history, app settings with versioned consent texts, an automatic security review, a backup and restore drill, and the signed release build). All planned modules are built; going live needs the steps in the deployment runbook. Open questions are in the planning report, section 17.
 
 ## Repository layout
 
@@ -14,7 +14,7 @@ Devotee management app for the Swaminarayan Sampraday: devotees, families, branc
 | `supabase/tests/database/` | pgTAP tests for tables, permissions and security rules |
 | `supabase/functions/` | Server functions (Deno), e.g. `admin-users` for invites and turning accounts off |
 | `scripts/` | Developer scripts |
-| `.github/workflows/ci.yml` | CI: app format/analyze/test/build, database tests, server function tests, secret check |
+| `.github/workflows/ci.yml` | CI: app format/analyze/test, signed release build, database and security tests, server function tests, secret check |
 
 ## Planning documents
 
@@ -25,6 +25,7 @@ Devotee management app for the Swaminarayan Sampraday: devotees, families, branc
 | [03 · Screen inventory](docs/03-screen-inventory.md) | Navigation, all screens by role, key user flows |
 | [04 · Roadmap](docs/04-roadmap.md) | Modules in build order with scope, dependencies, tests and acceptance criteria |
 | [05 · Sign-in setup](docs/05-sign-in-setup.md) | Google and email-code sign-in, two-step verification, first admin, hosted project steps |
+| [06 · Deployment runbook](docs/06-deployment-runbook.md) | Production project, Android release and signing, backups, restore, rollback, release checks |
 
 ## Local development
 

@@ -42,8 +42,25 @@ jobs:
         run: flutter analyze
       - name: Test
         run: flutter test
-      - name: Build debug APK
-        run: flutter build apk --debug
+      - name: Build a signed release APK
+        # A throwaway key made here proves the release signing setup works
+        # (M15). The real upload key is never in the repository or in CI.
+        env:
+          LB_REQUIRE_RELEASE_SIGNING: 'true'
+          LB_KEYSTORE_PATH: ${{ runner.temp }}/ci-only-upload.jks
+          LB_KEYSTORE_PASSWORD: ci-only-throwaway
+          LB_KEY_ALIAS: upload
+          LB_KEY_PASSWORD: ci-only-throwaway
+        run: |
+          keytool -genkeypair -keystore "$LB_KEYSTORE_PATH" -storetype PKCS12 \
+            -alias "$LB_KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 1 \
+            -storepass "$LB_KEYSTORE_PASSWORD" -keypass "$LB_KEY_PASSWORD" \
+            -dname "CN=Loya Bhagat CI only"
+          flutter build apk --release
+          keytool -printcert -jarfile build/app/outputs/flutter-apk/app-release.apk > cert.txt
+          cat cert.txt
+          grep -q "CN=Loya Bhagat CI only" cert.txt
+          ls -lh build/app/outputs/flutter-apk/app-release.apk
 
   database:
     name: Database migrations and security tests
@@ -95,4 +112,7 @@ jobs:
           fi
           if git grep -nE 'sb_secret_[A-Za-z0-9]'; then
             echo "Possible Supabase secret key committed"; exit 1
+          fi
+          if git ls-files | grep -E '(\.jks|\.keystore|(^|/)key\.properties)$'; then
+            echo "A signing key or key.properties is committed"; exit 1
           fi
