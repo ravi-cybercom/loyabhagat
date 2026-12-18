@@ -57,7 +57,10 @@ jobs:
             -storepass "$LB_KEYSTORE_PASSWORD" -keypass "$LB_KEY_PASSWORD" \
             -dname "CN=Loya Bhagat CI only"
           flutter build apk --release
-          keytool -printcert -jarfile build/app/outputs/flutter-apk/app-release.apk > cert.txt
+          # minSdk 24 means APK signature scheme v2/v3 only, which keytool
+          # cannot read, so check with the SDK's apksigner.
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          "$apksigner" verify --print-certs build/app/outputs/flutter-apk/app-release.apk > cert.txt
           cat cert.txt
           grep -q "CN=Loya Bhagat CI only" cert.txt
           ls -lh build/app/outputs/flutter-apk/app-release.apk
