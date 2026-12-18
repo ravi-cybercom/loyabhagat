@@ -5,13 +5,21 @@
 //   reset_mfa   remove a user's authenticator so they can set it up again
 //   mark_deceased  mark a devotee deceased; any linked login is switched off
 //                  in the database and blocked in Supabase Auth
+//   review_deletion  decide an account deletion request (erase, account_only
+//                    or reject), then remove the photo files and the
+//                    Supabase Auth user it leaves behind
+//   erase_devotee    erase a devotee record directly (a request by email or
+//                    post), with the same clean up
+//   finish_deletion  retry the clean up of a completed request
 //
 // Every action first runs a database function AS THE CALLER (their JWT), so
 // the permission check (user.manage, second factor) and the audit log entry
 // happen in the database. Only after that succeeds does this function use the
 // service key, which never leaves the server.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import { BadRequest, banDuration, parseRequest } from './validate.ts';
+import { BadRequest, banDuration, type Cleanup, parseCleanup, parseRequest } from './validate.ts';
+
+const photoBucket = 'devotee-photos';
 
 // Supabase provides these to every function; nothing is hardcoded.
 function env(...names: string[]): string {
@@ -39,6 +47,26 @@ async function rpc(client: SupabaseClient, fn: string, args: Record<string, unkn
     throw Object.assign(new Error(error.message), { status });
   }
   return data;
+}
+
+// Remove what a deletion left behind, then tell the database it is done.
+// The database already made the photos unreadable and removed the login's
+// data, so a failure here is retried later from the Deletion requests screen.
+async function cleanUp(asCaller: SupabaseClient, asService: SupabaseClient, cleanup: Cleanup | null) {
+  if (!cleanup) return json(200, { ok: true });
+  if (cleanup.photoPaths.length > 0) {
+    const { error } = await asService.storage.from(photoBucket).remove(cleanup.photoPaths);
+    if (error) return json(502, { error: 'saved, but the photo files could not be removed yet: ' + error.message });
+  }
+  if (cleanup.userId) {
+    const { error } = await asService.auth.admin.deleteUser(cleanup.userId);
+    const gone = error && (error.status === 404 || error.message.toLowerCase().includes('not found'));
+    if (error && !gone) {
+      return json(502, { error: 'saved, but the sign-in account could not be removed yet: ' + error.message });
+    }
+  }
+  await rpc(asCaller, 'account_deletion_cleaned', { p_id: cleanup.requestId });
+  return json(200, { ok: true });
 }
 
 Deno.serve(async (req) => {
@@ -112,6 +140,30 @@ Deno.serve(async (req) => {
           if (error) return json(502, { error: 'saved, but sign-in could not be blocked: ' + error.message });
         }
         return json(200, { ok: true, login_blocked: typeof userId === 'string' });
+      }
+
+      case 'review_deletion': {
+        // The database checks devotee.erase and the second factor, and does
+        // the erasure and the audit entry in one transaction.
+        const cleanup = await rpc(asCaller, 'account_deletion_review', {
+          p_id: request.requestId,
+          p_action: request.decision,
+          p_note: request.note,
+        });
+        return await cleanUp(asCaller, asService, parseCleanup(cleanup));
+      }
+
+      case 'erase_devotee': {
+        const cleanup = await rpc(asCaller, 'devotee_erase', {
+          p_devotee_id: request.devoteeId,
+          p_reason: request.reason,
+        });
+        return await cleanUp(asCaller, asService, parseCleanup(cleanup));
+      }
+
+      case 'finish_deletion': {
+        const cleanup = await rpc(asCaller, 'account_deletion_cleanup', { p_id: request.requestId });
+        return await cleanUp(asCaller, asService, parseCleanup(cleanup));
       }
 
       case 'reset_mfa': {

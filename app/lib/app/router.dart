@@ -24,6 +24,7 @@ import '../features/families/relationship_types_screen.dart';
 import '../features/geography/geography_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/auth/status_screens.dart';
+import '../features/deletion/deletion_screens.dart';
 import '../features/home/home_screen.dart';
 import '../features/import/import_screens.dart';
 import '../features/lookups/categories_screen.dart';
@@ -296,6 +297,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'activity',
                 builder: (c, s) => const ActivityLogScreen(),
+              ),
+              GoRoute(
+                path: 'delete-account',
+                builder: (c, s) => const DeleteAccountScreen(),
+              ),
+              GoRoute(
+                path: 'deletion-requests',
+                builder: (c, s) => const DeletionRequestsScreen(),
               ),
               GoRoute(
                 path: 'settings',

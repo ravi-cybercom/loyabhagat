@@ -118,7 +118,7 @@ You can:
   the app);
 - ask for a correction (in the app: Ask for a change on your home screen, or by email);
 - withdraw consent, or ask us to erase your personal data;
-- ask us to delete your sign-in account;
+- ask us to delete your sign-in account and personal details: in the app, open Menu and then Delete my account, or use the page at [delete account page URL]. Family links stay so that other families' records remain correct, without your name or details;
 - complain to us, and if not satisfied, to the Data Protection Board of
   India.
 

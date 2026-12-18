@@ -9,6 +9,7 @@ abstract final class Permission {
   static const devoteeCreate = 'devotee.create';
   static const devoteeUpdate = 'devotee.update';
   static const devoteeArchive = 'devotee.archive';
+  static const devoteeErase = 'devotee.erase';
   static const associationRead = 'devotee.association_status.read';
   static const familyRead = 'family.read';
   static const familyManage = 'family.manage';

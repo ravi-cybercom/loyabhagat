@@ -1378,5 +1378,84 @@
   "setConsentPublish": "Publish",
   "setConsentConfirm": "A published text can't be changed. Everyone who registers from now on agrees to this one.",
   "setConsentPublished": "Published",
-  "regClosed": "Registration is closed for now. Please ask a sevak at your branch."
+  "regClosed": "Registration is closed for now. Please ask a sevak at your branch.",
+  "delMenu": "Delete my account",
+  "delTitle": "Delete my account",
+  "delIntro": "You can ask the sansthan to delete your sign-in account and the personal details it keeps about you. An administrator looks at each request and may contact you first.",
+  "delWhatHappens": "When your request is approved, your name, contact details, addresses, photo and notes are erased and you can no longer sign in. Family links are kept without your details. The sansthan may keep a record where the law requires it.",
+  "delReasonLabel": "Why are you leaving? (optional)",
+  "delRequest": "Ask to delete my account",
+  "delConfirmTitle": "Ask to delete your account?",
+  "delConfirmMessage": "An administrator will review your request. You can withdraw it until then.",
+  "delSent": "Your request has been sent",
+  "delPendingTitle": "Deletion requested",
+  "delPendingSince": "You asked on {date}. An administrator will review it.",
+  "@delPendingSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "delWithdraw": "Withdraw request",
+  "delWithdrawn": "Your request has been withdrawn",
+  "delQueueTitle": "Deletion requests",
+  "delWaiting": "Waiting",
+  "delDecided": "Decided",
+  "delNoneWaiting": "No deletion requests are waiting",
+  "delNoneDecided": "No decided requests yet",
+  "delNoRecord": "No devotee record",
+  "delAskedOn": "Asked on {date}",
+  "@delAskedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "delYourOwn": "This is your own request, so another administrator must decide it.",
+  "delErase": "Erase",
+  "delKeepRecord": "Sign-in only",
+  "delReject": "Reject",
+  "delEraseTitle": "Erase these details?",
+  "delEraseMessage": "This permanently erases the name, contacts, addresses, photos, notes and history of {name}, and removes the sign-in. Family links stay without the details. This cannot be undone.",
+  "@delEraseMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "delEraseNoRecordMessage": "This removes the sign-in account of {name}. This cannot be undone.",
+  "@delEraseNoRecordMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "delTypeToConfirm": "Type {word} to confirm",
+  "@delTypeToConfirm": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "delConfirmWord": "ERASE",
+  "delKeepTitle": "Remove the sign-in only?",
+  "delKeepMessage": "The sign-in account is removed and the devotee record is kept. Give the reason the record is kept.",
+  "delRejectTitle": "Reject this request?",
+  "delRejectMessage": "Nothing is deleted. Give the reason; it is kept with the request.",
+  "delDone": "Done",
+  "delOutcomeErased": "Erased",
+  "delOutcomeAccountOnly": "Sign-in removed, record kept",
+  "delOutcomeRejected": "Rejected",
+  "delOutcomeWithdrawn": "Withdrawn",
+  "delFromProfile": "Erased from the profile",
+  "delCleanupPending": "Photo files or the sign-in account still need to be removed.",
+  "delFinish": "Finish removal",
+  "delProfileErase": "Erase personal details",
+  "delProfileEraseMessage": "Use this only for a deletion request that came by email or post. Give the request's reference as the reason.",
+  "delErased": "The personal details have been erased"
 }

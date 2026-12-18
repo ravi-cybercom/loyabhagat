@@ -108,6 +108,15 @@ void main() {
       expect(go(Gate.ready, '/menu/seva', {Permission.santManage}), '/menu');
       expect(go(Gate.ready, '/menu/seva', {Permission.sevaManage}), isNull);
       expect(
+        go(Gate.ready, '/menu/deletion-requests', {Permission.devoteeRead}),
+        '/menu',
+      );
+      expect(
+        go(Gate.ready, '/menu/deletion-requests', {Permission.devoteeErase}),
+        isNull,
+      );
+      expect(go(Gate.ready, '/menu/delete-account', {}), isNull);
+      expect(
         go(Gate.ready, '/menu/geography/x', {Permission.userManage}),
         '/menu',
       );

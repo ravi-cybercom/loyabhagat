@@ -55,7 +55,7 @@ Charts kept to: gender, age groups, branch-wise, city-wise, category, seva, Sant
 | DEV-11 **New** | Admin notes | Users with permission | Add/view notes, visibility |
 | DEV-12 | Change history | Admin, RA | Timeline from audit log for this devotee |
 | DEV-13 | Merge duplicates | Admin, RA | Side-by-side compare, choose surviving values |
-| DEV-14 | Archive / erase | Admin (erase), Admin+RA (archive) | Strong confirmation |
+| DEV-14 | Archive / erase | Admin (erase), Admin+RA (archive) | Strong confirmation. *Built M16*: Erase personal details in the profile's menu; needs a reason and the typed word ERASE |
 
 ### Addresses (new module)
 | ID | Screen | Roles | Notes |
@@ -116,12 +116,13 @@ Charts kept to: gender, age groups, branch-wise, city-wise, category, seva, Sant
 | ADM-08 | Roles and permissions | Admin | Permission matrix editor |
 | ADM-09 | Activity log | Admin | Filters by user, action, record, date |
 | ADM-10 | App settings | Admin | Consent text versions, defaults |
+| ADM-11 | Deletion requests | Admin | *Built M16*: Waiting and Decided lists; Erase, Sign-in only, Reject; Finish removal when cleanup is left |
 
 ### Settings (all roles)
 | ID | Screen | Notes |
 |---|---|---|
 | SET-01 | Settings | Language (English / Gujarati), theme |
-| SET-02 | Privacy | View consent, request correction or deletion |
+| SET-02 | Privacy | View consent, request correction or deletion. *Built M16*: Delete my account in the Menu, for every signed-in user, with withdraw |
 | SET-03 | About / help | Map attribution and licences |
 
 **Total: about 65 screens**, many of which are small forms or sheets.

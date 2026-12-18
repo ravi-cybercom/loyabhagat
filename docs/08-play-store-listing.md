@@ -145,7 +145,7 @@ Google sign-in, OpenFreeMap) does not count as "shared" in Google's terms.
 |---|---|
 | Does the app collect or share any of the required user data types? | Yes |
 | Is all collected data encrypted in transit? | Yes (HTTPS only) |
-| Can users ask for their data to be deleted? | Yes, see section 4 |
+| Can users ask for their data to be deleted? | Yes, in the app and on a web page, see section 4 |
 | Data shared with third parties | None |
 
 **Data collected**
@@ -185,27 +185,28 @@ advertising IDs.
 - If the app later adds crash reporting or analytics, this form and the
   privacy policy must both be updated before that release.
 
-## 4. Account deletion: needed before publishing
+## 4. Account deletion
 
 Google Play requires every app that lets people create an account to offer
-both of these:
+both of these, and the app now has both (built 18 Dec 2026, M16):
 
-1. a way to ask for account deletion **inside the app**, and
-2. a **web page** where people can ask for it without the app.
+1. **Inside the app**: Menu → Delete my account. Any signed-in user can ask,
+   and withdraw while the request waits. Admins decide it in Menu → Deletion
+   requests.
+2. **On the web**: `site/delete-account.html`, a plain page that explains
+   both ways to ask and what is deleted and kept. Fill in the [square
+   brackets], host it with the privacy policy (section 5), and paste its
+   address into Play Console under App content → Data deletion.
 
-The app does not have either yet. There is an archive feature for
-administrators and a planned erase feature (DEV-14), but no self-service
-request. Until both exist, Play Console will block the Data safety section
-and the release.
+Answers for Play Console's data deletion questions:
 
-A small piece of work covers it:
-
-- an in-app **Delete my account** request on the devotee's own screen,
-  which creates a request for an administrator to act on, with the
-  relationship history kept as the business rules require;
-- the administrator's erase action (DEV-14), with its activity-log entry;
-- a simple public web page with the same request form or an email address,
-  whose link goes in Play Console.
+| Question | Answer |
+|---|---|
+| Delete account URL | [public address of site/delete-account.html] |
+| Can users ask for some data to be deleted without deleting the account? | Yes: by email to [privacy contact email], or Ask for a change on the home screen |
+| Data deleted with the account | Name, email, user IDs, address, phone, other info, health info, photos, precise and approximate location |
+| Data kept, and why | Family relationships without the person's details, so other records stay correct; an activity-log entry that an erase happened; anything the law requires |
+| How long until deletion | Within [30] days of the request; backups overwritten within [7 days] |
 
 ## 5. Hosting the privacy policy
 

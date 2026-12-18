@@ -5,7 +5,13 @@ export type AdminRequest =
   | { action: 'invite'; email: string; displayName: string | null; roles: string[] }
   | { action: 'set_active'; userId: string; active: boolean; reason: string | null }
   | { action: 'reset_mfa'; userId: string }
-  | MarkDeceasedRequest;
+  | MarkDeceasedRequest
+  | { action: 'review_deletion'; requestId: string; decision: DeletionDecision; note: string | null }
+  | { action: 'erase_devotee'; devoteeId: string; reason: string }
+  | { action: 'finish_deletion'; requestId: string };
+
+export type DeletionDecision = 'erase' | 'account_only' | 'reject';
+const decisions: DeletionDecision[] = ['erase', 'account_only', 'reject'];
 
 export type MarkDeceasedRequest = {
   action: 'mark_deceased';
@@ -25,6 +31,12 @@ const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 function str(v: unknown): string | null {
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
+}
+
+function uuidOf(body: Record<string, unknown>, key: string): string {
+  const id = str(body[key]);
+  if (!id || !uuidPattern.test(id)) throw new BadRequest(`${key} must be a uuid`);
+  return id.toLowerCase();
 }
 
 function userIdOf(body: Record<string, unknown>): string {
@@ -83,6 +95,21 @@ export function parseRequest(body: unknown): AdminRequest {
         notes,
       };
     }
+    case 'review_deletion': {
+      const decision = b.decision as DeletionDecision;
+      if (!decisions.includes(decision)) throw new BadRequest('decision must be erase, account_only or reject');
+      const note = str(b.note);
+      if (note && note.length > 500) throw new BadRequest('note is too long');
+      if (decision !== 'erase' && !note) throw new BadRequest('a reason is required');
+      return { action: 'review_deletion', requestId: uuidOf(b, 'request_id'), decision, note };
+    }
+    case 'erase_devotee': {
+      const reason = str(b.reason);
+      if (!reason || reason.length > 500) throw new BadRequest('a reason of up to 500 characters is required');
+      return { action: 'erase_devotee', devoteeId: uuidOf(b, 'devotee_id'), reason };
+    }
+    case 'finish_deletion':
+      return { action: 'finish_deletion', requestId: uuidOf(b, 'request_id') };
     default:
       throw new BadRequest('unknown action');
   }
@@ -92,4 +119,23 @@ export function parseRequest(body: unknown): AdminRequest {
 // session or sign in again. 'none' lifts the ban.
 export function banDuration(active: boolean): string {
   return active ? 'none' : '876000h';
+}
+
+// What a deletion leaves for the server to remove: a Supabase Auth user and
+// photo files. Returned by the database functions; null when nothing.
+export type Cleanup = { requestId: string; userId: string | null; photoPaths: string[] };
+
+export function parseCleanup(value: unknown): Cleanup | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'object' || Array.isArray(value)) throw new Error('unexpected cleanup value');
+  const v = value as Record<string, unknown>;
+  const requestId = typeof v.request_id === 'string' && uuidPattern.test(v.request_id) ? v.request_id : null;
+  if (!requestId) throw new Error('cleanup without a request id');
+  const userId = typeof v.user_id === 'string' && uuidPattern.test(v.user_id) ? v.user_id : null;
+  const paths = Array.isArray(v.photo_paths) ? v.photo_paths : [];
+  // Only photo object names of the form <devotee uuid>/<photo uuid>[_thumb].jpg.
+  const photoPath = /^[0-9a-f-]{36}\/[0-9a-f-]{36}(_thumb)?\.jpg$/i;
+  const photoPaths = paths.filter((p): p is string => typeof p === 'string' && photoPath.test(p));
+  if (photoPaths.length !== paths.length) throw new Error('unexpected photo path in cleanup');
+  return { requestId, userId, photoPaths };
 }

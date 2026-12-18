@@ -7,6 +7,7 @@ import 'package:loya_bhagat/core/audit/audit_providers.dart';
 import 'package:loya_bhagat/core/auth/auth_providers.dart';
 import 'package:loya_bhagat/core/auth/user_profile.dart';
 import 'package:loya_bhagat/core/dashboard/dashboard_providers.dart';
+import 'package:loya_bhagat/core/deletion/deletion_providers.dart';
 import 'package:loya_bhagat/core/devotee/devotee_providers.dart';
 import 'package:loya_bhagat/core/family/family_providers.dart';
 import 'package:loya_bhagat/core/geo/geo_providers.dart';
@@ -27,6 +28,7 @@ import 'fake_addresses.dart';
 import 'fake_audit.dart';
 
 import 'fake_dashboard.dart';
+import 'fake_deletion.dart';
 import 'fake_devotees.dart';
 import 'fake_family.dart';
 import 'fake_geo.dart';
@@ -59,6 +61,7 @@ Future<void> pumpFullApp(
   FakeImportFileService? importFiles,
   FakeAuditRepository? audit,
   FakeSettingsRepository? settings,
+  FakeDeletionRepository? deletion,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -115,6 +118,9 @@ Future<void> pumpFullApp(
         settingsRepositoryProvider.overrideWithValue(
           settings ?? FakeSettingsRepository(),
         ),
+        deletionRepositoryProvider.overrideWithValue(
+          deletion ?? FakeDeletionRepository(),
+        ),
       ],
       child: const LoyaBhagatApp(),
     ),
@@ -143,6 +149,7 @@ Future<FakeAuthRepository> pumpSignedIn(
   FakeImportFileService? importFiles,
   FakeAuditRepository? audit,
   FakeSettingsRepository? settings,
+  FakeDeletionRepository? deletion,
   UserProfile? profile,
 }) async {
   final auth = FakeAuthRepository(
@@ -169,6 +176,7 @@ Future<FakeAuthRepository> pumpSignedIn(
     importFiles: importFiles,
     audit: audit,
     settings: settings,
+    deletion: deletion,
   );
   return auth;
 }

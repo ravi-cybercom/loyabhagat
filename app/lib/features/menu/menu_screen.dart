@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/auth/auth_providers.dart';
 import '../../core/auth/permissions.dart';
+import '../../core/deletion/deletion_providers.dart';
 import '../../core/requests/request_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 
@@ -44,6 +45,9 @@ class MenuScreen extends ConsumerWidget {
           Permission.changeRequestReview,
         ])
         ? ref.watch(reviewCountsProvider).value
+        : null;
+    final deletions = permissions.has(Permission.devoteeErase)
+        ? ref.watch(deletionCountProvider).value
         : null;
 
     return Scaffold(
@@ -175,6 +179,23 @@ class MenuScreen extends ConsumerWidget {
               title: Text(l10n.setTitle),
               onTap: () => context.go('/menu/settings'),
             ),
+          if (permissions.has(Permission.devoteeErase))
+            ListTile(
+              key: const Key('menu-deletions'),
+              leading: const Icon(Icons.person_remove_outlined),
+              title: Text(l10n.delQueueTitle),
+              trailing: (deletions ?? 0) > 0
+                  ? Badge(label: Text('$deletions'))
+                  : null,
+              onTap: () => context.go('/menu/deletion-requests'),
+            ),
+          const Divider(),
+          ListTile(
+            key: const Key('menu-delete-account'),
+            leading: const Icon(Icons.no_accounts_outlined),
+            title: Text(l10n.delMenu),
+            onTap: () => context.go('/menu/delete-account'),
+          ),
           ListTile(
             key: const Key('menu-sign-out'),
             leading: const Icon(Icons.logout),

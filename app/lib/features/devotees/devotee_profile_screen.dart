@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/auth/auth_providers.dart';
 import '../../core/auth/permissions.dart';
+import '../../core/deletion/deletion_providers.dart';
 import '../../core/devotee/devotee_models.dart';
 import '../../core/devotee/devotee_providers.dart';
 import '../../core/family/family_providers.dart';
@@ -15,6 +16,7 @@ import '../../core/geo/geo_models.dart' show localName;
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../addresses/addresses_section.dart';
+import '../deletion/deletion_screens.dart';
 import '../families/devotee_family_section.dart';
 import '../photos/photo_widgets.dart';
 import '../geography/geo_widgets.dart';
@@ -85,6 +87,30 @@ class _DevoteeProfileScreenState extends ConsumerState<DevoteeProfileScreen> {
     AppLocalizations.of(context).devoteeRestoreDone,
   );
 
+  Future<void> _erase(DevoteeDetail d) async {
+    final l10n = AppLocalizations.of(context);
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (_) => EraseConfirmDialog(
+        title: l10n.delEraseTitle,
+        message:
+            '${l10n.delEraseMessage(d.code)}\n\n${l10n.delProfileEraseMessage}',
+        needsReason: true,
+      ),
+    );
+    if (reason == null || !mounted) return;
+    try {
+      await ref
+          .read(deletionRepositoryProvider)
+          .eraseDevotee(d.id, reason: reason);
+      if (!mounted) return;
+      showMessage(context, l10n.delErased);
+      context.go('/devotees');
+    } catch (e) {
+      if (mounted) showMessage(context, '$e');
+    }
+  }
+
   Future<void> _run(Future<void> Function() action, String done) async {
     try {
       await action();
@@ -101,6 +127,9 @@ class _DevoteeProfileScreenState extends ConsumerState<DevoteeProfileScreen> {
     final l10n = AppLocalizations.of(context);
     final detail = ref.watch(devoteeDetailProvider(widget.devoteeId));
     final d = detail.value;
+    final canErase =
+        d != null &&
+        ref.watch(permissionsProvider).has(Permission.devoteeErase);
 
     return Scaffold(
       appBar: AppBar(
@@ -121,22 +150,32 @@ class _DevoteeProfileScreenState extends ConsumerState<DevoteeProfileScreen> {
               icon: const Icon(Icons.edit_outlined),
               onPressed: _edit,
             ),
-          if (d != null && d.canArchive)
+          if (d != null && (d.canArchive || canErase))
             PopupMenuButton<String>(
               key: const Key('devotee-more-actions'),
-              onSelected: (v) => v == 'archive' ? _archive(d) : _restore(d),
+              onSelected: (v) => switch (v) {
+                'archive' => _archive(d),
+                'erase' => _erase(d),
+                _ => _restore(d),
+              },
               itemBuilder: (_) => [
-                if (d.isArchived)
+                if (d.canArchive && d.isArchived)
                   PopupMenuItem(
                     key: const Key('devotee-restore'),
                     value: 'restore',
                     child: Text(l10n.devoteeRestore),
                   )
-                else
+                else if (d.canArchive)
                   PopupMenuItem(
                     key: const Key('devotee-archive'),
                     value: 'archive',
                     child: Text(l10n.devoteeArchive),
+                  ),
+                if (canErase)
+                  PopupMenuItem(
+                    key: const Key('devotee-erase'),
+                    value: 'erase',
+                    child: Text(l10n.delProfileErase),
                   ),
               ],
             ),

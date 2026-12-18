@@ -59,6 +59,7 @@ const _protectedScreens = {
   '/menu/import': [Permission.importRun],
   '/menu/activity': [Permission.auditRead],
   '/menu/settings': [Permission.settingsManage],
+  '/menu/deletion-requests': [Permission.devoteeErase],
   '/home/request-change': [Permission.selfRequestChange],
   '/home/report': [Permission.dashboardView],
   '/home/devotees': [Permission.devoteeRead],

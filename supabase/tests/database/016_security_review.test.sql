@@ -78,7 +78,7 @@ select is(
         where n.nspname = 'core' and c.relkind = 'r'
           and c.relname not in ('app_setting', 'consent_text', 'contact_type', 'geo_level',
                                 'import_job', 'import_row', 'import_template', 'language',
-                                'permission', 'saved_filter')
+                                'permission', 'saved_filter', 'deletion_request')
           and not exists (select 1 from pg_trigger t join pg_proc p on p.oid = t.tgfoid
                           where t.tgrelid = c.oid and p.proname = 'tg_log_change')
         order by 1),
