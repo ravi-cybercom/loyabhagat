@@ -107,6 +107,7 @@ select ok(not core.import_object_allowed('00000000-0000-0000-0000-0000000014a1/f
 select pg_temp.login_as('00000000-0000-0000-0000-0000000014a4');
 select ok(not core.import_object_allowed('00000000-0000-0000-0000-0000000014a4/f.csv'),
   'a user without the import permission has no folder');
+reset role;
 select is((select public from storage.buckets where id = 'imports'), false, 'the imports bucket is private');
 
 -- ---------------------------------------------------------------------------
