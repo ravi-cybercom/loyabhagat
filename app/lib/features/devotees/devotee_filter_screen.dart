@@ -19,11 +19,12 @@ import '../lifecycle/lifecycle_labels.dart';
 /// when the user backs out.
 Future<DevoteeFilters?> showDevoteeFilters(
   BuildContext context,
-  DevoteeFilters start,
-) => Navigator.of(context).push<DevoteeFilters>(
+  DevoteeFilters start, {
+  bool forMap = false,
+}) => Navigator.of(context).push<DevoteeFilters>(
   MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => DevoteeFilterScreen(start: start),
+    builder: (_) => DevoteeFilterScreen(start: start, forMap: forMap),
   ),
 );
 
@@ -31,9 +32,17 @@ Future<DevoteeFilters?> showDevoteeFilters(
 /// the deceased and archived switches also show here, so one screen holds the
 /// whole search.
 class DevoteeFilterScreen extends ConsumerStatefulWidget {
-  const DevoteeFilterScreen({required this.start, super.key});
+  const DevoteeFilterScreen({
+    required this.start,
+    this.forMap = false,
+    super.key,
+  });
 
   final DevoteeFilters start;
+
+  /// MAP-02: on the map the address types choose which pins to draw, so they
+  /// show without a place.
+  final bool forMap;
 
   @override
   ConsumerState<DevoteeFilterScreen> createState() =>
@@ -142,6 +151,20 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
       child: Wrap(spacing: 8, runSpacing: 4, children: children),
     );
 
+    Widget addressChips() => chips([
+      for (final code in addressTypeCodes)
+        FilterChip(
+          key: Key('filter-addr-$code'),
+          label: Text(addressTypeLabel(l10n, AddressType.fromCode(code))),
+          selected: looked.contains(code),
+          onSelected: (on) {
+            final next = _toggle(looked, code, on);
+            if (next.isEmpty) return;
+            setState(() => _f = _f.copyWith(addressTypes: next));
+          },
+        ),
+    ]);
+
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.searchFiltersTitle),
@@ -166,6 +189,7 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
+          if (widget.forMap) ...[heading(l10n.mapWhichPins), addressChips()],
           heading(l10n.searchLife),
           chips([
             for (final v in LifeFilter.values)
@@ -291,29 +315,17 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
                       () => _f = _f.copyWith(
                         placeId: null,
                         placeName: null,
-                        addressTypes: const {},
+                        addressTypes: widget.forMap
+                            ? _f.addressTypes
+                            : const {},
                       ),
                     ),
                   ),
             onTap: _pickPlace,
           ),
-          if (_f.placeId != null) ...[
+          if (_f.placeId != null && !widget.forMap) ...[
             label(l10n.searchPlaceAddresses),
-            chips([
-              for (final code in addressTypeCodes)
-                FilterChip(
-                  key: Key('filter-addr-$code'),
-                  label: Text(
-                    addressTypeLabel(l10n, AddressType.fromCode(code)),
-                  ),
-                  selected: looked.contains(code),
-                  onSelected: (on) {
-                    final next = _toggle(looked, code, on);
-                    if (next.isEmpty) return;
-                    setState(() => _f = _f.copyWith(addressTypes: next));
-                  },
-                ),
-            ]),
+            addressChips(),
           ],
           label(l10n.searchAway),
           chips([

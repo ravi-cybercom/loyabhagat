@@ -632,5 +632,12 @@
   "reviewReviewedBy": "{name} એ તપાસ્યું",
   "reviewOpenRecord": "રેકોર્ડ ખોલો",
   "reviewEmpty": "(ખાલી)",
-  "reviewApplicantNote": "અરજદારની નોંધ: {note}"
+  "reviewApplicantNote": "અરજદારની નોંધ: {note}",
+  "mapWhichPins": "કયા સરનામાં બતાવવા",
+  "mapPins": "{count, plural, =1{1 સરનામું} other{{count} સરનામાં}}",
+  "mapGrouped": "{count, plural, other{અહીં {count} સરનામાં છે. દરેક જોવા માટે નકશો મોટો કરો.}}",
+  "mapNone": "આ ફિલ્ટર સાથે અહીં કોઈ સરનામું નથી",
+  "mapAge": "{age} વર્ષ",
+  "mapNavigate": "રસ્તો બતાવો",
+  "mapOpenRecord": "વિગત ખોલો"
 }

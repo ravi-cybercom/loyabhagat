@@ -183,6 +183,14 @@ void main() {
         isNull,
       );
     });
+    test('map screen needs map and coordinates permission (M12)', () {
+      const map = Permission.mapView;
+      const coords = Permission.locationViewCoordinates;
+      expect(go(Gate.ready, '/map', {}), '/home');
+      expect(go(Gate.ready, '/map', {map}), '/home');
+      expect(go(Gate.ready, '/map', {coords}), '/home');
+      expect(go(Gate.ready, '/map', {map, coords}), isNull);
+    });
     test('tabs need their permission', () {
       expect(go(Gate.ready, '/devotees', {}), '/home');
       expect(go(Gate.ready, '/devotees', {Permission.devoteeRead}), isNull);

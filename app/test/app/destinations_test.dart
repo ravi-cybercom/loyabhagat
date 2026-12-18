@@ -24,10 +24,21 @@ void main() {
         Permission.devoteeRead,
         Permission.familyRead,
         Permission.mapView,
+        Permission.locationViewCoordinates,
         Permission.selfFamilyRead,
       }),
       ['/home', '/devotees', '/families', '/map', '/menu'],
     );
+  });
+
+  test('map needs both map and coordinates permission (BR-42)', () {
+    expect(pathsFor({Permission.mapView}), ['/home', '/menu']);
+    expect(pathsFor({Permission.locationViewCoordinates}), ['/home', '/menu']);
+    expect(pathsFor({Permission.mapView, Permission.locationViewCoordinates}), [
+      '/home',
+      '/map',
+      '/menu',
+    ]);
   });
 
   test('editor without map permission does not see Map', () {

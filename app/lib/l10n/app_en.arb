@@ -1094,5 +1094,33 @@
         "type": "String"
       }
     }
-  }
+  },
+  "mapWhichPins": "Which pins to show",
+  "mapPins": "{count, plural, =1{1 pin} other{{count} pins}}",
+  "@mapPins": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapGrouped": "{count, plural, other{{count} addresses here. Zoom in to see each one.}}",
+  "@mapGrouped": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mapNone": "No pins here with these filters",
+  "mapAge": "{age} yrs",
+  "@mapAge": {
+    "placeholders": {
+      "age": {
+        "type": "int"
+      }
+    }
+  },
+  "mapNavigate": "Navigate",
+  "mapOpenRecord": "Open the record"
 }

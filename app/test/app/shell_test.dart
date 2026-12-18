@@ -10,6 +10,7 @@ void main() {
       Permission.devoteeRead,
       Permission.familyRead,
       Permission.mapView,
+      Permission.locationViewCoordinates,
     });
     expect(find.text('Devotees'), findsOneWidget);
     expect(find.text('Families'), findsOneWidget);

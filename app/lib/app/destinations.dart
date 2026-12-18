@@ -11,6 +11,7 @@ class AppDestination {
     required this.selectedIcon,
     required this.label,
     this.anyOf = const [],
+    this.allOf = const [],
   });
 
   final String path;
@@ -22,8 +23,12 @@ class AppDestination {
   /// Empty means "always shown".
   final List<String> anyOf;
 
+  /// The tab also needs every one of these.
+  final List<String> allOf;
+
   bool isVisibleFor(PermissionSet permissions) =>
-      anyOf.isEmpty || permissions.hasAny(anyOf);
+      (anyOf.isEmpty || permissions.hasAny(anyOf)) &&
+      allOf.every(permissions.has);
 }
 
 /// Main navigation from docs/03-screen-inventory.md section 1.
@@ -61,7 +66,8 @@ final List<AppDestination> allDestinations = [
     icon: Icons.map_outlined,
     selectedIcon: Icons.map,
     label: (l) => l.navMap,
-    anyOf: const [Permission.mapView],
+    // Every pin is a coordinate (BR-42), so the map needs both.
+    allOf: const [Permission.mapView, Permission.locationViewCoordinates],
   ),
   AppDestination(
     path: '/menu',

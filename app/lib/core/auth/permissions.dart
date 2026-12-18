@@ -14,6 +14,7 @@ abstract final class Permission {
   static const familyManage = 'family.manage';
   static const relationshipTypeManage = 'relationship_type.manage';
   static const mapView = 'map.view';
+  static const locationViewCoordinates = 'location.view_coordinates';
   static const dashboardView = 'dashboard.view';
   static const userManage = 'user.manage';
   static const roleManage = 'role.manage';

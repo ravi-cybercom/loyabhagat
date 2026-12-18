@@ -11,8 +11,10 @@ import 'package:loya_bhagat/core/geo/geo_providers.dart';
 import 'package:loya_bhagat/core/lifecycle/lifecycle_providers.dart';
 import 'package:loya_bhagat/core/lookups/lookups_providers.dart';
 import 'package:loya_bhagat/core/map/location_service.dart';
+import 'package:loya_bhagat/core/map/map_providers.dart';
 import 'package:loya_bhagat/core/photo/photo_providers.dart';
 import 'package:loya_bhagat/core/requests/request_providers.dart';
+import 'package:loya_bhagat/features/map/devotee_map.dart';
 import 'package:loya_bhagat/features/map/picker_map.dart';
 
 import 'fake_addresses.dart';
@@ -22,6 +24,7 @@ import 'fake_family.dart';
 import 'fake_geo.dart';
 import 'fake_lifecycle.dart';
 import 'fake_lookups.dart';
+import 'fake_map.dart';
 import 'fake_photos.dart';
 import 'fake_requests.dart';
 import 'fakes.dart';
@@ -41,6 +44,7 @@ Future<void> pumpFullApp(
   FakeLookupsRepository? lookups,
   FakeFamilyRepository? family,
   FakeRequestRepository? requests,
+  FakeMapRepository? map,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -77,6 +81,8 @@ Future<void> pumpFullApp(
         requestRepositoryProvider.overrideWithValue(
           requests ?? FakeRequestRepository(),
         ),
+        mapRepositoryProvider.overrideWithValue(map ?? FakeMapRepository()),
+        devoteeMapBuilderProvider.overrideWithValue(fakeDevoteeMap),
       ],
       child: const LoyaBhagatApp(),
     ),
@@ -99,6 +105,7 @@ Future<FakeAuthRepository> pumpSignedIn(
   FakeLookupsRepository? lookups,
   FakeFamilyRepository? family,
   FakeRequestRepository? requests,
+  FakeMapRepository? map,
   UserProfile? profile,
 }) async {
   final auth = FakeAuthRepository(
@@ -119,6 +126,7 @@ Future<FakeAuthRepository> pumpSignedIn(
     lookups: lookups,
     family: family,
     requests: requests,
+    map: map,
   );
   return auth;
 }

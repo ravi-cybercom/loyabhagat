@@ -24,11 +24,11 @@ import '../features/home/home_screen.dart';
 import '../features/lookups/categories_screen.dart';
 import '../features/lookups/sant_screens.dart';
 import '../features/lookups/seva_types_screen.dart';
+import '../features/map/map_screen.dart';
 import '../features/menu/menu_screen.dart';
 import '../features/registration/registration_screens.dart';
 import '../features/registration/review_screens.dart';
 import '../features/registration/self_screens.dart';
-import '../l10n/generated/app_localizations.dart';
 import 'destinations.dart';
 import 'shell.dart';
 
@@ -163,10 +163,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/my-family',
             builder: (c, s) => const MyFamilyScreen(),
           ),
-          GoRoute(
-            path: '/map',
-            builder: (c, s) => _placeholder(c, (l) => l.navMap, 'M12'),
-          ),
+          GoRoute(path: '/map', builder: (c, s) => const MapScreen()),
           GoRoute(
             path: '/menu',
             builder: (c, s) => const MenuScreen(),
@@ -264,12 +261,3 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
-
-Widget _placeholder(
-  BuildContext context,
-  String Function(AppLocalizations) title,
-  String module,
-) => PlaceholderScreen(
-  title: title(AppLocalizations.of(context)),
-  module: module,
-);

@@ -102,8 +102,10 @@ class DevoteeFilters {
   final String? familyId;
   final String? familyName;
 
-  /// What the server receives: only the filters that are set.
-  Map<String, dynamic> toJson() {
+  /// What the server receives: only the filters that are set. The list sends
+  /// address types only with a place; the map ([forMap]) always sends them,
+  /// because there they choose which pins to draw.
+  Map<String, dynamic> toJson({bool forMap = false}) {
     List<String> sorted(Set<String> s) => s.toList()..sort();
     final q = query.trim();
     return {
@@ -115,7 +117,7 @@ class DevoteeFilters {
       'age_max': ?ageMax,
       if (branchIds.isNotEmpty) 'branch_ids': sorted(branchIds),
       'geo_unit_id': ?placeId,
-      if (placeId != null && addressTypes.isNotEmpty)
+      if ((placeId != null || forMap) && addressTypes.isNotEmpty)
         'address_types': sorted(addressTypes),
       'living_away': ?livingAway,
       if (bloodGroups.isNotEmpty) 'blood_groups': sorted(bloodGroups),
