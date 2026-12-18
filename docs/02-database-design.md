@@ -357,7 +357,7 @@ Written by generic triggers on all business tables plus explicit calls from func
 **Privacy and security**
 - BR-40 Erasure procedure: an Admin with `devotee.erase` can permanently remove a devotee's personal data on a legal request; the audit log keeps only a tombstone (record id, date, who approved).
 - BR-41 Female devotees' photos are never returned to users without `photo.view_female`, by any query, URL or storage request.
-- BR-42 Residential coordinates are returned only to users with `location.view_coordinates` and within their geographic scope.
+- BR-42 Residential coordinates are returned only to users with `location.view_coordinates` and within their geographic scope. *As built (M12)*: the map functions `map_points` and `map_card` also need `map.view`, so the map needs both permissions.
 - BR-43 Editors can read and write only devotees inside their geographic scope: the devotee's current home (residential) address or current temporary address lies inside one of the editor's places, or the devotee's current branch is one of the editor's branches (Q8, answered 17 Dec 2026).
 
 ---
