@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:loya_bhagat/app/app.dart';
 import 'package:loya_bhagat/core/address/address_providers.dart';
 import 'package:loya_bhagat/core/admin/admin_providers.dart';
+import 'package:loya_bhagat/core/audit/audit_providers.dart';
 import 'package:loya_bhagat/core/auth/auth_providers.dart';
 import 'package:loya_bhagat/core/auth/user_profile.dart';
 import 'package:loya_bhagat/core/dashboard/dashboard_providers.dart';
@@ -17,11 +18,13 @@ import 'package:loya_bhagat/core/map/location_service.dart';
 import 'package:loya_bhagat/core/map/map_providers.dart';
 import 'package:loya_bhagat/core/photo/photo_providers.dart';
 import 'package:loya_bhagat/core/requests/request_providers.dart';
+import 'package:loya_bhagat/core/settings/settings_providers.dart';
 import 'package:loya_bhagat/features/import/import_screens.dart';
 import 'package:loya_bhagat/features/map/devotee_map.dart';
 import 'package:loya_bhagat/features/map/picker_map.dart';
 
 import 'fake_addresses.dart';
+import 'fake_audit.dart';
 
 import 'fake_dashboard.dart';
 import 'fake_devotees.dart';
@@ -54,6 +57,8 @@ Future<void> pumpFullApp(
   FakeDashboardRepository? dashboard,
   FakeImportRepository? imports,
   FakeImportFileService? importFiles,
+  FakeAuditRepository? audit,
+  FakeSettingsRepository? settings,
 }) async {
   await tester.pumpWidget(
     ProviderScope(
@@ -104,6 +109,12 @@ Future<void> pumpFullApp(
         spreadsheetReaderProvider.overrideWithValue(
           (s) async => readSpreadsheet(s),
         ),
+        auditRepositoryProvider.overrideWithValue(
+          audit ?? FakeAuditRepository(),
+        ),
+        settingsRepositoryProvider.overrideWithValue(
+          settings ?? FakeSettingsRepository(),
+        ),
       ],
       child: const LoyaBhagatApp(),
     ),
@@ -130,6 +141,8 @@ Future<FakeAuthRepository> pumpSignedIn(
   FakeDashboardRepository? dashboard,
   FakeImportRepository? imports,
   FakeImportFileService? importFiles,
+  FakeAuditRepository? audit,
+  FakeSettingsRepository? settings,
   UserProfile? profile,
 }) async {
   final auth = FakeAuthRepository(
@@ -154,6 +167,8 @@ Future<FakeAuthRepository> pumpSignedIn(
     dashboard: dashboard,
     imports: imports,
     importFiles: importFiles,
+    audit: audit,
+    settings: settings,
   );
   return auth;
 }

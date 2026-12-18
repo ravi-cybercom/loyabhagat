@@ -136,6 +136,29 @@ void main() {
         isNull,
       );
     });
+    test('activity log, settings and history need their permission', () {
+      expect(
+        go(Gate.ready, '/menu/activity', {Permission.userManage}),
+        '/menu',
+      );
+      expect(go(Gate.ready, '/menu/activity', {Permission.auditRead}), isNull);
+      expect(go(Gate.ready, '/menu/settings', {Permission.auditRead}), '/menu');
+      expect(
+        go(Gate.ready, '/menu/settings', {Permission.settingsManage}),
+        isNull,
+      );
+      expect(
+        go(Gate.ready, '/devotees/d1/history', {Permission.devoteeRead}),
+        '/devotees',
+      );
+      expect(
+        go(Gate.ready, '/devotees/d1/history', {
+          Permission.devoteeRead,
+          Permission.devoteeHistoryRead,
+        }),
+        isNull,
+      );
+    });
     test('family screens need their permission', () {
       const read = Permission.devoteeRead;
       expect(go(Gate.ready, '/menu/relationships', {}), '/menu');

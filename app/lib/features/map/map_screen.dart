@@ -9,14 +9,17 @@ import '../../core/map/map_config.dart';
 import '../../core/map/map_models.dart';
 import '../../core/map/map_point.dart';
 import '../../core/map/map_providers.dart';
+import '../../core/settings/settings_models.dart';
+import '../../core/settings/settings_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../addresses/address_labels.dart';
 import '../devotees/devotee_filter_screen.dart';
 import 'devotee_map.dart';
 import 'map_card_sheet.dart';
 
-/// Where the map opens: Gujarat, where most devotees live.
-const mapStartView = MapView(MapPoint(22.6, 71.6), 6);
+/// Where the map opens when the setting cannot be read: Gujarat, where most
+/// devotees live. Admins change it in App settings (ADM-10).
+const mapStartView = defaultMapStart;
 
 /// How many filters are set, for the badge on the filter button.
 int mapFilterCount(DevoteeFilters f) =>
@@ -93,6 +96,16 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     await _load();
   }
 
+  /// Read once: moving the camera after the map has opened would undo what
+  /// the user did.
+  MapView? get _startView =>
+      _start ??= switch (ref.watch(appSettingsProvider)) {
+        AsyncValue(:final value?) => value.mapStart,
+        AsyncValue(hasError: true) => mapStartView,
+        _ => null,
+      };
+  MapView? _start;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -117,12 +130,14 @@ class _MapScreenState extends ConsumerState<MapScreen> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: build(
-              initial: mapStartView,
-              controller: _map,
-              onIdle: _onIdle,
-              onPinTap: (pin) => showMapCard(context, pin.addressId),
-            ),
+            child: _startView == null
+                ? const Center(child: CircularProgressIndicator())
+                : build(
+                    initial: _startView!,
+                    controller: _map,
+                    onIdle: _onIdle,
+                    onPinTap: (pin) => showMapCard(context, pin.addressId),
+                  ),
           ),
           Positioned(
             top: 12,

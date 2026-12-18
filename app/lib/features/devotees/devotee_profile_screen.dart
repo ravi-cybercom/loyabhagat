@@ -4,6 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/auth/auth_providers.dart';
+import '../../core/auth/permissions.dart';
 import '../../core/devotee/devotee_models.dart';
 import '../../core/devotee/devotee_providers.dart';
 import '../../core/family/family_providers.dart';
@@ -104,6 +106,14 @@ class _DevoteeProfileScreenState extends ConsumerState<DevoteeProfileScreen> {
       appBar: AppBar(
         title: Text(d?.code ?? l10n.navDevotees),
         actions: [
+          if (d != null &&
+              ref.watch(permissionsProvider).has(Permission.devoteeHistoryRead))
+            IconButton(
+              key: const Key('devotee-history'),
+              tooltip: l10n.histTitle,
+              icon: const Icon(Icons.history),
+              onPressed: () => context.go('/devotees/${d.id}/history'),
+            ),
           if (d != null && d.canEdit && !d.isArchived)
             IconButton(
               key: const Key('devotee-edit'),

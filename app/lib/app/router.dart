@@ -9,6 +9,7 @@ import '../core/devotee/devotee_search.dart';
 import '../features/admin/roles_screen.dart';
 import '../features/admin/user_detail_screen.dart';
 import '../features/admin/users_screen.dart';
+import '../features/audit/audit_screens.dart';
 import '../features/auth/mfa_screen.dart';
 import '../features/branches/branches_screen.dart';
 import '../features/dashboard/dashboard_charts.dart';
@@ -33,6 +34,7 @@ import '../features/menu/menu_screen.dart';
 import '../features/registration/registration_screens.dart';
 import '../features/registration/review_screens.dart';
 import '../features/registration/self_screens.dart';
+import '../features/settings/settings_screen.dart';
 import 'destinations.dart';
 import 'shell.dart';
 
@@ -162,6 +164,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                         MarriageScreen(devoteeId: s.pathParameters['id']!),
                   ),
                   GoRoute(
+                    path: 'history',
+                    builder: (c, s) => DevoteeHistoryScreen(
+                      devoteeId: s.pathParameters['id']!,
+                    ),
+                  ),
+                  GoRoute(
                     path: 'addresses/:aid/edit',
                     builder: (c, s) => AddressFormScreen(
                       devoteeId: s.pathParameters['id']!,
@@ -284,6 +292,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'relationships',
                 builder: (c, s) => const RelationshipTypesScreen(),
+              ),
+              GoRoute(
+                path: 'activity',
+                builder: (c, s) => const ActivityLogScreen(),
+              ),
+              GoRoute(
+                path: 'settings',
+                builder: (c, s) => const SettingsScreen(),
               ),
               GoRoute(
                 path: 'roles',

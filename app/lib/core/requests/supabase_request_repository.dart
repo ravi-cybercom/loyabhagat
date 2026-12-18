@@ -4,8 +4,9 @@ import '../errors/app_exception.dart';
 import 'request_models.dart';
 import 'request_repository.dart';
 
-/// The consent text version applicants agree to (AUTH-05). Change it when the
-/// wording on the registration form changes.
+/// The first consent text version (AUTH-05). The form uses the version in
+/// App settings (ADM-10); this is only the fallback before any is published.
+/// The database refuses a registration that names an older version.
 const consentVersion = '2026-12-v1';
 
 class SupabaseRequestRepository implements RequestRepository {

@@ -161,6 +161,20 @@ class MenuScreen extends ConsumerWidget {
               title: Text(l10n.relationshipTypesTitle),
               onTap: () => context.go('/menu/relationships'),
             ),
+          if (permissions.has(Permission.auditRead))
+            ListTile(
+              key: const Key('menu-activity'),
+              leading: const Icon(Icons.history),
+              title: Text(l10n.auditTitle),
+              onTap: () => context.go('/menu/activity'),
+            ),
+          if (permissions.has(Permission.settingsManage))
+            ListTile(
+              key: const Key('menu-settings'),
+              leading: const Icon(Icons.settings_outlined),
+              title: Text(l10n.setTitle),
+              onTap: () => context.go('/menu/settings'),
+            ),
           ListTile(
             key: const Key('menu-sign-out'),
             leading: const Icon(Icons.logout),

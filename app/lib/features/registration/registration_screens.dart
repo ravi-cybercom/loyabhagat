@@ -9,6 +9,8 @@ import '../../core/geo/geo_models.dart';
 import '../../core/requests/request_models.dart';
 import '../../core/requests/request_providers.dart';
 import '../../core/requests/supabase_request_repository.dart';
+import '../../core/settings/settings_models.dart';
+import '../../core/settings/settings_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../addresses/address_labels.dart';
@@ -166,8 +168,24 @@ class RegistrationFormScreen extends ConsumerWidget {
       body: AsyncView<SentRequest?>(
         value: value.whenData((r) => r),
         onRetry: () => ref.invalidate(myRegistrationProvider),
-        builder: (reg) => _RegistrationForm(
-          start: reg != null && reg.status.isOpen ? reg : null,
+        builder: (reg) => AsyncView<AppSettings>(
+          value: ref.watch(appSettingsProvider),
+          onRetry: () => ref.invalidate(appSettingsProvider),
+          builder: (settings) => !settings.registrationOpen
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      l10n.regClosed,
+                      key: const Key('reg-closed'),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                )
+              : _RegistrationForm(
+                  consent: settings.consent,
+                  start: reg != null && reg.status.isOpen ? reg : null,
+                ),
         ),
       ),
     );
@@ -175,8 +193,10 @@ class RegistrationFormScreen extends ConsumerWidget {
 }
 
 class _RegistrationForm extends ConsumerStatefulWidget {
-  const _RegistrationForm({this.start});
+  const _RegistrationForm({required this.consent, this.start});
 
+  /// The consent text in force; the applicant agrees to this version.
+  final ConsentText? consent;
   final SentRequest? start;
 
   @override
@@ -317,7 +337,7 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
               postalCode: _pin.text,
               branchId: _branchId,
               familyNote: _familyNote.text,
-              consentVersion: consentVersion,
+              consentVersion: widget.consent?.version ?? consentVersion,
             ),
           );
       ref.invalidate(myRegistrationProvider);
@@ -475,7 +495,7 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
             controlAffinity: ListTileControlAffinity.leading,
             value: _consent,
             onChanged: (v) => setState(() => _consent = v ?? false),
-            title: Text(l10n.regConsent),
+            title: Text(widget.consent?.body(lang) ?? l10n.regConsent),
           ),
           if (_error != null)
             Padding(

@@ -57,6 +57,8 @@ const _protectedScreens = {
   '/menu/registrations': [Permission.registrationReview],
   '/menu/change-requests': [Permission.changeRequestReview],
   '/menu/import': [Permission.importRun],
+  '/menu/activity': [Permission.auditRead],
+  '/menu/settings': [Permission.settingsManage],
   '/home/request-change': [Permission.selfRequestChange],
   '/home/report': [Permission.dashboardView],
   '/home/devotees': [Permission.devoteeRead],
@@ -68,6 +70,7 @@ final _devoteeScreens = [
   (RegExp(r'^/devotees/[^/]+/edit$'), Permission.devoteeUpdate),
   (RegExp(r'^/devotees/[^/]+/addresses/'), Permission.devoteeUpdate),
   (RegExp(r'^/devotees/[^/]+/marriage$'), Permission.familyManage),
+  (RegExp(r'^/devotees/[^/]+/history$'), Permission.devoteeHistoryRead),
 ];
 
 /// The redirect for [location], or null to stay. [tabAllowed] says whether a
