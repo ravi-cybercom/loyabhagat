@@ -16,7 +16,7 @@ lib/
 2. Copy `env/dev.example.json` to `env/dev.json` and paste the publishable key that `supabase start` prints. `10.0.2.2` is how the Android emulator reaches your computer.
 3. `flutter run --dart-define-from-file=env/dev.json`
 
-To use the hosted Supabase project instead of a local one, copy `env/prod.example.json` to `env/prod.json`, paste the publishable key from Supabase → Project Settings → API Keys, and run `flutter run --dart-define-from-file=env/prod.json`. The hosted database gets its tables from the **Deploy Supabase** GitHub workflow (see `docs/06-deployment-runbook.md`).
+To use the hosted Supabase project instead of a local one, copy `env/prod.example.json` to `env/prod.json` (it already holds the hosted URL and publishable key, which are public) and run `flutter run --dart-define-from-file=env/prod.json`. The hosted database gets its tables from the **Deploy Supabase** GitHub workflow (see `docs/06-deployment-runbook.md`).
 
 Android builds need JDK 21 (the MapLibre map plugin compiles with it); Android Studio's bundled JDK is fine. The map uses OpenFreeMap's free tiles with no key; another style can be set with `--dart-define=MAP_STYLE_URL=...`.
 

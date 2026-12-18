@@ -23,7 +23,7 @@ the sansthan's name, so a person from the sansthan does them.
      `SUPABASE_DB_PASSWORD` (the project's database password). Then run
      **Actions → Deploy Supabase → Run workflow**. Tick "dry run" first to see
      which migrations it would apply. The project ref defaults to
-     `hailaeqivzzskcxvrnsc`.
+     `lgdipxpesoeqwyrmxfvj`.
    - **From a developer computer:**
      ```bash
      supabase link --project-ref <project-ref>

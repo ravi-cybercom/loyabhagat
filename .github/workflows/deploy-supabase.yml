@@ -12,7 +12,7 @@ on:
       project_ref:
         description: Supabase project ref (the part before .supabase.co)
         required: true
-        default: hailaeqivzzskcxvrnsc
+        default: lgdipxpesoeqwyrmxfvj
       dry_run:
         description: Only list the migrations that would be applied
         type: boolean
