@@ -26,6 +26,8 @@ Devotee management app for the Swaminarayan Sampraday: devotees, families, branc
 | [04 · Roadmap](docs/04-roadmap.md) | Modules in build order with scope, dependencies, tests and acceptance criteria |
 | [05 · Sign-in setup](docs/05-sign-in-setup.md) | Google and email-code sign-in, two-step verification, first admin, hosted project steps |
 | [06 · Deployment runbook](docs/06-deployment-runbook.md) | Production project, Android release and signing, backups, restore, rollback, release checks |
+| [07 · Privacy policy (draft)](docs/07-privacy-policy.md) | Draft privacy policy for review |
+| [08 · Play Store listing (draft)](docs/08-play-store-listing.md) | Listing text, Data safety answers, account deletion requirement |
 
 ## Local development
 

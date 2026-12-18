@@ -105,6 +105,7 @@ service-role key in any file under `app/`; CI fails if it finds one.
    phone (sign in, open a devotee, the map, a photo), then promote to
    production with a staged rollout (for example 20%).
 6. The Play listing needs a privacy policy link and the Data safety form.
+   Drafts are in [07](07-privacy-policy.md) and [08](08-play-store-listing.md).
    The app collects names, phone numbers, addresses, photos and location of
    homes, keeps them on Supabase servers, and shares them with no one else.
    **(sansthan)** fills in and submits those forms.
