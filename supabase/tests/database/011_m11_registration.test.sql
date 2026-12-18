@@ -119,26 +119,26 @@ select throws_ok($$ select public.registration_submit(pg_temp.reg('Bhavesh', 'Pa
                      pg_temp.v('vastral'), null, '') $$, '22023', 'please agree to how your details are used',
   'consent is required');
 select throws_ok($$ select public.registration_submit(pg_temp.reg('Bhavesh', 'Patel', '+91 98250 33333') - 'contacts',
-                     pg_temp.v('vastral'), null, 'v1') $$, '22023', 'give a mobile number',
+                     pg_temp.v('vastral'), null, '2026-12-v1') $$, '22023', 'give a mobile number',
   'a mobile number is required');
 select throws_ok($$ select public.registration_submit(pg_temp.reg('Bhavesh', 'Patel', '12'),
-                     pg_temp.v('vastral'), null, 'v1') $$, '22023', null,
+                     pg_temp.v('vastral'), null, '2026-12-v1') $$, '22023', null,
   'a bad mobile number is refused');
 select throws_ok($$ select public.registration_submit(pg_temp.reg('Bhavesh', 'Patel', '+91 98250 33333') || '{"notes":"x"}',
-                     pg_temp.v('vastral'), null, 'v1') $$, '22023', 'unknown field notes',
+                     pg_temp.v('vastral'), null, '2026-12-v1') $$, '22023', 'unknown field notes',
   'applicants cannot fill staff fields');
 select throws_ok($$ select public.registration_submit(pg_temp.reg('Bhavesh', 'Patel', '+91 98250 33333'),
-                     null, null, 'v1') $$, '22023', 'choose the place where you live',
+                     null, null, '2026-12-v1') $$, '22023', 'choose the place where you live',
   'the place they live is required');
 insert into t values ('reg1', public.registration_submit(pg_temp.reg('Bhavesh', 'Patel', '+91 98250 33333'),
-  pg_temp.v('vastral'), null, 'v1'));
+  pg_temp.v('vastral'), null, '2026-12-v1'));
 select is(public.my_registration() ->> 'status', 'pending', 'the registration waits for review');
 select is(public.my_registration() #>> '{proposed,contacts,0,value}', '+919825033333',
   'the mobile number is stored normalized');
-select is((pg_temp.app('00000000-0000-0000-0000-0000000001a4')).consent_version, 'v1',
+select is((pg_temp.app('00000000-0000-0000-0000-0000000001a4')).consent_version, '2026-12-v1',
   'the consent version is recorded');
 select is(public.registration_submit(pg_temp.reg('Bhavesh', 'Patel', '+91 98250 33333'),
-  pg_temp.v('vastral'), pg_temp.v('amd'), 'v1'), pg_temp.v('reg1'),
+  pg_temp.v('vastral'), pg_temp.v('amd'), '2026-12-v1'), pg_temp.v('reg1'),
   'sending it again updates the same registration');
 select throws_ok($$ select * from public.registration_list() $$, '42501', null,
   'applicants cannot see the review list');
@@ -188,7 +188,7 @@ select pg_temp.login_as('00000000-0000-0000-0000-0000000001a4');
 select is(public.my_registration() ->> 'review_note', 'Please add your father''s name',
   'the applicant sees what to fix');
 select public.registration_submit(pg_temp.reg('Bhavesh', 'Patel', '+91 98250 33333') || '{"father_name":"Ramesh"}',
-  pg_temp.v('vastral'), pg_temp.v('amd'), 'v1');
+  pg_temp.v('vastral'), pg_temp.v('amd'), '2026-12-v1');
 select is(public.my_registration() ->> 'status', 'pending', 'sending the fix puts it back in the queue');
 
 select pg_temp.login_as('00000000-0000-0000-0000-0000000001a2');
@@ -220,7 +220,7 @@ select ok(not (public.my_family() -> 'relatives' -> 0) ?| array['primary_mobile'
 select throws_ok($$ select public.devotee_get(pg_temp.v('ramesh')) $$, '42501', null,
   'a devotee cannot open a relative''s full record');
 select throws_ok($$ select public.registration_submit(pg_temp.reg('Bhavesh', 'Patel', '+91 98250 33333'),
-                     pg_temp.v('vastral'), null, 'v1') $$, '22023', 'your account is already linked to a devotee record',
+                     pg_temp.v('vastral'), null, '2026-12-v1') $$, '22023', 'your account is already linked to a devotee record',
   'a linked account cannot register again');
 
 -- A claimed relationship that nobody verified stays hidden (BR-37).
@@ -235,7 +235,7 @@ select is(jsonb_array_length(public.my_family() -> 'relatives'), 1, 'an unverifi
 -- ---------------------------------------------------------------------------
 select pg_temp.login_as('00000000-0000-0000-0000-0000000001a5');
 insert into t values ('reg2', public.registration_submit(pg_temp.reg('Ramesh', 'Patel', '98250 11111'),
-  pg_temp.v('mani'), null, 'v1'));
+  pg_temp.v('mani'), null, '2026-12-v1'));
 select pg_temp.login_as('00000000-0000-0000-0000-0000000001a2');
 select ok(exists (select 1 from jsonb_array_elements(public.registration_get(pg_temp.v('reg2')) -> 'matches') m
                   where (m ->> 'id')::uuid = pg_temp.v('ramesh') and m -> 'reasons' ? 'phone'),
@@ -251,7 +251,7 @@ select is((pg_temp.app('00000000-0000-0000-0000-0000000001a5')).devotee_id, pg_t
 -- Tarun tries to claim Ramesh's record too.
 select pg_temp.login_as('00000000-0000-0000-0000-0000000001a6');
 insert into t values ('reg3', public.registration_submit(pg_temp.reg('Tarun', 'Joshi', '+91 98250 44444'),
-  pg_temp.v('mani'), null, 'v1'));
+  pg_temp.v('mani'), null, '2026-12-v1'));
 select pg_temp.login_as('00000000-0000-0000-0000-0000000001a2');
 select throws_ok($$ select public.registration_review(pg_temp.v('reg3'), 'approve', jsonb_build_object(
     'duplicates_checked', true, 'devotee_id', pg_temp.v('ramesh'))) $$, '23505',
@@ -261,7 +261,7 @@ select is(public.registration_review(pg_temp.v('reg3'), 'reject', '{"note":"We c
 select pg_temp.login_as('00000000-0000-0000-0000-0000000001a6');
 select is(public.my_registration() ->> 'review_note', 'We could not confirm who you are', 'the applicant sees the reason');
 insert into t values ('reg4', public.registration_submit(pg_temp.reg('Tarun', 'Joshi', '+91 98250 44444'),
-  pg_temp.v('mani'), null, 'v1'));
+  pg_temp.v('mani'), null, '2026-12-v1'));
 select isnt(pg_temp.v('reg4'), pg_temp.v('reg3'), 'after a rejection a new registration can be sent');
 select lives_ok($$ select public.registration_withdraw() $$, 'the applicant can withdraw it');
 select is(public.my_registration() ->> 'status', 'withdrawn', 'it shows as withdrawn');
