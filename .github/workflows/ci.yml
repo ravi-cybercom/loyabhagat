@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # Saves from the website commit to data/ on main; they need no app build.
+    paths-ignore: ['data/**']
   pull_request:
 
 concurrency:

@@ -1,0 +1,33 @@
+[
+ {
+  "id": "s1",
+  "name": "Sample Swami A",
+  "title": "Swami",
+  "branch_ids": [
+   "b1",
+   "b2"
+  ],
+  "is_active": true,
+  "notes": ""
+ },
+ {
+  "id": "s2",
+  "name": "Sample Swami B",
+  "title": "Swami",
+  "branch_ids": [
+   "b3"
+  ],
+  "is_active": true,
+  "notes": ""
+ },
+ {
+  "id": "s3",
+  "name": "Sample Swami C",
+  "title": "Swami",
+  "branch_ids": [
+   "b4"
+  ],
+  "is_active": true,
+  "notes": ""
+ }
+]

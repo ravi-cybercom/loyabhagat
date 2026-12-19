@@ -1,0 +1,65 @@
+name: Website (GitHub Pages)
+
+# Publishes web/ (the records website) and site/ (public pages such as
+# delete-account.html) to GitHub Pages. The records in data/ are NOT published:
+# the website reads them from the private repository with each visitor's own
+# GitHub token, so the Pages site holds no devotee data.
+
+on:
+  push:
+    branches: [main]
+    paths: ['web/**', 'site/**', '.github/workflows/pages.yml']
+  pull_request:
+    paths: ['web/**', 'site/**', 'data/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check website and data files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: JavaScript parses
+        run: for f in web/*.js; do node --check "$f"; done
+      - name: Data files are valid JSON
+        run: |
+          for f in data/*.json; do
+            node -e "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))" "$f" || { echo "Invalid JSON: $f"; exit 1; }
+          done
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble the site (no data/ folder)
+        run: |
+          mkdir -p _site
+          cp -r web/. _site/
+          cp site/*.html _site/
+          touch _site/.nojekyll
+          test ! -e _site/data
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

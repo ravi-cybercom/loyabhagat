@@ -13,7 +13,10 @@ Devotee management app for the Swaminarayan Sampraday: devotees, families, branc
 | `supabase/migrations/` | Database migrations, applied in filename order |
 | `supabase/tests/database/` | pgTAP tests for tables, permissions and security rules |
 | `supabase/functions/` | Server functions (Deno), e.g. `admin-users` for invites and turning accounts off |
+| `web/` | Records website on GitHub Pages, with its data kept as files in `data/` ([web/README.md](web/README.md)) |
+| `data/` | The website's records as JSON files (sample data for now) |
 | `scripts/` | Developer scripts |
+| `.github/workflows/pages.yml` | Publishes `web/` and `site/` to GitHub Pages (never `data/`) |
 | `.github/workflows/ci.yml` | CI: app format/analyze/test, signed release build, database and security tests, server function tests, secret check |
 
 ## Planning documents

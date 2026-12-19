@@ -1,0 +1,702 @@
+[
+ {
+  "from": "d0001",
+  "type": "husband",
+  "to": "d0002"
+ },
+ {
+  "from": "d0002",
+  "type": "wife",
+  "to": "d0001"
+ },
+ {
+  "from": "d0001",
+  "type": "father",
+  "to": "d0003"
+ },
+ {
+  "from": "d0003",
+  "type": "daughter",
+  "to": "d0001"
+ },
+ {
+  "from": "d0002",
+  "type": "mother",
+  "to": "d0003"
+ },
+ {
+  "from": "d0003",
+  "type": "daughter",
+  "to": "d0002"
+ },
+ {
+  "from": "d0001",
+  "type": "father",
+  "to": "d0004"
+ },
+ {
+  "from": "d0004",
+  "type": "son",
+  "to": "d0001"
+ },
+ {
+  "from": "d0002",
+  "type": "mother",
+  "to": "d0004"
+ },
+ {
+  "from": "d0004",
+  "type": "son",
+  "to": "d0002"
+ },
+ {
+  "from": "d0001",
+  "type": "father",
+  "to": "d0005"
+ },
+ {
+  "from": "d0005",
+  "type": "son",
+  "to": "d0001"
+ },
+ {
+  "from": "d0002",
+  "type": "mother",
+  "to": "d0005"
+ },
+ {
+  "from": "d0005",
+  "type": "son",
+  "to": "d0002"
+ },
+ {
+  "from": "d0003",
+  "type": "sister",
+  "to": "d0004"
+ },
+ {
+  "from": "d0004",
+  "type": "brother",
+  "to": "d0003"
+ },
+ {
+  "from": "d0003",
+  "type": "sister",
+  "to": "d0005"
+ },
+ {
+  "from": "d0005",
+  "type": "brother",
+  "to": "d0003"
+ },
+ {
+  "from": "d0004",
+  "type": "brother",
+  "to": "d0005"
+ },
+ {
+  "from": "d0005",
+  "type": "brother",
+  "to": "d0004"
+ },
+ {
+  "from": "d0006",
+  "type": "husband",
+  "to": "d0007"
+ },
+ {
+  "from": "d0007",
+  "type": "wife",
+  "to": "d0006"
+ },
+ {
+  "from": "d0006",
+  "type": "father",
+  "to": "d0008"
+ },
+ {
+  "from": "d0008",
+  "type": "daughter",
+  "to": "d0006"
+ },
+ {
+  "from": "d0007",
+  "type": "mother",
+  "to": "d0008"
+ },
+ {
+  "from": "d0008",
+  "type": "daughter",
+  "to": "d0007"
+ },
+ {
+  "from": "d0006",
+  "type": "father",
+  "to": "d0009"
+ },
+ {
+  "from": "d0009",
+  "type": "son",
+  "to": "d0006"
+ },
+ {
+  "from": "d0007",
+  "type": "mother",
+  "to": "d0009"
+ },
+ {
+  "from": "d0009",
+  "type": "son",
+  "to": "d0007"
+ },
+ {
+  "from": "d0008",
+  "type": "sister",
+  "to": "d0009"
+ },
+ {
+  "from": "d0009",
+  "type": "brother",
+  "to": "d0008"
+ },
+ {
+  "from": "d0010",
+  "type": "husband",
+  "to": "d0011"
+ },
+ {
+  "from": "d0011",
+  "type": "wife",
+  "to": "d0010"
+ },
+ {
+  "from": "d0010",
+  "type": "father",
+  "to": "d0012"
+ },
+ {
+  "from": "d0012",
+  "type": "son",
+  "to": "d0010"
+ },
+ {
+  "from": "d0011",
+  "type": "mother",
+  "to": "d0012"
+ },
+ {
+  "from": "d0012",
+  "type": "son",
+  "to": "d0011"
+ },
+ {
+  "from": "d0013",
+  "type": "husband",
+  "to": "d0014"
+ },
+ {
+  "from": "d0014",
+  "type": "wife",
+  "to": "d0013"
+ },
+ {
+  "from": "d0013",
+  "type": "father",
+  "to": "d0015"
+ },
+ {
+  "from": "d0015",
+  "type": "son",
+  "to": "d0013"
+ },
+ {
+  "from": "d0014",
+  "type": "mother",
+  "to": "d0015"
+ },
+ {
+  "from": "d0015",
+  "type": "son",
+  "to": "d0014"
+ },
+ {
+  "from": "d0013",
+  "type": "father",
+  "to": "d0016"
+ },
+ {
+  "from": "d0016",
+  "type": "son",
+  "to": "d0013"
+ },
+ {
+  "from": "d0014",
+  "type": "mother",
+  "to": "d0016"
+ },
+ {
+  "from": "d0016",
+  "type": "son",
+  "to": "d0014"
+ },
+ {
+  "from": "d0013",
+  "type": "father",
+  "to": "d0017"
+ },
+ {
+  "from": "d0017",
+  "type": "daughter",
+  "to": "d0013"
+ },
+ {
+  "from": "d0014",
+  "type": "mother",
+  "to": "d0017"
+ },
+ {
+  "from": "d0017",
+  "type": "daughter",
+  "to": "d0014"
+ },
+ {
+  "from": "d0015",
+  "type": "brother",
+  "to": "d0016"
+ },
+ {
+  "from": "d0016",
+  "type": "brother",
+  "to": "d0015"
+ },
+ {
+  "from": "d0015",
+  "type": "brother",
+  "to": "d0017"
+ },
+ {
+  "from": "d0017",
+  "type": "sister",
+  "to": "d0015"
+ },
+ {
+  "from": "d0016",
+  "type": "brother",
+  "to": "d0017"
+ },
+ {
+  "from": "d0017",
+  "type": "sister",
+  "to": "d0016"
+ },
+ {
+  "from": "d0018",
+  "type": "husband",
+  "to": "d0019"
+ },
+ {
+  "from": "d0019",
+  "type": "wife",
+  "to": "d0018"
+ },
+ {
+  "from": "d0018",
+  "type": "father",
+  "to": "d0020"
+ },
+ {
+  "from": "d0020",
+  "type": "son",
+  "to": "d0018"
+ },
+ {
+  "from": "d0019",
+  "type": "mother",
+  "to": "d0020"
+ },
+ {
+  "from": "d0020",
+  "type": "son",
+  "to": "d0019"
+ },
+ {
+  "from": "d0018",
+  "type": "father",
+  "to": "d0021"
+ },
+ {
+  "from": "d0021",
+  "type": "son",
+  "to": "d0018"
+ },
+ {
+  "from": "d0019",
+  "type": "mother",
+  "to": "d0021"
+ },
+ {
+  "from": "d0021",
+  "type": "son",
+  "to": "d0019"
+ },
+ {
+  "from": "d0020",
+  "type": "brother",
+  "to": "d0021"
+ },
+ {
+  "from": "d0021",
+  "type": "brother",
+  "to": "d0020"
+ },
+ {
+  "from": "d0022",
+  "type": "husband",
+  "to": "d0023"
+ },
+ {
+  "from": "d0023",
+  "type": "wife",
+  "to": "d0022"
+ },
+ {
+  "from": "d0022",
+  "type": "father",
+  "to": "d0024"
+ },
+ {
+  "from": "d0024",
+  "type": "daughter",
+  "to": "d0022"
+ },
+ {
+  "from": "d0023",
+  "type": "mother",
+  "to": "d0024"
+ },
+ {
+  "from": "d0024",
+  "type": "daughter",
+  "to": "d0023"
+ },
+ {
+  "from": "d0022",
+  "type": "father",
+  "to": "d0025"
+ },
+ {
+  "from": "d0025",
+  "type": "daughter",
+  "to": "d0022"
+ },
+ {
+  "from": "d0023",
+  "type": "mother",
+  "to": "d0025"
+ },
+ {
+  "from": "d0025",
+  "type": "daughter",
+  "to": "d0023"
+ },
+ {
+  "from": "d0024",
+  "type": "sister",
+  "to": "d0025"
+ },
+ {
+  "from": "d0025",
+  "type": "sister",
+  "to": "d0024"
+ },
+ {
+  "from": "d0026",
+  "type": "husband",
+  "to": "d0027"
+ },
+ {
+  "from": "d0027",
+  "type": "wife",
+  "to": "d0026"
+ },
+ {
+  "from": "d0026",
+  "type": "father",
+  "to": "d0028"
+ },
+ {
+  "from": "d0028",
+  "type": "son",
+  "to": "d0026"
+ },
+ {
+  "from": "d0027",
+  "type": "mother",
+  "to": "d0028"
+ },
+ {
+  "from": "d0028",
+  "type": "son",
+  "to": "d0027"
+ },
+ {
+  "from": "d0026",
+  "type": "father",
+  "to": "d0029"
+ },
+ {
+  "from": "d0029",
+  "type": "daughter",
+  "to": "d0026"
+ },
+ {
+  "from": "d0027",
+  "type": "mother",
+  "to": "d0029"
+ },
+ {
+  "from": "d0029",
+  "type": "daughter",
+  "to": "d0027"
+ },
+ {
+  "from": "d0026",
+  "type": "father",
+  "to": "d0030"
+ },
+ {
+  "from": "d0030",
+  "type": "daughter",
+  "to": "d0026"
+ },
+ {
+  "from": "d0027",
+  "type": "mother",
+  "to": "d0030"
+ },
+ {
+  "from": "d0030",
+  "type": "daughter",
+  "to": "d0027"
+ },
+ {
+  "from": "d0028",
+  "type": "brother",
+  "to": "d0029"
+ },
+ {
+  "from": "d0029",
+  "type": "sister",
+  "to": "d0028"
+ },
+ {
+  "from": "d0028",
+  "type": "brother",
+  "to": "d0030"
+ },
+ {
+  "from": "d0030",
+  "type": "sister",
+  "to": "d0028"
+ },
+ {
+  "from": "d0029",
+  "type": "sister",
+  "to": "d0030"
+ },
+ {
+  "from": "d0030",
+  "type": "sister",
+  "to": "d0029"
+ },
+ {
+  "from": "d0031",
+  "type": "husband",
+  "to": "d0032"
+ },
+ {
+  "from": "d0032",
+  "type": "wife",
+  "to": "d0031"
+ },
+ {
+  "from": "d0031",
+  "type": "father",
+  "to": "d0033"
+ },
+ {
+  "from": "d0033",
+  "type": "daughter",
+  "to": "d0031"
+ },
+ {
+  "from": "d0032",
+  "type": "mother",
+  "to": "d0033"
+ },
+ {
+  "from": "d0033",
+  "type": "daughter",
+  "to": "d0032"
+ },
+ {
+  "from": "d0034",
+  "type": "husband",
+  "to": "d0035"
+ },
+ {
+  "from": "d0035",
+  "type": "wife",
+  "to": "d0034"
+ },
+ {
+  "from": "d0034",
+  "type": "father",
+  "to": "d0036"
+ },
+ {
+  "from": "d0036",
+  "type": "son",
+  "to": "d0034"
+ },
+ {
+  "from": "d0035",
+  "type": "mother",
+  "to": "d0036"
+ },
+ {
+  "from": "d0036",
+  "type": "son",
+  "to": "d0035"
+ },
+ {
+  "from": "d0034",
+  "type": "father",
+  "to": "d0037"
+ },
+ {
+  "from": "d0037",
+  "type": "son",
+  "to": "d0034"
+ },
+ {
+  "from": "d0035",
+  "type": "mother",
+  "to": "d0037"
+ },
+ {
+  "from": "d0037",
+  "type": "son",
+  "to": "d0035"
+ },
+ {
+  "from": "d0034",
+  "type": "father",
+  "to": "d0038"
+ },
+ {
+  "from": "d0038",
+  "type": "son",
+  "to": "d0034"
+ },
+ {
+  "from": "d0035",
+  "type": "mother",
+  "to": "d0038"
+ },
+ {
+  "from": "d0038",
+  "type": "son",
+  "to": "d0035"
+ },
+ {
+  "from": "d0036",
+  "type": "brother",
+  "to": "d0037"
+ },
+ {
+  "from": "d0037",
+  "type": "brother",
+  "to": "d0036"
+ },
+ {
+  "from": "d0036",
+  "type": "brother",
+  "to": "d0038"
+ },
+ {
+  "from": "d0038",
+  "type": "brother",
+  "to": "d0036"
+ },
+ {
+  "from": "d0037",
+  "type": "brother",
+  "to": "d0038"
+ },
+ {
+  "from": "d0038",
+  "type": "brother",
+  "to": "d0037"
+ },
+ {
+  "from": "d0039",
+  "type": "husband",
+  "to": "d0040"
+ },
+ {
+  "from": "d0040",
+  "type": "wife",
+  "to": "d0039"
+ },
+ {
+  "from": "d0039",
+  "type": "father",
+  "to": "d0041"
+ },
+ {
+  "from": "d0041",
+  "type": "son",
+  "to": "d0039"
+ },
+ {
+  "from": "d0040",
+  "type": "mother",
+  "to": "d0041"
+ },
+ {
+  "from": "d0041",
+  "type": "son",
+  "to": "d0040"
+ },
+ {
+  "from": "d0039",
+  "type": "father",
+  "to": "d0042"
+ },
+ {
+  "from": "d0042",
+  "type": "son",
+  "to": "d0039"
+ },
+ {
+  "from": "d0040",
+  "type": "mother",
+  "to": "d0042"
+ },
+ {
+  "from": "d0042",
+  "type": "son",
+  "to": "d0040"
+ },
+ {
+  "from": "d0041",
+  "type": "brother",
+  "to": "d0042"
+ },
+ {
+  "from": "d0042",
+  "type": "brother",
+  "to": "d0041"
+ }
+]

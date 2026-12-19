@@ -1,0 +1,312 @@
+[
+ {
+  "id": "f001",
+  "code": "FAM-00001",
+  "name": "Bhatt family, Maninagar",
+  "branch_id": "b1",
+  "head_id": "d0001",
+  "members": [
+   {
+    "devotee_id": "d0001",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0002",
+    "membership": "marriage",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0003",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0004",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0005",
+    "membership": "birth",
+    "is_primary": true
+   }
+  ],
+  "notes": ""
+ },
+ {
+  "id": "f002",
+  "code": "FAM-00002",
+  "name": "Parikh family, Maninagar",
+  "branch_id": "b1",
+  "head_id": "d0006",
+  "members": [
+   {
+    "devotee_id": "d0006",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0007",
+    "membership": "marriage",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0008",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0009",
+    "membership": "birth",
+    "is_primary": true
+   }
+  ],
+  "notes": ""
+ },
+ {
+  "id": "f003",
+  "code": "FAM-00003",
+  "name": "Desai family, Maninagar",
+  "branch_id": "b1",
+  "head_id": "d0010",
+  "members": [
+   {
+    "devotee_id": "d0010",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0011",
+    "membership": "marriage",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0012",
+    "membership": "birth",
+    "is_primary": true
+   }
+  ],
+  "notes": ""
+ },
+ {
+  "id": "f004",
+  "code": "FAM-00004",
+  "name": "Parikh family, Adajan",
+  "branch_id": "b2",
+  "head_id": "d0013",
+  "members": [
+   {
+    "devotee_id": "d0013",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0014",
+    "membership": "marriage",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0015",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0016",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0017",
+    "membership": "birth",
+    "is_primary": true
+   }
+  ],
+  "notes": ""
+ },
+ {
+  "id": "f005",
+  "code": "FAM-00005",
+  "name": "Trivedi family, Adajan",
+  "branch_id": "b2",
+  "head_id": "d0018",
+  "members": [
+   {
+    "devotee_id": "d0018",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0019",
+    "membership": "marriage",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0020",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0021",
+    "membership": "birth",
+    "is_primary": true
+   }
+  ],
+  "notes": ""
+ },
+ {
+  "id": "f006",
+  "code": "FAM-00006",
+  "name": "Trivedi family, Andheri",
+  "branch_id": "b3",
+  "head_id": "d0022",
+  "members": [
+   {
+    "devotee_id": "d0022",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0023",
+    "membership": "marriage",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0024",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0025",
+    "membership": "birth",
+    "is_primary": true
+   }
+  ],
+  "notes": ""
+ },
+ {
+  "id": "f007",
+  "code": "FAM-00007",
+  "name": "Dave family, Andheri",
+  "branch_id": "b3",
+  "head_id": "d0026",
+  "members": [
+   {
+    "devotee_id": "d0026",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0027",
+    "membership": "marriage",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0028",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0029",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0030",
+    "membership": "birth",
+    "is_primary": true
+   }
+  ],
+  "notes": ""
+ },
+ {
+  "id": "f008",
+  "code": "FAM-00008",
+  "name": "Bhatt family, Harrow",
+  "branch_id": "b4",
+  "head_id": "d0031",
+  "members": [
+   {
+    "devotee_id": "d0031",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0032",
+    "membership": "marriage",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0033",
+    "membership": "birth",
+    "is_primary": true
+   }
+  ],
+  "notes": ""
+ },
+ {
+  "id": "f009",
+  "code": "FAM-00009",
+  "name": "Vyas family, Harrow",
+  "branch_id": "b4",
+  "head_id": "d0034",
+  "members": [
+   {
+    "devotee_id": "d0034",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0035",
+    "membership": "marriage",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0036",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0037",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0038",
+    "membership": "birth",
+    "is_primary": true
+   }
+  ],
+  "notes": ""
+ },
+ {
+  "id": "f010",
+  "code": "FAM-00010",
+  "name": "Joshi family, Maninagar",
+  "branch_id": "b1",
+  "head_id": "d0039",
+  "members": [
+   {
+    "devotee_id": "d0039",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0040",
+    "membership": "marriage",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0041",
+    "membership": "birth",
+    "is_primary": true
+   },
+   {
+    "devotee_id": "d0042",
+    "membership": "birth",
+    "is_primary": true
+   }
+  ],
+  "notes": ""
+ }
+]

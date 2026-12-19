@@ -1,0 +1,38 @@
+[
+ {
+  "id": "b1",
+  "code": "AMD",
+  "name": "Ahmedabad",
+  "city": "Ahmedabad",
+  "state": "Gujarat",
+  "country": "India",
+  "is_active": true
+ },
+ {
+  "id": "b2",
+  "code": "SRT",
+  "name": "Surat",
+  "city": "Surat",
+  "state": "Gujarat",
+  "country": "India",
+  "is_active": true
+ },
+ {
+  "id": "b3",
+  "code": "MUM",
+  "name": "Mumbai",
+  "city": "Mumbai",
+  "state": "Maharashtra",
+  "country": "India",
+  "is_active": true
+ },
+ {
+  "id": "b4",
+  "code": "LON",
+  "name": "London",
+  "city": "London",
+  "state": "England",
+  "country": "United Kingdom",
+  "is_active": true
+ }
+]

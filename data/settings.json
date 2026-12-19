@@ -1,0 +1,146 @@
+{
+ "sansthan_name": "Sample Sansthan",
+ "note": "Everything in data/ is fictional sample data. Replace it with your own records.",
+ "categories": [
+  "Good",
+  "Better",
+  "Best",
+  "Fresher"
+ ],
+ "seva_types": [
+  "Temple Seva",
+  "Food Seva",
+  "Medical Seva",
+  "Educational Seva",
+  "Technical Seva",
+  "Financial Seva",
+  "Event Management",
+  "Transportation Seva",
+  "Administrative Seva"
+ ],
+ "languages": [
+  "Gujarati",
+  "Hindi",
+  "English",
+  "Marathi"
+ ],
+ "contact_types": [
+  "mobile",
+  "landline",
+  "email"
+ ],
+ "relationship_types": [
+  {
+   "code": "father",
+   "label": "Father",
+   "gender": "male",
+   "inverse_male": "son",
+   "inverse_female": "daughter"
+  },
+  {
+   "code": "mother",
+   "label": "Mother",
+   "gender": "female",
+   "inverse_male": "son",
+   "inverse_female": "daughter"
+  },
+  {
+   "code": "husband",
+   "label": "Husband",
+   "gender": "male",
+   "inverse_male": "husband",
+   "inverse_female": "wife"
+  },
+  {
+   "code": "wife",
+   "label": "Wife",
+   "gender": "female",
+   "inverse_male": "husband",
+   "inverse_female": "wife"
+  },
+  {
+   "code": "son",
+   "label": "Son",
+   "gender": "male",
+   "inverse_male": "father",
+   "inverse_female": "mother"
+  },
+  {
+   "code": "daughter",
+   "label": "Daughter",
+   "gender": "female",
+   "inverse_male": "father",
+   "inverse_female": "mother"
+  },
+  {
+   "code": "brother",
+   "label": "Brother",
+   "gender": "male",
+   "inverse_male": "brother",
+   "inverse_female": "sister"
+  },
+  {
+   "code": "sister",
+   "label": "Sister",
+   "gender": "female",
+   "inverse_male": "brother",
+   "inverse_female": "sister"
+  },
+  {
+   "code": "grandfather",
+   "label": "Grandfather",
+   "gender": "male",
+   "inverse_male": "grandson",
+   "inverse_female": "granddaughter"
+  },
+  {
+   "code": "grandmother",
+   "label": "Grandmother",
+   "gender": "female",
+   "inverse_male": "grandson",
+   "inverse_female": "granddaughter"
+  },
+  {
+   "code": "grandson",
+   "label": "Grandson",
+   "gender": "male",
+   "inverse_male": "grandfather",
+   "inverse_female": "grandmother"
+  },
+  {
+   "code": "granddaughter",
+   "label": "Granddaughter",
+   "gender": "female",
+   "inverse_male": "grandfather",
+   "inverse_female": "grandmother"
+  },
+  {
+   "code": "father_in_law",
+   "label": "Father-in-law",
+   "gender": "male",
+   "inverse_male": "son_in_law",
+   "inverse_female": "daughter_in_law"
+  },
+  {
+   "code": "mother_in_law",
+   "label": "Mother-in-law",
+   "gender": "female",
+   "inverse_male": "son_in_law",
+   "inverse_female": "daughter_in_law"
+  },
+  {
+   "code": "son_in_law",
+   "label": "Son-in-law",
+   "gender": "male",
+   "inverse_male": "father_in_law",
+   "inverse_female": "mother_in_law"
+  },
+  {
+   "code": "daughter_in_law",
+   "label": "Daughter-in-law",
+   "gender": "female",
+   "inverse_male": "father_in_law",
+   "inverse_female": "mother_in_law"
+  }
+ ]
+}

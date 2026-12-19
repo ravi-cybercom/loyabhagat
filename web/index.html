@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Loya Bhagat · Devotee records</title>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top" id="top" hidden>
+  <a class="brand" href="#/dashboard">Loya Bhagat</a>
+  <nav id="nav">
+    <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+    <a href="#/devotees" data-nav="devotees">Devotees</a>
+    <a href="#/families" data-nav="families">Families</a>
+    <a href="#/branches" data-nav="branches">Branches</a>
+    <a href="#/sants" data-nav="sants">Sants</a>
+    <a href="#/map" data-nav="map">Map</a>
+    <a href="#/history" data-nav="history">History</a>
+  </nav>
+  <button class="link" id="signout" type="button">Sign out</button>
+</header>
+<main id="main"><p class="muted">Loading…</p></main>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<noscript>This website needs JavaScript.</noscript>
+<script src="config.js"></script>
+<script src="github.js"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
