@@ -139,11 +139,11 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
         : _f.addressTypes;
 
     Widget heading(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 32, 16, 8),
       child: Text(text, style: Theme.of(context).textTheme.titleSmall),
     );
     Widget label(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
       child: Text(text, style: Theme.of(context).textTheme.labelLarge),
     );
     Widget chips(List<Widget> children) => Padding(
@@ -178,7 +178,7 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(16),
           child: FilledButton(
             key: const Key('filter-apply'),
             onPressed: _apply,
@@ -237,10 +237,7 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
                     key: const Key('filter-age-min'),
                     controller: _ageMin,
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: l10n.searchAgeMin,
-                      border: const OutlineInputBorder(),
-                    ),
+                    decoration: InputDecoration(labelText: l10n.searchAgeMin),
                     onChanged: (_) => setState(() => _ageError = null),
                   ),
                 ),
@@ -250,10 +247,7 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
                     key: const Key('filter-age-max'),
                     controller: _ageMax,
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: l10n.searchAgeMax,
-                      border: const OutlineInputBorder(),
-                    ),
+                    decoration: InputDecoration(labelText: l10n.searchAgeMax),
                     onChanged: (_) => setState(() => _ageError = null),
                   ),
                 ),

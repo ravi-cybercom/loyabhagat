@@ -12,6 +12,7 @@ import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
 import '../map/location_picker_screen.dart';
 import 'address_labels.dart';
+import '../../app/theme.dart';
 
 enum AddressFormMode { add, change, correct }
 
@@ -317,6 +318,7 @@ class _FormState extends ConsumerState<_Form> {
           key: const Key('address-form-scroll'),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
           child: Column(
+            spacing: AppSpace.field,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (_busy) const LinearProgressIndicator(),
@@ -332,7 +334,7 @@ class _FormState extends ConsumerState<_Form> {
               if (_isCorrect)
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(16),
                     child: Text(l10n.addressCorrectNote),
                   ),
                 ),
@@ -395,7 +397,6 @@ class _FormState extends ConsumerState<_Form> {
                     : l10n.addressPostalCodeInvalid,
               ),
               if (type.hasOwnership) ...[
-                const SizedBox(height: 16),
                 Text(l10n.addressOwnership, style: theme.textTheme.bodySmall),
                 Wrap(
                   spacing: 8,
@@ -415,7 +416,6 @@ class _FormState extends ConsumerState<_Form> {
                 if (_ownershipMissing)
                   Text(l10n.addressOwnershipRequired, style: errorStyle),
               ],
-              const SizedBox(height: 8),
               ListTile(
                 key: const Key('address-pin'),
                 contentPadding: EdgeInsets.zero,
@@ -450,7 +450,6 @@ class _FormState extends ConsumerState<_Form> {
                 ),
               ),
               if (type.hasStayDetails) ...[
-                const SizedBox(height: 8),
                 Text(l10n.addressLivingAway, style: theme.textTheme.titleSmall),
                 DropdownButtonFormField<StayReason>(
                   key: const Key('address-stay-reason'),

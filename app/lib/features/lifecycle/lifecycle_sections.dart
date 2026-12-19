@@ -19,7 +19,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+    padding: const EdgeInsets.fromLTRB(16, 32, 16, 8),
     child: Text(title, style: AppTheme.sectionStyle(context)),
   );
 }

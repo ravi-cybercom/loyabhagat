@@ -143,7 +143,7 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                   top: 12,
                   child: Card(
                     child: Padding(
-                      padding: const EdgeInsets.all(12),
+                      padding: const EdgeInsets.all(16),
                       child: Text(l10n.mapPickHelp),
                     ),
                   ),

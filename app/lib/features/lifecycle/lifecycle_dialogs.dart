@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/lifecycle/lifecycle_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'lifecycle_labels.dart';
+import '../../app/theme.dart';
 
 /// DEV-09: date of death (approximate allowed), place and notes. Returns the
 /// draft once the user has also confirmed, or null.
@@ -105,11 +106,11 @@ class _MarkDeceasedDialogState extends State<MarkDeceasedDialog> {
       title: Text(l10n.lifeMarkDeceased),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.devoteeName, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 12),
             ListTile(
               key: const Key('deceased-date'),
               contentPadding: EdgeInsets.zero,
@@ -150,7 +151,6 @@ class _MarkDeceasedDialogState extends State<MarkDeceasedDialog> {
               maxLength: 2000,
               decoration: InputDecoration(labelText: l10n.lifeNotes),
             ),
-            const SizedBox(height: 8),
             Text(l10n.lifeDeceasedWarning, style: theme.textTheme.bodySmall),
           ],
         ),
@@ -222,6 +222,7 @@ class _AssociationStatusDialogState extends State<AssociationStatusDialog> {
       title: Text(l10n.associationChangeTitle),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -229,7 +230,6 @@ class _AssociationStatusDialogState extends State<AssociationStatusDialog> {
               '${l10n.associationStatus}: '
               '${associationLabel(l10n, widget.current)}',
             ),
-            const SizedBox(height: 12),
             DropdownButtonFormField<AssociationStatus>(
               key: const Key('association-new-status'),
               initialValue: _status,
@@ -335,6 +335,7 @@ class _AddNoteDialogState extends State<AddNoteDialog> {
       title: Text(l10n.adminNoteAdd),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -364,7 +365,6 @@ class _AddNoteDialogState extends State<AddNoteDialog> {
             ),
             if (widget.canWriteAdminOnly) ...[
               Text(l10n.noteVisibility),
-              const SizedBox(height: 8),
               SegmentedButton<NoteVisibility>(
                 key: const Key('note-visibility'),
                 segments: [

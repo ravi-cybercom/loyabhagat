@@ -8,6 +8,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../devotees/devotee_dialogs.dart';
 import '../../shared/register_number.dart';
+import '../../app/theme.dart';
 
 String _date(BuildContext context, DateTime d) =>
     DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).format(d);
@@ -133,7 +134,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                 maxLength: 500,
                 decoration: InputDecoration(labelText: l10n.delReasonLabel),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               FilledButton(
                 key: const Key('del-request'),
                 style: FilledButton.styleFrom(
@@ -190,12 +191,12 @@ class _EraseConfirmDialogState extends State<EraseConfirmDialog> {
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.message),
             if (widget.needsReason) ...[
-              const SizedBox(height: 12),
               TextField(
                 key: const Key('erase-reason'),
                 controller: _reason,
@@ -207,7 +208,6 @@ class _EraseConfirmDialogState extends State<EraseConfirmDialog> {
                 ),
               ),
             ],
-            const SizedBox(height: 12),
             TextField(
               key: const Key('erase-word'),
               controller: _word,
@@ -415,7 +415,7 @@ class _RequestCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       key: Key('del-card-${r.id}'),
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

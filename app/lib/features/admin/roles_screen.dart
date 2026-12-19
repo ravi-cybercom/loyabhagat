@@ -7,6 +7,7 @@ import '../../core/admin/admin_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import 'permission_picker.dart';
+import '../../app/theme.dart';
 
 class RolesScreen extends ConsumerWidget {
   const RolesScreen({super.key});
@@ -266,6 +267,7 @@ class _CreateRoleDialogState extends ConsumerState<_CreateRoleDialog> {
     return AlertDialog(
       title: Text(l10n.roleCreate),
       content: Column(
+        spacing: AppSpace.field,
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(

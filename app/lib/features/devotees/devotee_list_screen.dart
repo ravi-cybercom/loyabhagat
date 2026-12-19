@@ -20,6 +20,7 @@ import '../photos/photo_widgets.dart';
 import 'devotee_filter_screen.dart';
 import 'devotee_labels.dart';
 import '../../shared/register_number.dart';
+import '../../app/theme.dart';
 
 /// Devotees tab (DEV-01): search within the user's areas by name, code,
 /// phone, email or family, with the filters of DEV-02 and saved filters.
@@ -447,6 +448,7 @@ class _Filters extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
+        spacing: AppSpace.field,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           TextField(
@@ -455,11 +457,9 @@ class _Filters extends ConsumerWidget {
             decoration: InputDecoration(
               prefixIcon: const Icon(Icons.search),
               hintText: l10n.devoteesSearch,
-              border: const OutlineInputBorder(),
             ),
             onChanged: onQuery,
           ),
-          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 4,

@@ -18,6 +18,7 @@ import '../devotees/devotee_labels.dart';
 import '../geography/geo_widgets.dart';
 import 'registration_screens.dart';
 import 'request_labels.dart';
+import '../../app/theme.dart';
 
 /// Home for a devotee: their own record (without staff notes) and the
 /// requests they sent (REG-05).
@@ -149,7 +150,7 @@ class _SentRequestTile extends ConsumerWidget {
     return Card(
       key: Key('my-request-${r.id}'),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -429,98 +430,96 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
       String label, {
       TextInputType? keyboard,
       int maxLines = 1,
-    }) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        key: Key(key),
-        controller: c,
-        keyboardType: keyboard,
-        maxLines: maxLines,
-        decoration: InputDecoration(labelText: label),
-      ),
+    }) => TextField(
+      key: Key(key),
+      controller: c,
+      keyboardType: keyboard,
+      maxLines: maxLines,
+      decoration: InputDecoration(labelText: label),
     );
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (widget.fix?.reviewNote != null)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(l10n.regOfficeNote(widget.fix!.reviewNote!)),
-            ),
-          ),
-        Text(l10n.changeHelp),
-        const SizedBox(height: 12),
-        for (final f in _textFields)
-          field('change-$f', _controllers[f]!, requestFieldLabel(l10n, f)),
-        field(
-          'change-mobile',
-          _mobile,
-          l10n.contactMobile,
-          keyboard: TextInputType.phone,
-        ),
-        field(
-          'change-email',
-          _email,
-          l10n.regEmailOptional,
-          keyboard: TextInputType.emailAddress,
-        ),
-        SwitchListTile(
-          key: const Key('change-moved'),
-          contentPadding: EdgeInsets.zero,
-          value: _moved,
-          onChanged: (v) => setState(() => _moved = v),
-          title: Text(l10n.changeNewHome),
-        ),
-        if (_moved) ...[
-          ListTile(
-            key: const Key('change-place'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.addressPlace),
-            subtitle: Text(
-              _placeName ??
-                  (_placeId == null ? l10n.addressPickPlace : _placeId!),
-            ),
-            trailing: const Icon(Icons.search),
-            onTap: _pickPlace,
-          ),
-          DropdownButtonFormField<HouseOwnership>(
-            key: const Key('change-ownership'),
-            initialValue: _ownership,
-            decoration: InputDecoration(labelText: l10n.addressOwnership),
-            items: [
-              for (final o in HouseOwnership.values)
-                DropdownMenuItem(
-                  value: o,
-                  child: Text(ownershipLabel(l10n, o)),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpace.field,
+          children: [
+            if (widget.fix?.reviewNote != null)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(l10n.regOfficeNote(widget.fix!.reviewNote!)),
                 ),
-            ],
-            onChanged: (o) => setState(() => _ownership = o),
-          ),
-          const SizedBox(height: 12),
-          field('change-address', _address, l10n.addressFull, maxLines: 2),
-          field('change-landmark', _landmark, l10n.addressLandmark),
-          field(
-            'change-pin',
-            _pin,
-            l10n.addressPostalCode,
-            keyboard: TextInputType.number,
-          ),
-        ],
-        field('change-note', _note, l10n.changeNote, maxLines: 2),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _error!,
-              key: const Key('change-error'),
-              style: TextStyle(color: theme.colorScheme.error),
+              ),
+            Text(l10n.changeHelp),
+            for (final f in _textFields)
+              field('change-$f', _controllers[f]!, requestFieldLabel(l10n, f)),
+            field(
+              'change-mobile',
+              _mobile,
+              l10n.contactMobile,
+              keyboard: TextInputType.phone,
             ),
-          ),
-        FilledButton(
-          key: const Key('change-submit'),
-          onPressed: _busy ? null : _submit,
-          child: Text(l10n.changeSend),
+            field(
+              'change-email',
+              _email,
+              l10n.regEmailOptional,
+              keyboard: TextInputType.emailAddress,
+            ),
+            SwitchListTile(
+              key: const Key('change-moved'),
+              contentPadding: EdgeInsets.zero,
+              value: _moved,
+              onChanged: (v) => setState(() => _moved = v),
+              title: Text(l10n.changeNewHome),
+            ),
+            if (_moved) ...[
+              ListTile(
+                key: const Key('change-place'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.addressPlace),
+                subtitle: Text(
+                  _placeName ??
+                      (_placeId == null ? l10n.addressPickPlace : _placeId!),
+                ),
+                trailing: const Icon(Icons.search),
+                onTap: _pickPlace,
+              ),
+              DropdownButtonFormField<HouseOwnership>(
+                key: const Key('change-ownership'),
+                initialValue: _ownership,
+                decoration: InputDecoration(labelText: l10n.addressOwnership),
+                items: [
+                  for (final o in HouseOwnership.values)
+                    DropdownMenuItem(
+                      value: o,
+                      child: Text(ownershipLabel(l10n, o)),
+                    ),
+                ],
+                onChanged: (o) => setState(() => _ownership = o),
+              ),
+              field('change-address', _address, l10n.addressFull, maxLines: 2),
+              field('change-landmark', _landmark, l10n.addressLandmark),
+              field(
+                'change-pin',
+                _pin,
+                l10n.addressPostalCode,
+                keyboard: TextInputType.number,
+              ),
+            ],
+            field('change-note', _note, l10n.changeNote, maxLines: 2),
+            if (_error != null)
+              Text(
+                _error!,
+                key: const Key('change-error'),
+                style: TextStyle(color: theme.colorScheme.error),
+              ),
+            FilledButton(
+              key: const Key('change-submit'),
+              onPressed: _busy ? null : _submit,
+              child: Text(l10n.changeSend),
+            ),
+          ],
         ),
       ],
     );
@@ -688,6 +687,7 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
       title: Text(l10n.myFamilyLink),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField<String>(

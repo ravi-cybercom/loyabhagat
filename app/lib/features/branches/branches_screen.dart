@@ -317,6 +317,7 @@ class _BranchDialogState extends State<BranchDialog> {
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           children: [
             if (_creating)

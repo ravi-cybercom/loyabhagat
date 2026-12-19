@@ -16,6 +16,7 @@ import '../../core/import/spreadsheet_reader.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
+import '../../app/theme.dart';
 
 /// How a picked file is read. Runs in a background isolate so a large file
 /// does not freeze the screen; tests swap in a direct call.
@@ -381,7 +382,7 @@ class _MappingEditorState extends ConsumerState<MappingEditor> {
         const SizedBox(height: 4),
         Text(l10n.impMapHelp),
         if (templates.isNotEmpty) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.field),
           DropdownButtonFormField<String>(
             key: const Key('import-template'),
             isExpanded: true,
@@ -397,14 +398,14 @@ class _MappingEditorState extends ConsumerState<MappingEditor> {
           ),
         ],
         for (final group in ImportFieldGroup.values) ...[
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpace.section),
           Text(_groupLabel(l10n, group), style: theme.textTheme.titleSmall),
           if (group == ImportFieldGroup.home ||
               group == ImportFieldGroup.native)
             Text(l10n.impPlaceHelp, style: theme.textTheme.bodySmall),
           for (final f in importFields.where((f) => f.group == group))
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: AppSpace.field),
               child: DropdownButtonFormField<String?>(
                 key: Key('map-${f.code}'),
                 initialValue: _mapping[f.code],
@@ -432,7 +433,7 @@ class _MappingEditorState extends ConsumerState<MappingEditor> {
             ),
           if (group == ImportFieldGroup.branch)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: AppSpace.field),
               child: DropdownButtonFormField<String?>(
                 key: const Key('import-default-branch'),
                 initialValue: _branchId,
@@ -898,7 +899,7 @@ class _PreviewState extends ConsumerState<_Preview> {
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
                   TextButton(
@@ -960,7 +961,7 @@ class _RowListState extends ConsumerState<_RowList> {
       onRetry: () => ref.invalidate(importRowsProvider),
       builder: (p) => ListView(
         key: Key('import-rows-${widget.group.name}'),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         children: [
           if (p.total == 0)
             Padding(
@@ -1047,7 +1048,7 @@ class _RowCard extends StatelessWidget {
     return Card(
       key: Key('import-row-${row.rowNumber}'),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -80,7 +80,7 @@ class _FamiliesScreenState extends ConsumerState<FamiliesScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: TextField(
               key: const Key('families-search'),
               decoration: InputDecoration(
@@ -92,7 +92,7 @@ class _FamiliesScreenState extends ConsumerState<FamiliesScreen> {
           ),
           if (branches.length > 1)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: DropdownButtonFormField<String?>(
                 key: const Key('families-branch'),
                 initialValue: _branchId,
@@ -127,7 +127,7 @@ class _FamiliesScreenState extends ConsumerState<FamiliesScreen> {
                   padding: const EdgeInsets.only(bottom: 88),
                   children: [
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
                       child: Text(l10n.familiesCount(page.total)),
                     ),
                     for (final f in page.items)

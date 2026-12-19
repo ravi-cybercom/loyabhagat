@@ -127,10 +127,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       onSubmitted: (_) => _busy ? null : _sendCode(),
                       decoration: InputDecoration(
                         labelText: l10n.signInEmailLabel,
-                        border: const OutlineInputBorder(),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     OutlinedButton(
                       key: const Key('send-code'),
                       onPressed: _busy ? null : _sendCode,
@@ -150,12 +149,9 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       ],
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => _busy ? null : _verify(),
-                      decoration: InputDecoration(
-                        labelText: l10n.codeLabel,
-                        border: const OutlineInputBorder(),
-                      ),
+                      decoration: InputDecoration(labelText: l10n.codeLabel),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     FilledButton(
                       key: const Key('verify'),
                       onPressed: _busy ? null : _verify,

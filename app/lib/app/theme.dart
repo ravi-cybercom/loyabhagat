@@ -53,8 +53,11 @@ abstract final class AppTheme {
     const control = RoundedRectangleBorder(
       borderRadius: BorderRadius.all(Radius.circular(AppRadius.control)),
     );
-    const buttonSize = Size(64, 48);
-    const buttonPadding = EdgeInsets.symmetric(horizontal: 20);
+    // Main actions are pills, the one shape that says "tap me"; utility
+    // actions (text buttons, menus) keep the quieter rounded rectangle.
+    const pill = StadiumBorder();
+    const buttonSize = Size(64, 52);
+    const buttonPadding = EdgeInsets.symmetric(horizontal: AppSpace.lg);
 
     return ThemeData(
       useMaterial3: true,
@@ -76,7 +79,7 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         elevation: 0,
         centerTitle: false,
-        titleSpacing: 16,
+        titleSpacing: AppSpace.page,
         titleTextStyle: text.titleLarge,
         iconTheme: IconThemeData(color: c.text, size: 24),
         actionsIconTheme: IconThemeData(color: c.text2, size: 24),
@@ -127,22 +130,24 @@ abstract final class AppTheme {
           color: c.text2,
           fontFeatures: AppType.figures,
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        contentPadding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
         minLeadingWidth: 24,
-        horizontalTitleGap: 16,
-        minVerticalPadding: 10,
+        horizontalTitleGap: AppSpace.field,
+        minVerticalPadding: AppSpace.md,
         selectedColor: c.text,
         selectedTileColor: c.raised,
         shape: const RoundedRectangleBorder(),
       ),
       dividerTheme: DividerThemeData(color: c.hairline, thickness: 1, space: 1),
+      // Fields sit on the card colour with a hairline edge, so each one reads
+      // as its own box even when two are stacked, and get a taller tap area.
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: c.raised,
+        fillColor: c.card,
         isDense: false,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
+          horizontal: AppSpace.field,
+          vertical: AppSpace.field,
         ),
         labelStyle: text.bodyLarge!.copyWith(color: c.text2),
         floatingLabelStyle: WidgetStateTextStyle.resolveWith(
@@ -156,12 +161,14 @@ abstract final class AppTheme {
         ),
         hintStyle: text.bodyLarge!.copyWith(color: c.muted),
         helperStyle: text.bodySmall,
+        helperMaxLines: 3,
         errorStyle: text.bodySmall!.copyWith(color: c.error),
+        errorMaxLines: 3,
         prefixIconColor: c.muted,
         suffixIconColor: c.muted,
-        border: _field(Colors.transparent),
-        enabledBorder: _field(Colors.transparent),
-        disabledBorder: _field(Colors.transparent),
+        border: _field(c.hairlineStrong),
+        enabledBorder: _field(c.hairlineStrong),
+        disabledBorder: _field(c.hairline),
         focusedBorder: _field(c.accent, 2),
         errorBorder: _field(c.error),
         focusedErrorBorder: _field(c.error, 2),
@@ -170,7 +177,7 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           minimumSize: buttonSize,
           padding: buttonPadding,
-          shape: control,
+          shape: pill,
           textStyle: text.labelLarge,
           elevation: 0,
         ),
@@ -179,7 +186,7 @@ abstract final class AppTheme {
         style: ElevatedButton.styleFrom(
           minimumSize: buttonSize,
           padding: buttonPadding,
-          shape: control,
+          shape: pill,
           textStyle: text.labelLarge,
           backgroundColor: c.raised,
           foregroundColor: c.text,
@@ -191,7 +198,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: buttonSize,
           padding: buttonPadding,
-          shape: control,
+          shape: pill,
           textStyle: text.labelLarge,
           foregroundColor: c.text,
           side: BorderSide(color: c.hairlineStrong),
@@ -200,7 +207,7 @@ abstract final class AppTheme {
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
           shape: control,
           textStyle: text.labelLarge,
           foregroundColor: c.accentText,
@@ -234,15 +241,17 @@ abstract final class AppTheme {
           color: c.onAccentContainer,
         ),
         side: BorderSide(color: c.hairlineStrong),
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(AppRadius.small)),
+        shape: const StadiumBorder(),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.sm,
+          vertical: AppSpace.sm - 2,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+        labelPadding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
         iconTheme: IconThemeData(color: c.text2, size: 18),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          minimumSize: const WidgetStatePropertyAll(Size(48, 44)),
+          minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
           textStyle: WidgetStatePropertyAll(text.labelLarge),
           shape: const WidgetStatePropertyAll(control),
           side: WidgetStatePropertyAll(BorderSide(color: c.hairlineStrong)),
@@ -288,6 +297,16 @@ abstract final class AppTheme {
         ),
         titleTextStyle: text.titleLarge,
         contentTextStyle: text.bodyLarge!.copyWith(color: c.text2),
+        insetPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.lg,
+          vertical: AppSpace.lg,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(
+          AppSpace.lg,
+          AppSpace.sm,
+          AppSpace.lg,
+          AppSpace.lg,
+        ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: c.card,
@@ -366,10 +385,14 @@ abstract final class AppTheme {
         ),
       ),
       searchBarTheme: SearchBarThemeData(
-        backgroundColor: WidgetStatePropertyAll(c.raised),
+        backgroundColor: WidgetStatePropertyAll(c.card),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
         elevation: const WidgetStatePropertyAll(0),
-        shape: const WidgetStatePropertyAll(control),
+        shape: const WidgetStatePropertyAll(StadiumBorder()),
+        side: WidgetStatePropertyAll(BorderSide(color: c.hairlineStrong)),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: AppSpace.field),
+        ),
       ),
       expansionTileTheme: ExpansionTileThemeData(
         iconColor: c.muted,
@@ -378,6 +401,8 @@ abstract final class AppTheme {
         collapsedTextColor: c.text,
         shape: const Border(),
         collapsedShape: const Border(),
+        tilePadding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
+        childrenPadding: const EdgeInsets.only(bottom: AppSpace.sm),
       ),
       extensions: [c],
     );
@@ -407,20 +432,26 @@ abstract final class AppTheme {
           height: line / size,
           fontWeight: w,
           color: color,
-          letterSpacing: size >= 28 ? -0.28 : 0,
+          // Tighter tracking at heading sizes; none on body text.
+          letterSpacing: size >= 28
+              ? -0.4
+              : size >= 20
+              ? -0.2
+              : 0,
           leadingDistribution: TextLeadingDistribution.even,
         );
     const r = FontWeight.w400;
     const m = FontWeight.w500;
+    const b = FontWeight.w600;
     return TextTheme(
-      displayLarge: s(28, 32, m, c.text),
-      displayMedium: s(28, 32, m, c.text),
-      displaySmall: s(28, 32, m, c.text),
-      headlineLarge: s(28, 32, m, c.text),
-      headlineMedium: s(28, 32, m, c.text),
-      headlineSmall: s(20, 28, m, c.text),
-      titleLarge: s(20, 28, m, c.text),
-      titleMedium: s(16, 24, m, c.text),
+      displayLarge: s(28, 34, b, c.text),
+      displayMedium: s(28, 34, b, c.text),
+      displaySmall: s(28, 34, b, c.text),
+      headlineLarge: s(28, 34, b, c.text),
+      headlineMedium: s(28, 34, b, c.text),
+      headlineSmall: s(20, 28, b, c.text),
+      titleLarge: s(20, 28, b, c.text),
+      titleMedium: s(16, 24, b, c.text),
       titleSmall: s(14, 20, m, c.text),
       bodyLarge: s(16, 24, r, c.text),
       bodyMedium: s(14, 20, r, c.text),
@@ -434,10 +465,29 @@ abstract final class AppTheme {
 
 /// Radius by size; inner radius = outer − border − padding.
 abstract final class AppRadius {
-  static const small = 6.0;
-  static const control = 10.0;
-  static const card = 14.0;
-  static const panel = 20.0;
+  static const small = 8.0;
+  static const control = 12.0;
+  static const card = 18.0;
+  static const panel = 24.0;
+}
+
+/// The spacing scale, on an 8-point grid. Use these instead of raw numbers
+/// so every page keeps the same rhythm.
+abstract final class AppSpace {
+  static const xs = 4.0;
+  static const sm = 8.0;
+  static const md = 12.0;
+
+  /// Between two stacked form fields, and around a card's content.
+  static const field = 16.0;
+
+  /// A page's left and right margin.
+  static const page = 16.0;
+  static const lg = 24.0;
+
+  /// Above a new group of fields.
+  static const section = 32.0;
+  static const xl = 48.0;
 }
 
 abstract final class AppType {

@@ -6,6 +6,7 @@ import '../../core/family/family_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart' show languageOf;
+import '../../app/theme.dart';
 
 /// Relationship types (ADM-06): the built-in ones (names only can change)
 /// and ones an admin adds, each with its reverse for a man and a woman.
@@ -198,6 +199,7 @@ class _RelationshipTypeDialogState
       ),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -218,7 +220,6 @@ class _RelationshipTypeDialogState
                 labelText: l10n.relationshipTypeNameGu,
               ),
             ),
-            const SizedBox(height: 8),
             DropdownButtonFormField<String?>(
               key: const Key('relationship-type-gender'),
               initialValue: _gender,

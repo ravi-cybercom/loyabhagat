@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/geo/geo_models.dart';
 import '../../core/geo/geo_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../app/theme.dart';
 
 String levelLabel(AppLocalizations l10n, GeoLevel level) => switch (level) {
   GeoLevel.country => l10n.geoLevelCountry,
@@ -93,6 +94,7 @@ class _GeoPickerDialogState extends ConsumerState<GeoPickerDialog> {
         width: 420,
         height: 360,
         child: Column(
+          spacing: AppSpace.field,
           children: [
             TextField(
               key: const Key('geo-search'),
@@ -105,7 +107,6 @@ class _GeoPickerDialogState extends ConsumerState<GeoPickerDialog> {
               onChanged: _onChanged,
             ),
             if (_searching) const LinearProgressIndicator(),
-            const SizedBox(height: 8),
             Expanded(
               child: _error != null
                   ? Center(child: Text(_error!))

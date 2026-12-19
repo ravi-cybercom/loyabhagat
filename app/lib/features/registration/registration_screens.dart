@@ -16,6 +16,7 @@ import '../../shared/async_view.dart';
 import '../addresses/address_labels.dart';
 import '../geography/geo_widgets.dart';
 import 'request_labels.dart';
+import '../../app/theme.dart';
 
 /// Home for someone signed in who is not a devotee or staff member yet:
 /// the registration status (REG-02), or the way to start one.
@@ -96,7 +97,7 @@ class RegistrationHome extends ConsumerWidget {
               const SizedBox(height: 12),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(16),
                   child: Text(
                     l10n.regOfficeNote(reg.reviewNote!),
                     key: const Key('reg-note'),
@@ -367,19 +368,18 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
       TextInputType? keyboard,
       String? hint,
       int maxLines = 1,
-    }) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        key: Key(key),
-        controller: c,
-        keyboardType: keyboard,
-        maxLines: maxLines,
-        decoration: InputDecoration(labelText: label, hintText: hint),
-        validator: needed ? required : null,
-      ),
+    }) => TextFormField(
+      key: Key(key),
+      controller: c,
+      keyboardType: keyboard,
+      maxLines: maxLines,
+      decoration: InputDecoration(labelText: label, hintText: hint),
+      validator: needed ? required : null,
     );
+    // The column adds a field gap around it; the extra top padding makes a
+    // new group stand apart from the one before.
     Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: 8, bottom: 12),
+      padding: const EdgeInsets.only(top: AppSpace.section - AppSpace.field),
       child: Text(text, style: theme.textTheme.titleMedium),
     );
 
@@ -388,131 +388,137 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (widget.start?.reviewNote != null)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(l10n.regOfficeNote(widget.start!.reviewNote!)),
-              ),
-            ),
-          heading(l10n.regPersonal),
-          field('reg-first', _first, l10n.devoteeFirstName, needed: true),
-          field('reg-middle', _middle, l10n.devoteeMiddleName),
-          field('reg-surname', _surname, l10n.devoteeSurname, needed: true),
-          field('reg-father', _father, l10n.devoteeFather),
-          Text(l10n.devoteeGender),
-          const SizedBox(height: 4),
-          SegmentedButton<String>(
-            key: const Key('reg-gender'),
-            emptySelectionAllowed: true,
-            segments: [
-              ButtonSegment(value: 'male', label: Text(l10n.genderMale)),
-              ButtonSegment(value: 'female', label: Text(l10n.genderFemale)),
-            ],
-            selected: {?_gender},
-            onSelectionChanged: (s) => setState(() => _gender = s.firstOrNull),
-          ),
-          ListTile(
-            key: const Key('reg-dob'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.devoteeDob),
-            subtitle: Text(
-              _dob == null ? '—' : DateFormat.yMMMd(lang).format(_dob!),
-            ),
-            trailing: const Icon(Icons.calendar_today_outlined),
-            onTap: _pickDob,
-          ),
-          heading(l10n.regContact),
-          field(
-            'reg-mobile',
-            _mobile,
-            l10n.contactMobile,
-            needed: true,
-            keyboard: TextInputType.phone,
-          ),
-          field(
-            'reg-email',
-            _email,
-            l10n.regEmailOptional,
-            keyboard: TextInputType.emailAddress,
-          ),
-          heading(l10n.regHome),
-          Text(l10n.regHomeHelp, style: theme.textTheme.bodySmall),
-          ListTile(
-            key: const Key('reg-place'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.addressPlace),
-            subtitle: Text(_placeName ?? l10n.addressPickPlace),
-            trailing: const Icon(Icons.search),
-            onTap: _pickPlace,
-          ),
-          DropdownButtonFormField<HouseOwnership>(
-            key: const Key('reg-ownership'),
-            initialValue: _ownership,
-            decoration: InputDecoration(labelText: l10n.addressOwnership),
-            items: [
-              for (final o in HouseOwnership.values)
-                DropdownMenuItem(
-                  value: o,
-                  child: Text(ownershipLabel(l10n, o)),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpace.field,
+            children: [
+              if (widget.start?.reviewNote != null)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(l10n.regOfficeNote(widget.start!.reviewNote!)),
+                  ),
                 ),
-            ],
-            onChanged: (o) => setState(() => _ownership = o),
-          ),
-          const SizedBox(height: 12),
-          field('reg-address', _address, l10n.addressFull, maxLines: 2),
-          field('reg-landmark', _landmark, l10n.addressLandmark),
-          field(
-            'reg-pin',
-            _pin,
-            l10n.addressPostalCode,
-            keyboard: TextInputType.number,
-          ),
-          DropdownButtonFormField<String?>(
-            key: const Key('reg-branch'),
-            initialValue: branches.any((b) => b.id == _branchId)
-                ? _branchId
-                : null,
-            decoration: InputDecoration(labelText: l10n.regBranch),
-            items: [
-              DropdownMenuItem(value: null, child: Text(l10n.regBranchUnknown)),
-              for (final b in branches)
-                DropdownMenuItem(value: b.id, child: Text(b.label(lang))),
-            ],
-            onChanged: (v) => setState(() => _branchId = v),
-          ),
-          const SizedBox(height: 12),
-          field(
-            'reg-family-note',
-            _familyNote,
-            l10n.regFamilyNote,
-            hint: l10n.regFamilyNoteHint,
-            maxLines: 2,
-          ),
-          CheckboxListTile(
-            key: const Key('reg-consent'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: _consent,
-            onChanged: (v) => setState(() => _consent = v ?? false),
-            title: Text(widget.consent?.body(lang) ?? l10n.regConsent),
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                _error!,
-                key: const Key('reg-error'),
-                style: TextStyle(color: theme.colorScheme.error),
+              heading(l10n.regPersonal),
+              field('reg-first', _first, l10n.devoteeFirstName, needed: true),
+              field('reg-middle', _middle, l10n.devoteeMiddleName),
+              field('reg-surname', _surname, l10n.devoteeSurname, needed: true),
+              field('reg-father', _father, l10n.devoteeFather),
+              Text(l10n.devoteeGender, style: theme.textTheme.bodySmall),
+              SegmentedButton<String>(
+                key: const Key('reg-gender'),
+                emptySelectionAllowed: true,
+                segments: [
+                  ButtonSegment(value: 'male', label: Text(l10n.genderMale)),
+                  ButtonSegment(
+                    value: 'female',
+                    label: Text(l10n.genderFemale),
+                  ),
+                ],
+                selected: {?_gender},
+                onSelectionChanged: (s) =>
+                    setState(() => _gender = s.firstOrNull),
               ),
-            ),
-          const SizedBox(height: 8),
-          FilledButton(
-            key: const Key('reg-submit'),
-            onPressed: _busy ? null : _submit,
-            child: Text(l10n.regSubmit),
+              ListTile(
+                key: const Key('reg-dob'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.devoteeDob),
+                subtitle: Text(
+                  _dob == null ? '—' : DateFormat.yMMMd(lang).format(_dob!),
+                ),
+                trailing: const Icon(Icons.calendar_today_outlined),
+                onTap: _pickDob,
+              ),
+              heading(l10n.regContact),
+              field(
+                'reg-mobile',
+                _mobile,
+                l10n.contactMobile,
+                needed: true,
+                keyboard: TextInputType.phone,
+              ),
+              field(
+                'reg-email',
+                _email,
+                l10n.regEmailOptional,
+                keyboard: TextInputType.emailAddress,
+              ),
+              heading(l10n.regHome),
+              Text(l10n.regHomeHelp, style: theme.textTheme.bodySmall),
+              ListTile(
+                key: const Key('reg-place'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.addressPlace),
+                subtitle: Text(_placeName ?? l10n.addressPickPlace),
+                trailing: const Icon(Icons.search),
+                onTap: _pickPlace,
+              ),
+              DropdownButtonFormField<HouseOwnership>(
+                key: const Key('reg-ownership'),
+                initialValue: _ownership,
+                decoration: InputDecoration(labelText: l10n.addressOwnership),
+                items: [
+                  for (final o in HouseOwnership.values)
+                    DropdownMenuItem(
+                      value: o,
+                      child: Text(ownershipLabel(l10n, o)),
+                    ),
+                ],
+                onChanged: (o) => setState(() => _ownership = o),
+              ),
+              field('reg-address', _address, l10n.addressFull, maxLines: 2),
+              field('reg-landmark', _landmark, l10n.addressLandmark),
+              field(
+                'reg-pin',
+                _pin,
+                l10n.addressPostalCode,
+                keyboard: TextInputType.number,
+              ),
+              DropdownButtonFormField<String?>(
+                key: const Key('reg-branch'),
+                initialValue: branches.any((b) => b.id == _branchId)
+                    ? _branchId
+                    : null,
+                decoration: InputDecoration(labelText: l10n.regBranch),
+                items: [
+                  DropdownMenuItem(
+                    value: null,
+                    child: Text(l10n.regBranchUnknown),
+                  ),
+                  for (final b in branches)
+                    DropdownMenuItem(value: b.id, child: Text(b.label(lang))),
+                ],
+                onChanged: (v) => setState(() => _branchId = v),
+              ),
+              field(
+                'reg-family-note',
+                _familyNote,
+                l10n.regFamilyNote,
+                hint: l10n.regFamilyNoteHint,
+                maxLines: 2,
+              ),
+              CheckboxListTile(
+                key: const Key('reg-consent'),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: _consent,
+                onChanged: (v) => setState(() => _consent = v ?? false),
+                title: Text(widget.consent?.body(lang) ?? l10n.regConsent),
+              ),
+              if (_error != null)
+                Text(
+                  _error!,
+                  key: const Key('reg-error'),
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              FilledButton(
+                key: const Key('reg-submit'),
+                onPressed: _busy ? null : _submit,
+                child: Text(l10n.regSubmit),
+              ),
+              const SizedBox(height: 24),
+            ],
           ),
-          const SizedBox(height: 24),
         ],
       ),
     );

@@ -141,12 +141,9 @@ class _MfaScreenState extends ConsumerState<MfaScreen> {
                 LengthLimitingTextInputFormatter(6),
               ],
               onSubmitted: (_) => _busy ? null : _verify(s.factorId),
-              decoration: InputDecoration(
-                labelText: l10n.codeLabel,
-                border: const OutlineInputBorder(),
-              ),
+              decoration: InputDecoration(labelText: l10n.codeLabel),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
             FilledButton(
               key: const Key('totp-verify'),
               onPressed: _busy ? null : () => _verify(s.factorId),

@@ -13,6 +13,7 @@ import '../../core/auth/permissions.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
+import '../../app/theme.dart';
 
 String auditActionLabel(AppLocalizations l10n, String action) =>
     switch (action) {
@@ -461,6 +462,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
       ),
       child: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -468,7 +470,6 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               l10n.auditFilters,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 12),
             if (users != null)
               DropdownButtonFormField<String?>(
                 key: const Key('audit-filter-person'),
@@ -503,7 +504,6 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                   _actorName = null;
                 }),
               ),
-            const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
               key: const Key('audit-filter-action'),
               initialValue: _action,
@@ -522,7 +522,6 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               ],
               onChanged: (v) => setState(() => _action = v),
             ),
-            const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
               key: const Key('audit-filter-table'),
               initialValue: _table,
@@ -543,13 +542,11 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               ],
               onChanged: (v) => setState(() => _table = v),
             ),
-            const SizedBox(height: 12),
             TextField(
               key: const Key('audit-filter-record'),
               controller: _record,
               decoration: InputDecoration(labelText: l10n.auditFilterRecord),
             ),
-            const SizedBox(height: 4),
             ListTile(
               key: const Key('audit-filter-dates'),
               contentPadding: EdgeInsets.zero,
@@ -569,7 +566,6 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
                     ),
               onTap: _pickDates,
             ),
-            const SizedBox(height: 12),
             Row(
               children: [
                 TextButton(

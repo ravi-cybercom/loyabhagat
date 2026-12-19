@@ -60,7 +60,6 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                       decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.search),
                         hintText: l10n.usersSearch,
-                        border: const OutlineInputBorder(),
                       ),
                       onChanged: (v) => setState(() => _query = v),
                     ),
@@ -165,6 +164,7 @@ class _InviteUserDialogState extends ConsumerState<InviteUserDialog> {
       title: Text(l10n.inviteTitle),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -178,7 +178,6 @@ class _InviteUserDialogState extends ConsumerState<InviteUserDialog> {
               controller: _name,
               decoration: InputDecoration(labelText: l10n.inviteName),
             ),
-            const SizedBox(height: 16),
             Text(l10n.userRoles, style: Theme.of(context).textTheme.labelLarge),
             ...switch (roles) {
               AsyncValue(:final value?) => [

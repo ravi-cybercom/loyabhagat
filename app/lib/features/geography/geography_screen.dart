@@ -7,6 +7,7 @@ import '../../core/geo/geo_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import 'geo_widgets.dart';
+import '../../app/theme.dart';
 
 /// Geography manager (ADM-02): browse the tree one level at a time; add,
 /// rename, move and turn places off or on. Places are never deleted.
@@ -299,6 +300,7 @@ class _PlaceDialogState extends State<PlaceDialog> {
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           children: [
             if (widget.initial == null && widget.levels.length > 1)

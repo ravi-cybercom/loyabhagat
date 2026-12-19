@@ -7,6 +7,7 @@ import '../../core/settings/settings_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
+import '../../app/theme.dart';
 
 final _versionPattern = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$');
 
@@ -225,6 +226,7 @@ class _MapStartDialogState extends State<_MapStartDialog> {
       content: Form(
         key: _form,
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           children: [
             TextFormField(
@@ -321,6 +323,7 @@ class _ConsentDialogState extends State<_ConsentDialog> {
         key: _form,
         child: SingleChildScrollView(
           child: Column(
+            spacing: AppSpace.field,
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -351,7 +354,6 @@ class _ConsentDialogState extends State<_ConsentDialog> {
                 decoration: InputDecoration(labelText: l10n.setConsentGu),
                 validator: body,
               ),
-              const SizedBox(height: 12),
               Text(l10n.setConsentConfirm),
             ],
           ),

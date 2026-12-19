@@ -49,7 +49,7 @@ class FamilyHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(16, action == null ? 20 : 8, 8, 4),
+    padding: EdgeInsets.fromLTRB(16, action == null ? 32 : 20, 8, 8),
     child: Row(
       children: [
         Expanded(child: Text(title, style: AppTheme.sectionStyle(context))),
@@ -266,6 +266,7 @@ class _FamilyFormDialogState extends ConsumerState<FamilyFormDialog> {
       title: Text(f == null ? l10n.familyNew : l10n.familyEdit),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -280,7 +281,6 @@ class _FamilyFormDialogState extends ConsumerState<FamilyFormDialog> {
               controller: _nameGu,
               decoration: InputDecoration(labelText: l10n.familyNameGu),
             ),
-            const SizedBox(height: 8),
             switch (branches) {
               AsyncValue(:final value?) => DropdownButtonFormField<String>(
                 key: const Key('family-branch'),
@@ -300,7 +300,6 @@ class _FamilyFormDialogState extends ConsumerState<FamilyFormDialog> {
               _ => const LinearProgressIndicator(),
             },
             if (f != null && f.members.isNotEmpty) ...[
-              const SizedBox(height: 8),
               DropdownButtonFormField<String?>(
                 key: const Key('family-head'),
                 initialValue: _headId,
@@ -372,6 +371,7 @@ class _MembershipChoiceDialogState extends State<MembershipChoiceDialog> {
     return AlertDialog(
       title: Text(widget.name),
       content: Column(
+        spacing: AppSpace.field,
         mainAxisSize: MainAxisSize.min,
         children: [
           DropdownButtonFormField<String>(

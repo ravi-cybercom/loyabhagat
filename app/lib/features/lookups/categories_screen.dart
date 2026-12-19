@@ -142,7 +142,7 @@ class _CategoryList extends ConsumerWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
           child: Text(l10n.categoriesHint),
         ),
         Expanded(

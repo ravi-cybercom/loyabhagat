@@ -275,8 +275,14 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
         key: _formKey,
         child: SingleChildScrollView(
           key: const Key('devotee-form-scroll'),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.page,
+            AppSpace.sm,
+            AppSpace.page,
+            120,
+          ),
           child: Column(
+            spacing: AppSpace.field,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (_busy) const LinearProgressIndicator(),
@@ -485,9 +491,13 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
     final mobile = r.type == ContactType.mobile;
     return Card(
       key: ObjectKey(r),
-      margin: const EdgeInsets.symmetric(vertical: 4),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.md,
+          AppSpace.sm,
+          AppSpace.xs,
+          AppSpace.sm,
+        ),
         child: Column(
           children: [
             Row(
@@ -590,7 +600,8 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
     final all = ref.watch(languagesProvider);
     return switch (all) {
       AsyncValue(:final value?) => Wrap(
-        spacing: 8,
+        spacing: AppSpace.sm,
+        runSpacing: AppSpace.sm,
         children: [
           for (final l in value)
             FilterChip(
@@ -648,7 +659,9 @@ class _Heading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 20, bottom: 4),
+    // The column adds a field gap on each side; this makes the gap above a
+    // new group twice the gap between its fields.
+    padding: const EdgeInsets.only(top: AppSpace.section - AppSpace.field),
     child: Text(text, style: AppTheme.sectionStyle(context)),
   );
 }

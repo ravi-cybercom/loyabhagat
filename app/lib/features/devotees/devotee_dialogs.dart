@@ -9,6 +9,7 @@ import '../../core/devotee/devotee_providers.dart';
 import '../../core/geo/geo_models.dart' show localName;
 import '../../l10n/generated/app_localizations.dart';
 import '../geography/geo_widgets.dart';
+import '../../app/theme.dart';
 
 /// Asks for a reason and returns it, or null if cancelled.
 class ReasonDialog extends StatefulWidget {
@@ -52,11 +53,11 @@ class _ReasonDialogState extends State<ReasonDialog> {
     return AlertDialog(
       title: Text(widget.title),
       content: Column(
+        spacing: AppSpace.field,
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(widget.message),
-          const SizedBox(height: 12),
           TextField(
             key: const Key('reason'),
             controller: _reason,
@@ -161,6 +162,7 @@ class _ChangeBranchDialogState extends ConsumerState<ChangeBranchDialog> {
       title: Text(l10n.devoteeChangeBranch),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -183,7 +185,6 @@ class _ChangeBranchDialogState extends ConsumerState<ChangeBranchDialog> {
               AsyncValue(:final error?) => Text('$error'),
               _ => const LinearProgressIndicator(),
             },
-            const SizedBox(height: 8),
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(l10n.devoteeMoveFrom),
