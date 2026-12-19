@@ -29,8 +29,11 @@ dashboard or in environment variables only.
 1. **Email codes**
    - Authentication → Sign In / Providers → Email: enabled. Confirm email can
      stay on.
-   - Authentication → Emails → Templates → **Magic Link** and **Confirm
-     signup**: replace the link with the code, for example
+   - With Supabase's **default email**, the message holds a link. Tapping it
+     on the phone opens the app (`org.loyabhagat.app://login-callback`) and
+     signs in; this needs the redirect URL in step 3. Nothing else to set.
+   - Optional, needs custom SMTP: Authentication → Emails → Templates →
+     **Magic Link** and **Confirm signup**: replace the link with the code, for example
      `Your sign-in code is {{ .Token }}`. (The local template is in
      `supabase/templates/email-code.html`.)
    - **Email delivery:** Supabase's built-in email sends only to members of
@@ -48,7 +51,7 @@ dashboard or in environment variables only.
      public launch, Google's verification of the consent screen.
 3. **Redirect URL for the app**
    - Authentication → URL Configuration → Redirect URLs: add
-     `org.loyabhagat.app://login-callback`. Google sign-in returns to the app
+     `org.loyabhagat.app://login-callback`. Google sign-in and the email link return to the app
      through this link (registered in `app/android/app/src/main/AndroidManifest.xml`).
 4. **Authenticator app (TOTP)**: on by default on every project, free.
 5. **Server function**: deploy the user-management function once, and after

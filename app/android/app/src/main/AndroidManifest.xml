@@ -29,7 +29,7 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- Google sign-in returns here (see supabase_auth_repository.dart). -->
+            <!-- Google sign-in and the email sign-in link return here (see supabase_auth_repository.dart). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
