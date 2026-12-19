@@ -22,8 +22,8 @@
   "signInWithGoogle": "Continue with Google",
   "signInOr": "or",
   "signInEmailLabel": "Email",
-  "signInSendCode": "Email me a sign-in code",
-  "signInCodeSent": "We sent a 6-digit code to {email}. Enter it below.",
+  "signInSendCode": "Email me a sign-in link",
+  "signInCodeSent": "We sent an email to {email}. Open it on this phone and tap the link to sign in. If the email has a 6-digit code instead, enter it below.",
   "@signInCodeSent": {
     "placeholders": {
       "email": {
@@ -33,7 +33,7 @@
   },
   "codeLabel": "6-digit code",
   "signInVerify": "Sign in",
-  "signInResend": "Send a new code",
+  "signInResend": "Send the email again",
   "signInUseOtherEmail": "Use a different email",
   "errorInvalidEmail": "Enter a valid email address.",
   "errorInvalidCode": "Enter the 6-digit code.",

@@ -6,9 +6,9 @@ import '../errors/app_exception.dart';
 import 'auth_repository.dart';
 import 'user_profile.dart';
 
-/// Deep link that Google sign-in returns to. Registered in
-/// android/app/src/main/AndroidManifest.xml and in Supabase Auth's
-/// redirect URLs.
+/// Deep link that Google sign-in and the email sign-in link return to.
+/// Registered in android/app/src/main/AndroidManifest.xml and in Supabase
+/// Auth's redirect URLs.
 const authRedirectUrl = 'org.loyabhagat.app://login-callback';
 
 class SupabaseAuthRepository implements AuthRepository {
@@ -50,8 +50,16 @@ class SupabaseAuthRepository implements AuthRepository {
   );
 
   @override
-  Future<void> sendEmailCode(String email) =>
-      _guard(() => _auth.signInWithOtp(email: email, shouldCreateUser: true));
+  Future<void> sendEmailCode(String email) => _guard(
+    // Supabase's default email holds a link; tapping it on this phone opens
+    // the app through the deep link and signs in. A custom template can
+    // send {{ .Token }} instead, which verifyEmailCode accepts.
+    () => _auth.signInWithOtp(
+      email: email,
+      shouldCreateUser: true,
+      emailRedirectTo: authRedirectUrl,
+    ),
+  );
 
   @override
   Future<void> verifyEmailCode({required String email, required String code}) =>

@@ -6,7 +6,8 @@ import '../../core/auth/auth_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 
-/// Sign in with Google, or with a 6-digit code sent by email.
+/// Sign in with Google, or by email: a link that opens the app, or a 6-digit
+/// code when the email template sends one.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
