@@ -8,6 +8,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import 'permission_picker.dart';
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 class RolesScreen extends ConsumerWidget {
   const RolesScreen({super.key});
@@ -289,11 +290,7 @@ class _CreateRoleDialogState extends ConsumerState<_CreateRoleDialog> {
             value: _requiresMfa,
             onChanged: (v) => setState(() => _requiresMfa = v),
           ),
-          if (_error != null)
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+          if (_error != null) FormError(_error!),
         ],
       ),
       actions: [

@@ -1,10 +1,10 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/lifecycle/lifecycle_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import 'lifecycle_labels.dart';
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 /// DEV-09: date of death (approximate allowed), place and notes. Returns the
 /// draft once the user has also confirmed, or null.
@@ -43,21 +43,6 @@ class _MarkDeceasedDialogState extends State<MarkDeceasedDialog> {
   DateTime get _today {
     final n = widget.today ?? DateTime.now();
     return DateTime(n.year, n.month, n.day);
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _date ?? _today,
-      firstDate: widget.dateOfBirth ?? DateTime(1900),
-      lastDate: _today,
-    );
-    if (picked != null) {
-      setState(() {
-        _date = picked;
-        _missing = false;
-      });
-    }
   }
 
   Future<void> _submit() async {
@@ -111,26 +96,20 @@ class _MarkDeceasedDialogState extends State<MarkDeceasedDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.devoteeName, style: theme.textTheme.titleMedium),
-            ListTile(
-              key: const Key('deceased-date'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_outlined),
-              title: Text(l10n.lifeDateOfDeath),
-              subtitle: Text(
-                _date == null
-                    ? l10n.lifeChooseDate
-                    : DateFormat.yMMMd().format(_date!),
-                style: _missing
-                    ? TextStyle(color: theme.colorScheme.error)
-                    : null,
-              ),
-              onTap: _pickDate,
+            DateField(
+              fieldKey: const Key('deceased-date'),
+              label: l10n.lifeDateOfDeath,
+              value: _date,
+              emptyText: l10n.lifeChooseDate,
+              errorText: _missing ? l10n.lifeDateRequired : null,
+              firstDate: widget.dateOfBirth,
+              lastDate: _today,
+              canClear: false,
+              onChanged: (d) => setState(() {
+                _date = d;
+                _missing = false;
+              }),
             ),
-            if (_missing)
-              Text(
-                l10n.lifeDateRequired,
-                style: TextStyle(color: theme.colorScheme.error),
-              ),
             CheckboxListTile(
               key: const Key('deceased-approximate'),
               contentPadding: EdgeInsets.zero,

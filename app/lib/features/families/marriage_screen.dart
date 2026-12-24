@@ -14,6 +14,7 @@ import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart' show languageOf;
 import 'family_widgets.dart';
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 /// Records a marriage (FAM-05) for the devotee whose profile it was opened
 /// from. In one step it adds husband and wife, can move the moving spouse
@@ -397,11 +398,7 @@ class _MarriageFormState extends ConsumerState<_MarriageForm> {
                 onChanged: (v) => setState(() => _newBranchId = v),
               ),
               if (_error != null)
-                Text(
-                  _error!,
-                  key: const Key('marriage-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
+                FormError(_error!, key: const Key('marriage-error')),
               FilledButton(
                 key: const Key('marriage-save'),
                 onPressed: _busy ? null : _save,

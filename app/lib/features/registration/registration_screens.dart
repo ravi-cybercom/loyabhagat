@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/address/address_models.dart';
@@ -17,6 +16,7 @@ import '../addresses/address_labels.dart';
 import '../geography/geo_widgets.dart';
 import 'request_labels.dart';
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 /// Home for someone signed in who is not a devotee or staff member yet:
 /// the registration status (REG-02), or the way to start one.
@@ -424,7 +424,7 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n.devoteeDob),
                 subtitle: Text(
-                  _dob == null ? '—' : DateFormat.yMMMd(lang).format(_dob!),
+                  _dob == null ? '—' : dateFormatOf(context).format(_dob!),
                 ),
                 trailing: const Icon(Icons.calendar_today_outlined),
                 onTap: _pickDob,

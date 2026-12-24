@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/address/address_models.dart';
@@ -19,6 +18,7 @@ import '../geography/geo_widgets.dart';
 import 'registration_screens.dart';
 import 'request_labels.dart';
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 /// Home for a devotee: their own record (without staff notes) and the
 /// requests they sent (REG-05).
@@ -167,7 +167,7 @@ class _SentRequestTile extends ConsumerWidget {
             ),
             Text(summary),
             Text(
-              l10n.requestSentOn(DateFormat.yMMMd(lang).format(r.submittedAt)),
+              l10n.requestSentOn(dateFormatOf(context).format(r.submittedAt)),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             if (r.reviewNote != null) Text(l10n.regOfficeNote(r.reviewNote!)),
@@ -712,14 +712,7 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
               decoration: InputDecoration(labelText: l10n.linkMobile),
             ),
             if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  key: const Key('link-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+              FormError(_error!, key: const Key('link-error')),
           ],
         ),
       ),

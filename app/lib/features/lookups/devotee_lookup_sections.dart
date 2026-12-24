@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/geo/geo_models.dart' show localName;
@@ -12,25 +11,7 @@ import '../geography/geo_widgets.dart' show languageOf;
 import 'lookup_dialogs.dart';
 import 'lookup_labels.dart';
 import 'sant_screens.dart' show SantAvatar;
-import '../../app/theme.dart';
-
-class _Header extends StatelessWidget {
-  const _Header(this.title, {this.action});
-
-  final String title;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(16, action == null ? 32 : 20, 8, 8),
-    child: Row(
-      children: [
-        Expanded(child: Text(title, style: AppTheme.sectionStyle(context))),
-        ?action,
-      ],
-    ),
-  );
-}
+import '../../shared/ui.dart';
 
 Future<void> _run(
   BuildContext context,
@@ -47,8 +28,9 @@ Future<void> _run(
   }
 }
 
-String _range(AppLocalizations l10n, DateTime from, DateTime? to) {
-  final d = DateFormat.yMMMd();
+String _range(BuildContext context, DateTime from, DateTime? to) {
+  final l10n = AppLocalizations.of(context);
+  final d = dateFormatOf(context);
   return to == null
       ? l10n.devoteeSince(d.format(from))
       : l10n.devoteeFromTo(d.format(from), d.format(to));
@@ -104,16 +86,23 @@ class CategorySection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final lang = languageOf(context);
-    final info = ref.watch(devoteeCategoryProvider(devoteeId)).value;
-    if (info == null) return const SizedBox.shrink();
+    final loaded = ref.watch(devoteeCategoryProvider(devoteeId));
+    final info = loaded.value;
+    if (info == null) {
+      return SectionLoader(
+        value: loaded,
+        title: l10n.categoryTitle,
+        onRetry: () => ref.invalidate(devoteeCategoryProvider(devoteeId)),
+        builder: (_) => const SizedBox.shrink(),
+      );
+    }
     final current = info.current;
     final past = info.history.where((h) => !h.isOpen).toList();
 
-    return Column(
+    return SectionCard(
       key: const Key('category-section'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      title: l10n.categoryTitle,
       children: [
-        _Header(l10n.categoryTitle),
         ListTile(
           key: const Key('category-current'),
           leading: const Icon(Icons.label_outline),
@@ -124,7 +113,7 @@ class CategorySection extends ConsumerWidget {
           ),
           subtitle: current == null
               ? null
-              : Text(_range(l10n, current.validFrom, null)),
+              : Text(_range(context, current.validFrom, null)),
           trailing: info.canChange
               ? TextButton(
                   key: const Key('category-change'),
@@ -140,11 +129,10 @@ class CategorySection extends ConsumerWidget {
             children: [
               for (final h in past)
                 ListTile(
-                  dense: true,
                   title: Text(localName(h.name, h.nameGu, lang)),
                   subtitle: Text(
                     [
-                      _range(l10n, h.validFrom, h.validTo),
+                      _range(context, h.validFrom, h.validTo),
                       if (h.endReason != null) h.endReason!,
                     ].join(', '),
                   ),
@@ -276,11 +264,18 @@ class SantSevaSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    return SectionLoader(
+      value: ref.watch(devoteeSantSevaProvider(devoteeId)),
+      title: l10n.devoteeSantsTitle,
+      onRetry: () => _refresh(ref),
+      builder: (info) => _section(context, ref, info),
+    );
+  }
+
+  Widget _section(BuildContext context, WidgetRef ref, SantSevaInfo info) {
+    final l10n = AppLocalizations.of(context);
     final lang = languageOf(context);
-    final info = ref.watch(devoteeSantSevaProvider(devoteeId)).value;
-    if (info == null || (info.isEmpty && !info.canEdit)) {
-      return const SizedBox.shrink();
-    }
+    if (info.isEmpty && !info.canEdit) return const SizedBox.shrink();
     final repo = ref.read(lookupsRepositoryProvider);
     final sants = info.sants.where((s) => s.isOpen).toList();
     final sevas = info.sevas.where((s) => s.isOpen).toList();
@@ -291,8 +286,8 @@ class SantSevaSection extends ConsumerWidget {
       key: const Key('sant-seva-section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Header(
-          l10n.devoteeSantsTitle,
+        SectionCard(
+          title: l10n.devoteeSantsTitle,
           action: info.canEdit
               ? TextButton.icon(
                   key: const Key('devotee-sant-add'),
@@ -301,37 +296,39 @@ class SantSevaSection extends ConsumerWidget {
                   onPressed: () => _addSant(context, ref, info),
                 )
               : null,
-        ),
-        if (sants.isEmpty) ListTile(dense: true, title: Text(l10n.santNone)),
-        for (final s in sants)
-          ListTile(
-            key: Key('devotee-sant-${s.linkId}'),
-            leading: SantAvatar(photoPath: s.photo?.thumbPath),
-            title: Text(
-              santDisplayName(
-                name: s.name,
-                nameGu: s.nameGu,
-                title: s.title,
-                lang: lang,
+          children: [
+            if (sants.isEmpty) EmptyRow(l10n.santNone),
+            for (final s in sants)
+              ListTile(
+                key: Key('devotee-sant-${s.linkId}'),
+                leading: SantAvatar(photoPath: s.photo?.thumbPath),
+                title: Text(
+                  santDisplayName(
+                    name: s.name,
+                    nameGu: s.nameGu,
+                    title: s.title,
+                    lang: lang,
+                  ),
+                ),
+                subtitle: Text(_range(context, s.validFrom, null)),
+                trailing: info.canEdit
+                    ? IconButton(
+                        key: Key('devotee-sant-end-${s.linkId}'),
+                        tooltip: l10n.linkEnd,
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: () => _end(
+                          context,
+                          ref,
+                          name: s.name,
+                          end: (r) => repo.endDevoteeSant(s.linkId, reason: r),
+                        ),
+                      )
+                    : null,
               ),
-            ),
-            subtitle: Text(_range(l10n, s.validFrom, null)),
-            trailing: info.canEdit
-                ? IconButton(
-                    key: Key('devotee-sant-end-${s.linkId}'),
-                    tooltip: l10n.linkEnd,
-                    icon: const Icon(Icons.remove_circle_outline),
-                    onPressed: () => _end(
-                      context,
-                      ref,
-                      name: s.name,
-                      end: (r) => repo.endDevoteeSant(s.linkId, reason: r),
-                    ),
-                  )
-                : null,
-          ),
-        _Header(
-          l10n.devoteeSevaTitle,
+          ],
+        ),
+        SectionCard(
+          title: l10n.devoteeSevaTitle,
           action: info.canEdit
               ? TextButton.icon(
                   key: const Key('devotee-seva-add'),
@@ -340,91 +337,96 @@ class SantSevaSection extends ConsumerWidget {
                   onPressed: () => _addSeva(context, ref, info),
                 )
               : null,
+          children: [
+            if (sevas.isEmpty) EmptyRow(l10n.sevaNone),
+            for (final s in sevas)
+              ListTile(
+                key: Key('devotee-seva-${s.linkId}'),
+                leading: const Icon(Icons.volunteer_activism_outlined),
+                title: Text(localName(s.name, s.nameGu, lang)),
+                subtitle: Text(
+                  [
+                    if (s.level != null) sevaLevelLabel(l10n, s.level),
+                    _range(context, s.validFrom, null),
+                  ].join(', '),
+                ),
+                onTap: info.canEdit
+                    ? () async {
+                        final picked = await showSevaLevelDialog(
+                          context,
+                          title: l10n.sevaLevel,
+                          current: s.level,
+                        );
+                        if (picked == null ||
+                            picked.level == s.level ||
+                            !context.mounted) {
+                          return;
+                        }
+                        await _run(
+                          context,
+                          () =>
+                              repo.setDevoteeSevaLevel(s.linkId, picked.level),
+                          () => _refresh(ref),
+                          l10n.saved,
+                        );
+                      }
+                    : null,
+                trailing: info.canEdit
+                    ? IconButton(
+                        key: Key('devotee-seva-end-${s.linkId}'),
+                        tooltip: l10n.linkEnd,
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: () => _end(
+                          context,
+                          ref,
+                          name: s.name,
+                          end: (r) => repo.endDevoteeSeva(s.linkId, reason: r),
+                        ),
+                      )
+                    : null,
+              ),
+          ],
         ),
-        if (sevas.isEmpty) ListTile(dense: true, title: Text(l10n.sevaNone)),
-        for (final s in sevas)
-          ListTile(
-            key: Key('devotee-seva-${s.linkId}'),
-            leading: const Icon(Icons.volunteer_activism_outlined),
-            title: Text(localName(s.name, s.nameGu, lang)),
-            subtitle: Text(
-              [
-                if (s.level != null) sevaLevelLabel(l10n, s.level),
-                _range(l10n, s.validFrom, null),
-              ].join(', '),
-            ),
-            onTap: info.canEdit
-                ? () async {
-                    final picked = await showSevaLevelDialog(
-                      context,
-                      title: l10n.sevaLevel,
-                      current: s.level,
-                    );
-                    if (picked == null ||
-                        picked.level == s.level ||
-                        !context.mounted) {
-                      return;
-                    }
-                    await _run(
-                      context,
-                      () => repo.setDevoteeSevaLevel(s.linkId, picked.level),
-                      () => _refresh(ref),
-                      l10n.saved,
-                    );
-                  }
-                : null,
-            trailing: info.canEdit
-                ? IconButton(
-                    key: Key('devotee-seva-end-${s.linkId}'),
-                    tooltip: l10n.linkEnd,
-                    icon: const Icon(Icons.remove_circle_outline),
-                    onPressed: () => _end(
-                      context,
-                      ref,
-                      name: s.name,
-                      end: (r) => repo.endDevoteeSeva(s.linkId, reason: r),
-                    ),
-                  )
-                : null,
-          ),
         if (pastSants.isNotEmpty || pastSevas.isNotEmpty)
-          ExpansionTile(
-            key: const Key('sant-seva-history'),
-            title: Text(
-              l10n.santSevaHistory(pastSants.length + pastSevas.length),
-            ),
+          SectionCard(
             children: [
-              for (final s in pastSants)
-                ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.self_improvement),
-                  title: Text(
-                    santDisplayName(
-                      name: s.name,
-                      nameGu: s.nameGu,
-                      title: s.title,
-                      lang: lang,
+              ExpansionTile(
+                key: const Key('sant-seva-history'),
+                title: Text(
+                  l10n.santSevaHistory(pastSants.length + pastSevas.length),
+                ),
+                children: [
+                  for (final s in pastSants)
+                    ListTile(
+                      leading: const Icon(Icons.self_improvement),
+                      title: Text(
+                        santDisplayName(
+                          name: s.name,
+                          nameGu: s.nameGu,
+                          title: s.title,
+                          lang: lang,
+                        ),
+                      ),
+                      subtitle: Text(
+                        [
+                          _range(context, s.validFrom, s.validTo),
+                          if (s.endReason != null) s.endReason!,
+                        ].join(', '),
+                      ),
                     ),
-                  ),
-                  subtitle: Text(
-                    [
-                      _range(l10n, s.validFrom, s.validTo),
-                      if (s.endReason != null) s.endReason!,
-                    ].join(', '),
-                  ),
-                ),
-              for (final s in pastSevas)
-                ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.volunteer_activism_outlined),
-                  title: Text(localName(s.name, s.nameGu, lang)),
-                  subtitle: Text(
-                    [
-                      _range(l10n, s.validFrom, s.validTo),
-                      if (s.endReason != null) s.endReason!,
-                    ].join(', '),
-                  ),
-                ),
+                  for (final s in pastSevas)
+                    ListTile(
+                      leading: const Icon(Icons.volunteer_activism_outlined),
+                      title: Text(localName(s.name, s.nameGu, lang)),
+                      subtitle: Text(
+                        [
+                          _range(context, s.validFrom, s.validTo),
+                          if (s.endReason != null) s.endReason!,
+                        ].join(', '),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
       ],

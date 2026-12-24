@@ -901,5 +901,20 @@
   "delFinish": "દૂર કરવાનું પૂરું કરો",
   "delProfileErase": "અંગત માહિતી ભૂંસો",
   "delProfileEraseMessage": "આનો ઉપયોગ ફક્ત ઈમેલ કે ટપાલથી આવેલી વિનંતી માટે કરો. કારણમાં વિનંતીનો સંદર્ભ લખો.",
-  "delErased": "અંગત માહિતી ભૂંસી નાખવામાં આવી છે"
+  "delErased": "અંગત માહિતી ભૂંસી નાખવામાં આવી છે",
+  "cannotOpen": "આ ફોનમાં આ ખોલી શકે એવી કોઈ એપ નથી",
+  "unsavedTitle": "સાચવ્યા વગર બહાર નીકળવું છે?",
+  "unsavedBody": "તમે અહીં કરેલા ફેરફાર સાચવ્યા નથી.",
+  "unsavedLeave": "બહાર નીકળો",
+  "unsavedStay": "ફેરફાર ચાલુ રાખો",
+  "pickerHint": "શોધવા માટે ઓછામાં ઓછા 2 અક્ષર લખો",
+  "devoteePickNoMatch": "કોઈ ભક્ત મળ્યા નથી",
+  "menuGroupReview": "તપાસવાનું",
+  "menuGroupRecords": "રેકોર્ડ",
+  "menuGroupLists": "યાદીઓ",
+  "menuGroupAdmin": "વ્યવસ્થાપન",
+  "menuGroupAccount": "તમારું ખાતું",
+  "contactMobileInvalid": "સાચો મોબાઇલ નંબર લખો",
+  "contactEmailInvalid": "સાચું ઇમેઇલ સરનામું લખો",
+  "pinCodeInvalid": "6 અંકનો પિન કોડ લખો"
 }

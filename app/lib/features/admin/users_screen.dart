@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -8,6 +7,7 @@ import '../../core/admin/admin_models.dart';
 import '../../core/admin/admin_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
+import '../../shared/ui.dart';
 
 class UsersScreen extends ConsumerStatefulWidget {
   const UsersScreen({super.key});
@@ -89,7 +89,9 @@ class _UserTile extends StatelessWidget {
       user.roles.isEmpty ? l10n.userNoRoles : user.roles.join(', '),
       lastLogin == null
           ? l10n.userNeverSignedIn
-          : l10n.userLastLogin(DateFormat.yMMMd().add_jm().format(lastLogin)),
+          : l10n.userLastLogin(
+              dateFormatOf(context).add_jm().format(lastLogin),
+            ),
     ];
     return ListTile(
       leading: CircleAvatar(
@@ -194,14 +196,7 @@ class _InviteUserDialogState extends ConsumerState<InviteUserDialog> {
               AsyncValue(:final error?) => [Text('$error')],
               _ => [const LinearProgressIndicator()],
             },
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+            if (_error != null) FormError(_error!),
           ],
         ),
       ),

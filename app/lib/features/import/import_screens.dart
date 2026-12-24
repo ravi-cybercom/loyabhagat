@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/devotee/devotee_providers.dart';
@@ -17,6 +16,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 /// How a picked file is read. Runs in a background isolate so a large file
 /// does not freeze the screen; tests swap in a direct call.
@@ -146,7 +146,9 @@ class ImportHistoryScreen extends ConsumerWidget {
                             else
                               l10n.impRows(j.totalRows),
                             if (j.createdAt != null)
-                              DateFormat.yMMMd().add_jm().format(j.createdAt!),
+                              dateFormatOf(context)
+                                  .add_jm()
+                                  .format(j.createdAt!),
                             if (!j.mine && j.startedByName != null)
                               l10n.impBy(j.startedByName!),
                           ].join(', '),

@@ -7,6 +7,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart' show languageOf;
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 /// Relationship types (ADM-06): the built-in ones (names only can change)
 /// and ones an admin adds, each with its reverse for a man and a woman.
@@ -272,14 +273,7 @@ class _RelationshipTypeDialogState
                 value: _active,
                 onChanged: (v) => setState(() => _active = v),
               ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+            if (_error != null) FormError(_error!),
           ],
         ),
       ),

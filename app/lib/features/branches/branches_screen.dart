@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -10,6 +9,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
 import '../geography/geography_screen.dart' show runAndReport;
+import '../../shared/ui.dart';
 
 /// Branches (ADM-01): list and add branches.
 class BranchesScreen extends ConsumerWidget {
@@ -129,7 +129,7 @@ class _BranchBody extends ConsumerWidget {
     final lang = languageOf(context);
     final repo = ref.read(geoRepositoryProvider);
     final history = ref.watch(coverageHistoryProvider(branch.id));
-    final dates = DateFormat.yMMMd();
+    final dates = dateFormatOf(context);
     String place(BranchCoverage c) =>
         lang == 'gu' ? (c.fullNameGu ?? c.fullName) : c.fullName;
 

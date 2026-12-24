@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -14,6 +13,7 @@ import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart' show languageOf;
 import '../geography/geography_screen.dart' show runAndReport;
 import 'lookup_dialogs.dart';
+import '../../shared/ui.dart';
 
 /// A round Sant photo, or a plain icon while it loads or when there is none.
 class SantAvatar extends ConsumerWidget {
@@ -259,7 +259,7 @@ class _SantBodyState extends ConsumerState<_SantBody> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final lang = languageOf(context);
-    final dates = DateFormat.yMMMd();
+    final dates = dateFormatOf(context);
     final history = ref.watch(santBranchHistoryProvider(sant.id));
 
     return ListView(

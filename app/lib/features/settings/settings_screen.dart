@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/map/map_point.dart';
@@ -8,6 +7,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 final _versionPattern = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$');
 
@@ -157,7 +157,7 @@ class SettingsScreen extends ConsumerWidget {
                       subtitle: Text(
                         [
                           l10n.setConsentBy(
-                            DateFormat.yMMMd(lang).format(c.publishedAt),
+                            dateFormatOf(context).format(c.publishedAt),
                             c.publishedBy ?? l10n.auditSystem,
                           ),
                           l10n.setConsentAgreed(c.agreed ?? 0),

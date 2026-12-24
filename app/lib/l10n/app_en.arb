@@ -1457,5 +1457,20 @@
   "delFinish": "Finish removal",
   "delProfileErase": "Erase personal details",
   "delProfileEraseMessage": "Use this only for a deletion request that came by email or post. Give the request's reference as the reason.",
-  "delErased": "The personal details have been erased"
+  "delErased": "The personal details have been erased",
+  "cannotOpen": "No app on this phone can open this",
+  "unsavedTitle": "Leave without saving?",
+  "unsavedBody": "What you have changed here has not been saved.",
+  "unsavedLeave": "Leave",
+  "unsavedStay": "Keep editing",
+  "pickerHint": "Type at least 2 letters to search",
+  "devoteePickNoMatch": "No devotee matches",
+  "menuGroupReview": "To review",
+  "menuGroupRecords": "Records",
+  "menuGroupLists": "Lists",
+  "menuGroupAdmin": "Administration",
+  "menuGroupAccount": "Your account",
+  "contactMobileInvalid": "Enter a valid mobile number",
+  "contactEmailInvalid": "Enter a valid email address",
+  "pinCodeInvalid": "Enter a 6-digit PIN code"
 }

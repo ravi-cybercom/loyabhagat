@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -16,6 +15,7 @@ import '../geography/geo_widgets.dart';
 import '../lifecycle/lifecycle_labels.dart';
 import '../photos/photo_widgets.dart';
 import 'devotee_map.dart';
+import '../../shared/ui.dart';
 
 /// MAP-03: the summary card for one pin.
 Future<void> showMapCard(BuildContext context, String addressId) =>
@@ -163,7 +163,7 @@ class _CardBody extends ConsumerWidget {
           line(
             Icons.event_outlined,
             '${l10n.addressExpectedReturn}: '
-            '${DateFormat.yMMMd().format(c.expectedReturn!)}',
+            '${dateFormatOf(context).format(c.expectedReturn!)}',
           ),
         if (branch != null) line(Icons.account_tree_outlined, branch),
         if (c.mobile != null)

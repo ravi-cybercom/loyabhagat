@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/auth/auth_providers.dart';
 import '../../core/auth/permissions.dart';
@@ -26,6 +24,8 @@ import 'devotee_dialogs.dart';
 import 'devotee_labels.dart';
 import '../../app/theme.dart';
 import '../../shared/register_number.dart';
+import '../../shared/ui.dart';
+import '../../shared/launch.dart';
 
 /// Devotee profile (DEV-02).
 class DevoteeProfileScreen extends ConsumerStatefulWidget {
@@ -142,7 +142,7 @@ class _DevoteeProfileScreenState extends ConsumerState<DevoteeProfileScreen> {
               key: const Key('devotee-history'),
               tooltip: l10n.histTitle,
               icon: const Icon(Icons.history),
-              onPressed: () => context.go('/devotees/${d.id}/history'),
+              onPressed: () => context.push('/devotees/${d.id}/history'),
             ),
           if (d != null && d.canEdit && !d.isArchived)
             IconButton(
@@ -208,7 +208,7 @@ class _Body extends StatelessWidget {
     final lang = languageOf(context);
     final d = devotee;
     final p = d.personal;
-    final date = DateFormat.yMMMd();
+    final date = dateFormatOf(context);
     final theme = Theme.of(context);
     final otherName = lang == 'gu' ? d.fullName : d.fullNameGu;
     final name = lang == 'gu' && (d.fullNameGu?.isNotEmpty ?? false)
@@ -272,91 +272,92 @@ class _Body extends StatelessWidget {
                           ? ''
                           : l10n.devoteeAgeYears(d.age!),
                     ),
+                    PillRow([
+                      if (d.isArchived)
+                        StatusPill(
+                          key: const Key('devotee-archived-badge'),
+                          d.archiveReason == null
+                              ? l10n.devoteeArchived
+                              : '${l10n.devoteeArchived}: ${d.archiveReason}',
+                          tone: PillTone.warning,
+                          icon: Icons.inventory_2_outlined,
+                        ),
+                      if (d.lifeStatus == 'deceased')
+                        StatusPill(
+                          key: const Key('devotee-deceased-badge'),
+                          l10n.devoteeDeceased,
+                          icon: Icons.local_florist_outlined,
+                        ),
+                    ]),
                   ],
                 ),
               ),
             ],
           ),
         ),
-        if (d.isArchived || d.lifeStatus == 'deceased')
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                if (d.isArchived)
-                  Chip(
-                    key: const Key('devotee-archived-badge'),
-                    label: Text(
-                      d.archiveReason == null
-                          ? l10n.devoteeArchived
-                          : '${l10n.devoteeArchived}: ${d.archiveReason}',
-                    ),
-                  ),
-                if (d.lifeStatus == 'deceased')
-                  Chip(
-                    key: const Key('devotee-deceased-badge'),
-                    avatar: const Icon(Icons.local_florist_outlined, size: 18),
-                    label: Text(l10n.devoteeDeceased),
-                  ),
-              ],
-            ),
-          ),
-        _Section(l10n.devoteeOverview),
-        for (final (label, value) in overview)
-          if (value != null && value.isNotEmpty)
-            _Fact(label: label, value: value),
-        _Section(l10n.devoteeContacts),
-        if (p.contacts.isEmpty)
-          ListTile(dense: true, title: Text(l10n.devoteeNoContacts)),
-        for (final c in p.contacts) _ContactTile(contact: c),
-        if (p.languages.isNotEmpty) ...[
-          _Section(l10n.devoteeLanguages),
-          _LanguagesLine(codes: p.languages),
-        ],
-        _Section(l10n.devoteeBranch),
-        ListTile(
-          key: const Key('devotee-branch'),
-          leading: const Icon(Icons.account_tree_outlined),
-          title: Text(
-            d.branch == null
-                ? l10n.devoteeNoBranch
-                : localName(d.branch!.name, d.branch!.nameGu, lang),
-          ),
-          subtitle: d.branch == null
-              ? null
-              : Text(l10n.devoteeSince(date.format(d.branch!.validFrom))),
-          trailing: onChangeBranch == null
+        SectionCard(
+          title: l10n.devoteeOverview,
+          children: [
+            for (final (label, value) in overview)
+              if (value != null && value.isNotEmpty)
+                FactRow(label: label, value: value),
+            if (p.languages.isNotEmpty)
+              _LanguagesFact(label: l10n.devoteeLanguages, codes: p.languages),
+          ],
+        ),
+        SectionCard(
+          title: l10n.devoteeContacts,
+          children: [
+            if (p.contacts.isEmpty) EmptyRow(l10n.devoteeNoContacts),
+            for (final c in p.contacts) _ContactTile(contact: c),
+          ],
+        ),
+        SectionCard(
+          title: l10n.devoteeBranch,
+          action: onChangeBranch == null
               ? null
               : TextButton(
                   key: const Key('devotee-change-branch'),
                   onPressed: onChangeBranch,
                   child: Text(l10n.devoteeChangeBranch),
                 ),
+          children: [
+            ListTile(
+              key: const Key('devotee-branch'),
+              leading: const Icon(Icons.account_tree_outlined),
+              title: Text(
+                d.branch == null
+                    ? l10n.devoteeNoBranch
+                    : localName(d.branch!.name, d.branch!.nameGu, lang),
+              ),
+              subtitle: d.branch == null
+                  ? null
+                  : Text(l10n.devoteeSince(date.format(d.branch!.validFrom))),
+            ),
+            if (d.branchHistory.length > 1)
+              ExpansionTile(
+                key: const Key('devotee-branch-history'),
+                title: Text(l10n.devoteeBranchHistory),
+                children: [
+                  for (final b in d.branchHistory)
+                    ListTile(
+                      title: Text(localName(b.name, b.nameGu, lang)),
+                      subtitle: Text(
+                        [
+                          b.validTo == null
+                              ? l10n.devoteeSince(date.format(b.validFrom))
+                              : l10n.devoteeFromTo(
+                                  date.format(b.validFrom),
+                                  date.format(b.validTo!),
+                                ),
+                          if (b.reason != null) b.reason!,
+                        ].join(', '),
+                      ),
+                    ),
+                ],
+              ),
+          ],
         ),
-        if (d.branchHistory.length > 1)
-          ExpansionTile(
-            key: const Key('devotee-branch-history'),
-            title: Text(l10n.devoteeBranchHistory),
-            children: [
-              for (final b in d.branchHistory)
-                ListTile(
-                  dense: true,
-                  title: Text(localName(b.name, b.nameGu, lang)),
-                  subtitle: Text(
-                    [
-                      b.validTo == null
-                          ? l10n.devoteeSince(date.format(b.validFrom))
-                          : l10n.devoteeFromTo(
-                              date.format(b.validFrom),
-                              date.format(b.validTo!),
-                            ),
-                      if (b.reason != null) b.reason!,
-                    ].join(', '),
-                  ),
-                ),
-            ],
-          ),
         AddressesSection(devoteeId: d.id, readOnly: d.isArchived),
         DevoteeFamilySection(
           devoteeId: d.id,
@@ -365,10 +366,10 @@ class _Body extends StatelessWidget {
         ),
         SantSevaSection(devoteeId: d.id),
         if (p.notes != null && p.notes!.isNotEmpty) ...[
-          _Section(l10n.devoteeNotes),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(p.notes!),
+          SectionCard(
+            title: l10n.devoteeNotes,
+            padding: const EdgeInsets.all(AppSpace.page),
+            children: [Text(p.notes!)],
           ),
         ],
         LifeStatusSection(
@@ -383,42 +384,6 @@ class _Body extends StatelessWidget {
   }
 }
 
-/// A label over its value; the value is what people came for, so it gets
-/// the body size and the label steps back.
-class _Fact extends StatelessWidget {
-  const _Fact({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: t.bodySmall),
-          Text(value, style: t.bodyLarge),
-        ],
-      ),
-    );
-  }
-}
-
-class _Section extends StatelessWidget {
-  const _Section(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 32, 16, 8),
-    child: Text(title, style: AppTheme.sectionStyle(context)),
-  );
-}
-
 class _ContactTile extends StatelessWidget {
   const _ContactTile({required this.contact});
 
@@ -428,9 +393,7 @@ class _ContactTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final c = contact;
-    final digits = c.value.replaceAll('+', '');
     return ListTile(
-      dense: true,
       leading: Icon(switch (c.type) {
         ContactType.mobile => Icons.smartphone,
         ContactType.landline => Icons.phone,
@@ -451,22 +414,19 @@ class _ContactTile extends StatelessWidget {
             IconButton(
               tooltip: l10n.devoteeCall,
               icon: const Icon(Icons.call_outlined),
-              onPressed: () => launchUrl(Uri(scheme: 'tel', path: c.value)),
+              onPressed: () => callNumber(context, c.value),
             ),
           if (c.isWhatsapp)
             IconButton(
               tooltip: l10n.devoteeContactWhatsapp,
               icon: const Icon(Icons.chat_outlined),
-              onPressed: () => launchUrl(
-                Uri.https('wa.me', '/$digits'),
-                mode: LaunchMode.externalApplication,
-              ),
+              onPressed: () => openWhatsapp(context, c.value),
             ),
           if (c.type == ContactType.email)
             IconButton(
               tooltip: l10n.devoteeEmail,
               icon: const Icon(Icons.send_outlined),
-              onPressed: () => launchUrl(Uri(scheme: 'mailto', path: c.value)),
+              onPressed: () => writeEmail(context, c.value),
             ),
         ],
       ),
@@ -474,9 +434,10 @@ class _ContactTile extends StatelessWidget {
   }
 }
 
-class _LanguagesLine extends ConsumerWidget {
-  const _LanguagesLine({required this.codes});
+class _LanguagesFact extends ConsumerWidget {
+  const _LanguagesFact({required this.label, required this.codes});
 
+  final String label;
   final List<String> codes;
 
   @override
@@ -491,9 +452,6 @@ class _LanguagesLine extends ConsumerWidget {
                 .firstOrNull ??
             code,
     ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Text(names.join(', ')),
-    );
+    return FactRow(label: label, value: names.join(', '));
   }
 }

@@ -18,6 +18,7 @@ import '../families/family_widgets.dart';
 import '../geography/geo_widgets.dart';
 import 'registration_screens.dart';
 import 'request_labels.dart';
+import '../../shared/ui.dart';
 
 const _listStatuses = [
   RequestStatus.pending,
@@ -395,7 +396,7 @@ class _RegistrationReviewState extends ConsumerState<_RegistrationReview> {
         line(l10n.devoteeGender, genderLabel(l10n, p['gender'] as String?)),
         line(
           l10n.devoteeDob,
-          dob == null ? null : DateFormat.yMMMd(lang).format(dob),
+          dob == null ? null : dateFormatOf(context).format(dob),
         ),
         line(l10n.devoteeFather, p['father_name'] as String?),
         line(l10n.devoteeContacts, contacts.join(', ')),

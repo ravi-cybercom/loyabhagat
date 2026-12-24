@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -17,6 +16,7 @@ import '../../shared/async_view.dart';
 import '../devotees/devotee_dialogs.dart';
 import '../geography/geo_widgets.dart' show languageOf;
 import 'family_widgets.dart';
+import '../../shared/ui.dart';
 
 /// The family list (FAM-01): search, a branch filter and "New family".
 class FamiliesScreen extends ConsumerStatefulWidget {
@@ -344,7 +344,7 @@ class _FamilyBody extends StatelessWidget {
     final lang = languageOf(context);
     final theme = Theme.of(context);
     final f = family;
-    final date = DateFormat.yMMMd();
+    final date = dateFormatOf(context);
     final seenFrom = f.members
         .where((m) => m.person.id == f.forDevoteeId)
         .firstOrNull;

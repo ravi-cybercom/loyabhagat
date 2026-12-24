@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/admin/admin_providers.dart';
@@ -14,6 +13,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 String auditActionLabel(AppLocalizations l10n, String action) =>
     switch (action) {
@@ -149,7 +149,7 @@ class _EntryList extends StatelessWidget {
         ),
       );
     }
-    final when = DateFormat.yMMMd(languageOf(context)).add_jm();
+    final when = dateFormatOf(context).add_jm();
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView.builder(
@@ -225,7 +225,7 @@ Future<void> showAuditEntry(
   void Function(AuditEntry)? onOnlyPerson,
 }) {
   final l10n = AppLocalizations.of(context);
-  final when = DateFormat.yMMMd(languageOf(context)).add_jm();
+  final when = dateFormatOf(context).add_jm();
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -453,7 +453,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
         .watch(permissionsProvider)
         .has(Permission.userManage);
     final users = canListUsers ? ref.watch(adminUsersProvider).value : null;
-    final dateFormat = DateFormat.yMMMd(lang);
+    final dateFormat = dateFormatOf(context);
     return Padding(
       padding: EdgeInsets.only(
         left: 16,
