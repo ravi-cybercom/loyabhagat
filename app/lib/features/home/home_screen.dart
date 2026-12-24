@@ -7,6 +7,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../registration/registration_screens.dart';
 import '../registration/self_screens.dart';
+import '../../app/theme.dart';
 
 /// Home tab. Staff with dashboard.view see the dashboard (M13). Someone with
 /// no access yet sees their registration (REG-01/02); a devotee sees their
@@ -27,7 +28,7 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navHome)),
       body: ListView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpace.page),
         children: [
           Text(
             name == null ? l10n.homeWelcomeNoName : l10n.homeWelcome(name),

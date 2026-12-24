@@ -8,6 +8,7 @@ import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart' show languageOf;
 import '../geography/geography_screen.dart' show runAndReport;
 import 'lookup_dialogs.dart';
+import '../../shared/ui.dart';
 
 /// Seva types (ADM-04): add, rename and switch off.
 class SevaTypesScreen extends ConsumerWidget {
@@ -41,17 +42,23 @@ class SevaTypesScreen extends ConsumerWidget {
         value: types,
         onRetry: () => ref.invalidate(sevaTypesProvider(true)),
         builder: (all) => all.isEmpty
-            ? Center(child: Text(l10n.sevaTypesEmpty))
+            ? EmptyState(
+                icon: Icons.volunteer_activism_outlined,
+                text: l10n.sevaTypesEmpty,
+              )
             : ListView(
-                padding: const EdgeInsets.only(bottom: 88),
+                padding: const EdgeInsets.only(top: 8, bottom: 96),
                 children: [
                   for (final t in all)
                     ListTile(
                       key: Key('seva-type-${t.id}'),
                       title: Text(localName(t.name, t.nameGu, lang)),
+                      leading: const IconDisc(
+                        Icons.volunteer_activism_outlined,
+                      ),
                       subtitle: t.isActive
                           ? null
-                          : Text(l10n.lookupSwitchedOff),
+                          : PillRow([StatusPill(l10n.lookupSwitchedOff)]),
                       onTap: () async {
                         final form = await showDialog<NameForm>(
                           context: context,

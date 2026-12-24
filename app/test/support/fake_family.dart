@@ -1,6 +1,10 @@
+import 'package:loya_bhagat/core/devotee/devotee_models.dart';
 import 'package:loya_bhagat/core/errors/app_exception.dart';
 import 'package:loya_bhagat/core/family/family_models.dart';
+import 'package:loya_bhagat/core/family/family_plan.dart';
 import 'package:loya_bhagat/core/family/family_repository.dart';
+
+import 'fake_devotees.dart';
 
 /// In-memory FamilyRepository. People are added with [person]; families,
 /// memberships and relationships are kept as the server would, without the
@@ -37,6 +41,10 @@ class FakeFamilyRepository implements FamilyRepository {
   final relationships = <_Rel>[];
   final derived = <String, List<DerivedLink>>{};
   MarriageRequest? lastMarriage;
+  FamilyPlan? lastPlan;
+
+  /// Where [createDevoteeWithFamily] saves people.
+  FakeDevoteeRepository? devotees;
 
   bool canManage = false;
 
@@ -423,6 +431,48 @@ class FakeFamilyRepository implements FamilyRepository {
     for (final o in memberships.where((o) => o.devoteeId == m.devoteeId)) {
       o.primary = o.id == m.id;
     }
+  }
+
+  @override
+  Future<String> createDevoteeWithFamily(
+    DevoteeDraft draft,
+    FamilyPlan plan,
+  ) async {
+    await _record('createWithFamily:${plan.familyId ?? plan.newFamilyName}');
+    lastPlan = plan;
+    Future<String> save(DevoteeDraft d) async {
+      final id = await devotees!.create(d);
+      person(id, '${d.firstName} ${d.surname}', gender: d.gender!);
+      return id;
+    }
+
+    final relatives = [
+      for (final r in plan.relatives)
+        (
+          r,
+          r.existing?.id ??
+              await save(
+                DevoteeDraft(
+                  firstName: r.person!.firstName,
+                  surname: r.person!.surname,
+                  gender: r.gender,
+                  branchId: draft.branchId,
+                ),
+              ),
+        ),
+    ];
+    final id = await save(draft);
+    final family =
+        plan.familyId ??
+        addFamily(plan.newFamilyName!, branchId: draft.branchId!, headId: id);
+    _addMember(family, id, plan.membershipType ?? 'birth', primary: true);
+    for (final (r, rid) in relatives) {
+      relate(rid, r.type.id, id);
+      if (!memberships.any((m) => m.devoteeId == rid && m.open)) {
+        _addMember(family, rid, 'birth', primary: true);
+      }
+    }
+    return id;
   }
 
   @override

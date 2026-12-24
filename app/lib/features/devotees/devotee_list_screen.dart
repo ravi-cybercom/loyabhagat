@@ -21,6 +21,8 @@ import 'devotee_filter_screen.dart';
 import 'devotee_labels.dart';
 import '../../shared/register_number.dart';
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
+import '../../shared/async_view.dart';
 
 /// Devotees tab (DEV-01): search within the user's areas by name, code,
 /// phone, email or family, with the filters of DEV-02 and saved filters.
@@ -102,6 +104,42 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
     }
   }
 
+  /// Loads as many devotees as are shown and swaps them in once they are all
+  /// here, so the list keeps its place.
+  Future<void> _refresh() async {
+    if (_items.isEmpty) return _load(reset: true);
+    final request = ++_request;
+    final items = <DevoteeSummary>[];
+    Map<String, dynamic>? next;
+    var total = _total;
+    try {
+      do {
+        final page = await ref
+            .read(devoteeRepositoryProvider)
+            .find(_filters, after: next, limit: DevoteeListScreen.pageSize);
+        if (!mounted || request != _request) return;
+        items.addAll(page.items);
+        next = page.next;
+        if (page.total != null) total = page.total!;
+      } while (next != null && items.length < _items.length);
+    } catch (e) {
+      if (!mounted || request != _request) return;
+      setState(() => _loading = false);
+      showMessage(context, '$e');
+      return;
+    }
+    setState(() {
+      _items
+        ..clear()
+        ..addAll(items);
+      _next = next;
+      _total = total;
+      _loading = false;
+      _error = null;
+    });
+    unawaited(_loadThumbs(items, request));
+  }
+
   Future<void> _loadThumbs(List<DevoteeSummary> items, int request) async {
     try {
       final thumbs = await ref.read(photoRepositoryProvider).thumbs([
@@ -131,8 +169,9 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
 
   Future<void> _open(String path) async {
     await context.push<Object?>(path);
-    // Anything may have changed on the profile, so start the list again.
-    if (mounted) await _load(reset: true);
+    // Anything may have changed on the profile: bring what is shown up to
+    // date, without losing the user's place in the list.
+    if (mounted) await _refresh();
   }
 
   Future<void> _openFilters() async {
@@ -232,9 +271,10 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
             )
           : null,
       body: RefreshIndicator(
-        onRefresh: () => _load(reset: true),
+        onRefresh: _refresh,
         child: ListView.builder(
-          padding: const EdgeInsets.only(bottom: 88),
+          padding: const EdgeInsets.only(bottom: 96),
+          physics: const AlwaysScrollableScrollPhysics(),
           itemCount: _items.length + 2,
           itemBuilder: (context, i) {
             if (i == 0) {
@@ -265,45 +305,33 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
     if (_loading) {
       return const Padding(
         padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: DelayedSpinner()),
       );
     }
     if (_error != null) {
       return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Text('$_error', textAlign: TextAlign.center),
-            const SizedBox(height: 8),
-            FilledButton.tonal(
-              onPressed: () => _load(reset: _items.isEmpty),
-              child: Text(l10n.retry),
-            ),
-          ],
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Card(
+          child: ErrorRow(
+            '$_error',
+            onRetry: () => _load(reset: _items.isEmpty),
+          ),
         ),
       );
     }
     if (_items.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: Text(
-            _filters.isEmpty ? l10n.devoteesEmpty : l10n.devoteesNoMatch,
-            textAlign: TextAlign.center,
-          ),
+        padding: const EdgeInsets.only(top: 48),
+        child: EmptyState(
+          icon: _filters.isEmpty ? Icons.people_outline : Icons.search_off,
+          text: _filters.isEmpty ? l10n.devoteesEmpty : l10n.devoteesNoMatch,
         ),
       );
     }
     if (_next != null) {
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: Center(
-          child: OutlinedButton(
-            key: const Key('devotee-more'),
-            onPressed: () => _load(reset: false),
-            child: Text(l10n.loadMore),
-          ),
-        ),
+      return LoadMoreButton(
+        key: const Key('devotee-more'),
+        onPressed: () => _load(reset: false),
       );
     }
     return const SizedBox.shrink();
@@ -448,21 +476,18 @@ class _Filters extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
-        spacing: AppSpace.field,
+        spacing: AppSpace.md,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextField(
+          SearchField(
             key: const Key('devotee-search'),
             controller: controller,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: l10n.devoteesSearch,
-            ),
+            hint: l10n.devoteesSearch,
             onChanged: onQuery,
           ),
           Wrap(
             spacing: 8,
-            runSpacing: 4,
+            runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               ActionChip(
@@ -497,9 +522,13 @@ class _Filters extends ConsumerWidget {
                   deleteIcon: const Icon(Icons.close, size: 18),
                   onDeleted: () => onChanged(without),
                 ),
-              if (total != null) Text(l10n.devoteesCount(total!)),
             ],
           ),
+          if (total != null)
+            Text(
+              l10n.devoteesCount(total!),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
         ],
       ),
     );
@@ -558,9 +587,9 @@ class _SavedFiltersSheet extends ConsumerWidget {
                 padding: EdgeInsets.all(24),
                 child: Center(child: CircularProgressIndicator()),
               ),
-              error: (e, _) => Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text('$e', textAlign: TextAlign.center),
+              error: (e, _) => ErrorRow(
+                '$e',
+                onRetry: () => ref.invalidate(savedFiltersProvider),
               ),
               data: (list) => list.isEmpty
                   ? Padding(
@@ -667,16 +696,14 @@ class _DevoteeTile extends StatelessWidget {
     final more = [
       if (d.primaryMobile != null) formatPhone(d.primaryMobile!),
       if (d.age != null) l10n.devoteeAgeYears(d.age!),
-      if (d.livingAway) l10n.searchLivingAway,
     ];
     return ListTile(
       key: Key('devotee-${d.id}'),
       leading: PhotoAvatar(
         key: Key('devotee-avatar-${d.id}'),
         path: thumbPath,
-        fallback: Text(
-          name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-        ),
+        name: name,
+        deceased: d.isDeceased,
       ),
       title: Text(name),
       subtitle: Column(
@@ -684,16 +711,19 @@ class _DevoteeTile extends StatelessWidget {
         children: [
           RegisterLine(code: d.code, details: where.join(', ')),
           if (more.isNotEmpty) Text(more.join(', ')),
+          PillRow([
+            if (d.isArchived)
+              StatusPill(l10n.devoteeArchived, tone: PillTone.warning),
+            if (d.isDeceased)
+              StatusPill(
+                key: Key('devotee-deceased-${d.id}'),
+                l10n.devoteeDeceased,
+              ),
+            if (d.livingAway)
+              StatusPill(l10n.searchLivingAway, icon: Icons.flight_takeoff),
+          ]),
         ],
       ),
-      trailing: d.isArchived
-          ? Chip(label: Text(l10n.devoteeArchived))
-          : d.isDeceased
-          ? Chip(
-              key: Key('devotee-deceased-${d.id}'),
-              label: Text(l10n.devoteeDeceased),
-            )
-          : null,
       onTap: onTap,
     );
   }

@@ -11,6 +11,7 @@ import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart' show languageOf;
 import '../geography/geography_screen.dart' show runAndReport;
 import 'lookup_dialogs.dart';
+import '../../shared/ui.dart';
 
 /// Categories (ADM-05): add, rename, reorder and switch off. Users with
 /// category.read only see the list.
@@ -38,7 +39,7 @@ class CategoriesScreen extends ConsumerWidget {
         value: categories,
         onRetry: () => ref.invalidate(categoriesProvider(true)),
         builder: (all) => all.isEmpty
-            ? Center(child: Text(l10n.categoriesEmpty))
+            ? EmptyState(icon: Icons.label_outline, text: l10n.categoriesEmpty)
             : _CategoryList(categories: all, canManage: canManage),
       ),
     );
@@ -81,12 +82,16 @@ class _CategoryList extends ConsumerWidget {
             )
           : null,
       title: Text(localName(c.name, c.nameGu, lang)),
-      subtitle: Text(
-        [
-          if (!c.isActive) l10n.lookupSwitchedOff,
-          if (c.devoteeCount != null) l10n.categoryCount(c.devoteeCount!),
-        ].join(', '),
-      ),
+      subtitle: c.isActive && c.devoteeCount == null
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (c.devoteeCount != null)
+                  Text(l10n.categoryCount(c.devoteeCount!)),
+                PillRow([if (!c.isActive) StatusPill(l10n.lookupSwitchedOff)]),
+              ],
+            ),
       trailing: canManage
           ? Row(
               mainAxisSize: MainAxisSize.min,
@@ -141,14 +146,11 @@ class _CategoryList extends ConsumerWidget {
     }
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
-          child: Text(l10n.categoriesHint),
-        ),
+        ListCount(l10n.categoriesHint),
         Expanded(
           child: ReorderableListView(
             buildDefaultDragHandles: false,
-            padding: const EdgeInsets.only(bottom: 88),
+            padding: const EdgeInsets.only(bottom: 96),
             onReorderItem: (from, to) {
               final ids = [for (final c in categories) c.id];
               ids.insert(to, ids.removeAt(from));

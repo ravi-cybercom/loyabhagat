@@ -256,7 +256,13 @@ class _Body extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
           child: Row(
             children: [
-              ProfilePhoto(devoteeId: d.id, readOnly: d.isArchived, radius: 36),
+              ProfilePhoto(
+                devoteeId: d.id,
+                name: name,
+                deceased: d.lifeStatus == 'deceased',
+                readOnly: d.isArchived,
+                radius: 36,
+              ),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(

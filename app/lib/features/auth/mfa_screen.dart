@@ -1,12 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/auth/auth_providers.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
+import '../../shared/launch.dart';
+import '../../shared/ui.dart';
 
 /// What the second-factor screen needs: an existing authenticator to check,
 /// or a new one to set up.
@@ -108,6 +109,7 @@ class _MfaScreenState extends ConsumerState<MfaScreen> {
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
+                runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
                     onPressed: () async {
@@ -120,7 +122,8 @@ class _MfaScreenState extends ConsumerState<MfaScreen> {
                     label: Text(l10n.mfaCopy),
                   ),
                   OutlinedButton.icon(
-                    onPressed: () => launchUrl(Uri.parse(enrollment.uri)),
+                    onPressed: () =>
+                        openOutside(context, Uri.parse(enrollment.uri)),
                     icon: const Icon(Icons.open_in_new),
                     label: Text(l10n.mfaOpenApp),
                   ),
@@ -143,19 +146,16 @@ class _MfaScreenState extends ConsumerState<MfaScreen> {
               onSubmitted: (_) => _busy ? null : _verify(s.factorId),
               decoration: InputDecoration(labelText: l10n.codeLabel),
             ),
+            if (_error != null) ...[
+              const SizedBox(height: 16),
+              FormError(_error!, key: const Key('mfa-error')),
+            ],
             const SizedBox(height: 16),
             FilledButton(
               key: const Key('totp-verify'),
               onPressed: _busy ? null : () => _verify(s.factorId),
-              child: Text(l10n.mfaVerify),
+              child: _busy ? const ButtonSpinner() : Text(l10n.mfaVerify),
             ),
-            if (_error != null) ...[
-              const SizedBox(height: 16),
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
             const SizedBox(height: 32),
             Text(
               l10n.mfaLostPhone,

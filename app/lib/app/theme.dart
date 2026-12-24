@@ -89,18 +89,22 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         height: 68,
-        indicatorColor: c.raised,
+        indicatorColor: c.accentContainer,
         indicatorShape: const StadiumBorder(),
         labelTextStyle: WidgetStateProperty.resolveWith(
           (s) => text.labelSmall!.copyWith(
             color: s.contains(WidgetState.selected) ? c.text : c.muted,
-            fontWeight: FontWeight.w500,
+            fontWeight: s.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (s) => IconThemeData(
             size: 24,
-            color: s.contains(WidgetState.selected) ? c.accent : c.muted,
+            color: s.contains(WidgetState.selected)
+                ? c.onAccentContainer
+                : c.muted,
           ),
         ),
       ),

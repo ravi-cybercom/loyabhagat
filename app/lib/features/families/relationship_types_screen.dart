@@ -52,21 +52,28 @@ class RelationshipTypesScreen extends ConsumerWidget {
         value: types,
         onRetry: () => ref.invalidate(relationshipTypesProvider(true)),
         builder: (list) => ListView(
-          padding: const EdgeInsets.only(bottom: 88),
+          padding: const EdgeInsets.only(top: 8, bottom: 96),
           children: [
             for (final t in list)
               ListTile(
                 key: Key('relationship-type-${t.code}'),
                 title: Text(t.label(lang)),
-                subtitle: Text(
-                  [
-                    if (lang != 'gu' && t.labelGu != null) t.labelGu!,
-                    l10n.relationshipTypeReverses(
-                      name(t.inverseMaleId),
-                      name(t.inverseFemaleId),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      [
+                        if (lang != 'gu' && t.labelGu != null) t.labelGu!,
+                        l10n.relationshipTypeReverses(
+                          name(t.inverseMaleId),
+                          name(t.inverseFemaleId),
+                        ),
+                      ].join(', '),
                     ),
-                    if (!t.isActive) l10n.relationshipTypeOff,
-                  ].join(', '),
+                    PillRow([
+                      if (!t.isActive) StatusPill(l10n.relationshipTypeOff),
+                    ]),
+                  ],
                 ),
                 trailing: t.isSystem ? const Icon(Icons.lock_outline) : null,
                 onTap: () => _open(context, ref, list, t),

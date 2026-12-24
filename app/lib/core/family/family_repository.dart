@@ -1,4 +1,6 @@
+import '../devotee/devotee_models.dart' show DevoteeDraft;
 import 'family_models.dart';
+import 'family_plan.dart';
 
 /// Families, relationships and marriages. The database decides who may see
 /// or change each; this class only asks.
@@ -79,6 +81,10 @@ abstract interface class FamilyRepository {
     DateTime? on,
   });
   Future<void> setPrimary(String membershipId);
+
+  /// Saves a new devotee, their relatives and their family in one step;
+  /// returns the devotee's id. Nothing is saved if any part is refused.
+  Future<String> createDevoteeWithFamily(DevoteeDraft draft, FamilyPlan plan);
 
   /// Records a marriage in one step; returns the family the moving spouse
   /// joined or started, if any.

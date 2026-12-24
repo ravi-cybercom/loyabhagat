@@ -47,6 +47,7 @@ class FamilyPersonTile extends StatelessWidget {
     required this.person,
     this.relation,
     this.lines = const [],
+    this.pills = const [],
     this.trailing,
     super.key,
   });
@@ -56,6 +57,9 @@ class FamilyPersonTile extends StatelessWidget {
   /// How they are related, shown first under the name.
   final String? relation;
   final List<String> lines;
+
+  /// Short facts shown as pills, before the person's own status.
+  final List<Widget> pills;
   final Widget? trailing;
 
   @override
@@ -66,7 +70,11 @@ class FamilyPersonTile extends StatelessWidget {
     final branch = p.branch(lang);
     final first = [?relation, ?branch].join(', ');
     final hasSubtitle =
-        first.isNotEmpty || lines.isNotEmpty || p.isDeceased || !p.inScope;
+        first.isNotEmpty ||
+        lines.isNotEmpty ||
+        pills.isNotEmpty ||
+        p.isDeceased ||
+        !p.inScope;
     return ListTile(
       leading: PersonAvatar(name: p.name(lang), deceased: p.isDeceased),
       title: Text(p.name(lang)),
@@ -78,6 +86,7 @@ class FamilyPersonTile extends StatelessWidget {
                 if (first.isNotEmpty) Text(first),
                 for (final line in lines) Text(line),
                 PillRow([
+                  ...pills,
                   if (p.isDeceased) StatusPill(l10n.devoteeDeceased),
                   if (!p.inScope) StatusPill(l10n.familyOutsideArea),
                 ]),

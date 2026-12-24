@@ -1458,6 +1458,54 @@
   "delProfileErase": "Erase personal details",
   "delProfileEraseMessage": "Use this only for a deletion request that came by email or post. Give the request's reference as the reason.",
   "delErased": "The personal details have been erased",
+  "relativesHelp": "Add the father, mother, brother, sister or other relatives here. Everyone is saved in one family.",
+  "relativeOther": "Other relative",
+  "relativeRelation": "Relationship to this devotee",
+  "relativeNew": "New person",
+  "relativeExisting": "Already a devotee",
+  "relativeMobile": "Mobile (optional)",
+  "relativeNotRecorded": "New devotee",
+  "relativeNoFamilyYet": "No family yet",
+  "relativeStaysIn": "Stays in {family}",
+  "@relativeStaysIn": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "relativeSpouseGender": "A husband or wife does not match this devotee's gender. Change or remove them.",
+  "relativeGenderMismatch": "{name} cannot have this relationship. Choose another.",
+  "@relativeGenderMismatch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relativeGenderRequired": "Choose whether they are male or female.",
+  "relativeTwice": "{name} is already in the list.",
+  "@relativeTwice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "familySaveIn": "Family",
+  "familySaveNew": "New family",
+  "familyOtherExisting": "Choose another family",
+  "familyChooseExisting": "Add to an existing family",
+  "familyLinkRelatives": "Also link the relatives to each other",
+  "familyLinkRelativesHelp": "For example, the father and mother as husband and wife, and as parents of the brothers and sisters.",
+  "devoteeSavedInFamily": "Saved in {family}",
+  "@devoteeSavedInFamily": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
   "cannotOpen": "No app on this phone can open this",
   "unsavedTitle": "Leave without saving?",
   "unsavedBody": "What you have changed here has not been saved.",
@@ -1472,5 +1520,15 @@
   "menuGroupAccount": "Your account",
   "contactMobileInvalid": "Enter a valid mobile number",
   "contactEmailInvalid": "Enter a valid email address",
-  "pinCodeInvalid": "Enter a 6-digit PIN code"
+  "pinCodeInvalid": "Enter a 6-digit PIN code",
+  "permissionLabel": "{code, select, admin_note_read{Read admin notes} admin_note_write{Write admin notes} audit_read{See the activity log} branch_manage{Add and edit branches} category_manage{Manage and assign categories} category_read{See categories} change_request_review{Review change requests} dashboard_view{Open the dashboard} devotee_archive{Archive devotees} devotee_create{Add devotees} devotee_erase{Erase personal details on a legal request} devotee_merge{Merge duplicate devotees} devotee_read{See devotees} devotee_update{Edit devotees} family_manage{Manage families and relationships} family_read{See families} geography_manage{Manage places} import_run{Import from a spreadsheet} location_view_coordinates{See exact home locations} map_view{Open the map} photo_manage{Add and change photos} photo_view_female{See photos of women} photo_view_male{See photos of men} registration_review{Review registrations} relationship_type_manage{Manage relationship types} role_manage{Manage roles and permissions} sant_manage{Manage Sants} self_read{See own record} self_request_change{Ask for changes to own record} settings_manage{Manage app settings} seva_manage{Manage seva types} user_manage{Manage users and their areas} other{{fallback}}}",
+  "permissionModule": "{code, select, lifecycle{Life status and notes} admin{Administration} organization{Lists and places} workflow{Dashboard and reviews} devotees{Devotees} family{Families} privacy{Photos and locations} map{Map} self{Own record} other{{fallback}}}",
+  "roleLabel": "{code, select, admin{Admin} restricted_admin{Restricted Admin} editor{Editor} devotee{Devotee} other{{fallback}}}",
+  "@permissionLabel": {"placeholders": {"code": {"type": "String"}, "fallback": {"type": "String"}}},
+  "@permissionModule": {"placeholders": {"code": {"type": "String"}, "fallback": {"type": "String"}}},
+  "@roleLabel": {"placeholders": {"code": {"type": "String"}, "fallback": {"type": "String"}}},
+  "usersNoMatch": "No user matches this search.",
+  "rolePermissionsChosen": "{chosen} of {total}",
+  "userRolesNone": "No roles",
+  "@rolePermissionsChosen": {"placeholders": {"chosen": {"type": "int"}, "total": {"type": "int"}}}
 }

@@ -33,7 +33,8 @@ class DevoteeFamilySection extends ConsumerWidget {
   void _refresh(WidgetRef ref) => ref
     ..invalidate(devoteeFamilyProvider)
     ..invalidate(familyDetailProvider)
-    ..invalidate(familyListProvider);
+    ..invalidate(familyListProvider)
+    ..invalidate(familyPagesProvider);
 
   Future<void> _action(
     BuildContext context,

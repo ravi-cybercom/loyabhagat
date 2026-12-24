@@ -45,7 +45,7 @@ Charts kept to: gender, age groups, branch-wise, city-wise, category, seva, Sant
 | DEV-01 | Devotee list + search | Admin, RA, Editor | Paged; search by name, surname, father's name, mobile, WhatsApp, ID, family, branch, city, area; deceased hidden by default |
 | DEV-02 | Advanced filters | Admin, RA, Editor | Combinable filters, saved filter sets |
 | DEV-03 | Devotee profile | Admin, RA, Editor; Devotee (self, limited) | Tabs: Overview, Contacts, Addresses, Family, Sant & Seva, Admin (permitted roles only), History. Clear **Deceased** badge |
-| DEV-04 | Add / edit devotee (stepper) | Admin, RA, Editor | Steps: Personal → Contacts → Addresses → Organization (branch, category, Sant, seva, joined date, joined through) → Photo → Review. Draft saved per step |
+| DEV-04 | Add / edit devotee (stepper) | Admin, RA, Editor | Steps: Personal → Contacts → Addresses → Organization (branch, category, Sant, seva, joined date, joined through) → Photo → Review. Draft saved per step. *As built*: one page; with family.manage, a new devotee's father, mother, brothers, sisters and other relatives can be entered on it (new people or existing devotees), and everyone is saved in one new or existing family |
 | DEV-05 | Photo capture / crop | Admin, RA, Editor, Devotee (self) | Compression and thumbnail on device |
 | DEV-06 | Contacts editor | Admin, RA, Editor | Multiple numbers, WhatsApp flag, primary, verification |
 | DEV-07 | Branch change | Admin, RA, Editor (in scope) | Closes old assignment, reason required |

@@ -9,6 +9,7 @@ import '../../core/map/map_point.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import 'picker_map.dart';
+import '../../app/theme.dart';
 
 /// ADDR-03: move the map until the pin sits on the house, or use the phone's
 /// location, then save. Pops with the [MapPoint], or null if cancelled.
@@ -129,11 +130,15 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
               children: [
                 Positioned.fill(child: buildMap(start, controller)),
                 // The pin's tip marks the centre of the map.
-                const IgnorePointer(
+                IgnorePointer(
                   child: Center(
                     child: Padding(
-                      padding: EdgeInsets.only(bottom: 48),
-                      child: Icon(Icons.location_on, size: 48),
+                      padding: const EdgeInsets.only(bottom: 48),
+                      child: Icon(
+                        Icons.location_on,
+                        size: 48,
+                        color: AppColors.of(context).accent,
+                      ),
                     ),
                   ),
                 ),

@@ -5,7 +5,6 @@ import '../../core/map/map_point.dart';
 import '../../core/settings/settings_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
-import '../geography/geo_widgets.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
 
@@ -79,8 +78,6 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(appSettingsProvider);
     final consents = ref.watch(consentTextsProvider);
-    final lang = languageOf(context);
-    final theme = Theme.of(context);
     return Scaffold(
       key: const Key('settings'),
       appBar: AppBar(title: Text(l10n.setTitle)),
@@ -90,89 +87,95 @@ class SettingsScreen extends ConsumerWidget {
         builder: (s) => ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            SwitchListTile(
-              key: const Key('set-registration'),
-              title: Text(l10n.setRegistration),
-              subtitle: Text(l10n.setRegistrationHint),
-              value: s.registrationOpen,
-              onChanged: (v) => _run(
-                context,
-                ref,
-                () =>
-                    ref.read(settingsRepositoryProvider).setRegistrationOpen(v),
-              ),
-            ),
-            ListTile(
-              key: const Key('set-map-start'),
-              leading: const Icon(Icons.map_outlined),
-              title: Text(l10n.setMapStart),
-              subtitle: Text(
-                l10n.setMapStartValue(
-                  s.mapStart.centre.latitude.toStringAsFixed(4),
-                  s.mapStart.centre.longitude.toStringAsFixed(4),
-                  s.mapStart.zoom.toStringAsFixed(1),
+            SectionCard(
+              children: [
+                SwitchListTile(
+                  key: const Key('set-registration'),
+                  title: Text(l10n.setRegistration),
+                  subtitle: Text(l10n.setRegistrationHint),
+                  value: s.registrationOpen,
+                  onChanged: (v) => _run(
+                    context,
+                    ref,
+                    () => ref
+                        .read(settingsRepositoryProvider)
+                        .setRegistrationOpen(v),
+                  ),
                 ),
-              ),
-              trailing: const Icon(Icons.edit_outlined),
-              onTap: () => _editMapStart(context, ref, s.mapStart),
-            ),
-            const Divider(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.setConsentTitle,
-                      style: theme.textTheme.titleMedium,
+                ListTile(
+                  key: const Key('set-map-start'),
+                  leading: const Icon(Icons.map_outlined),
+                  title: Text(l10n.setMapStart),
+                  subtitle: Text(
+                    l10n.setMapStartValue(
+                      s.mapStart.centre.latitude.toStringAsFixed(4),
+                      s.mapStart.centre.longitude.toStringAsFixed(4),
+                      s.mapStart.zoom.toStringAsFixed(1),
                     ),
                   ),
-                  TextButton.icon(
-                    key: const Key('set-consent-new'),
-                    onPressed: () => _publish(context, ref),
-                    icon: const Icon(Icons.add),
-                    label: Text(l10n.setConsentNew),
-                  ),
-                ],
-              ),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: () => _editMapStart(context, ref, s.mapStart),
+                ),
+              ],
             ),
-            AsyncView(
-              value: consents,
-              onRetry: () => ref.invalidate(consentTextsProvider),
-              builder: (list) => Column(
-                children: [
-                  for (final (i, c) in list.indexed)
-                    ExpansionTile(
-                      key: Key('set-consent-${c.version}'),
-                      initiallyExpanded: i == 0,
-                      title: Row(
-                        children: [
-                          Flexible(child: Text(c.version)),
-                          if (i == 0) ...[
-                            const SizedBox(width: 8),
-                            Chip(label: Text(l10n.setConsentInUse)),
-                          ],
-                        ],
-                      ),
-                      subtitle: Text(
-                        [
-                          l10n.setConsentBy(
-                            dateFormatOf(context).format(c.publishedAt),
-                            c.publishedBy ?? l10n.auditSystem,
+            SectionCard(
+              title: l10n.setConsentTitle,
+              action: TextButton.icon(
+                key: const Key('set-consent-new'),
+                onPressed: () => _publish(context, ref),
+                icon: const Icon(Icons.add),
+                label: Text(l10n.setConsentNew),
+              ),
+              children: [
+                AsyncView(
+                  value: consents,
+                  onRetry: () => ref.invalidate(consentTextsProvider),
+                  builder: (list) => Column(
+                    children: [
+                      for (final (i, c) in list.indexed)
+                        ExpansionTile(
+                          shape: const Border(),
+                          collapsedShape: const Border(),
+                          key: Key('set-consent-${c.version}'),
+                          initiallyExpanded: i == 0,
+                          title: Row(
+                            children: [
+                              Flexible(child: Text(c.version)),
+                              if (i == 0) ...[
+                                const SizedBox(width: 8),
+                                StatusPill(
+                                  l10n.setConsentInUse,
+                                  tone: PillTone.accent,
+                                ),
+                              ],
+                            ],
                           ),
-                          l10n.setConsentAgreed(c.agreed ?? 0),
-                        ].join('\n'),
-                      ),
-                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(c.bodyEn),
-                        const SizedBox(height: 8),
-                        Text(c.bodyGu),
-                      ],
-                    ),
-                ],
-              ),
+                          subtitle: Text(
+                            [
+                              l10n.setConsentBy(
+                                dateFormatOf(context).format(c.publishedAt),
+                                c.publishedBy ?? l10n.auditSystem,
+                              ),
+                              l10n.setConsentAgreed(c.agreed ?? 0),
+                            ].join('\n'),
+                          ),
+                          childrenPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            12,
+                          ),
+                          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(c.bodyEn),
+                            const SizedBox(height: 8),
+                            Text(c.bodyGu),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -223,6 +226,7 @@ class _MapStartDialogState extends State<_MapStartDialog> {
     );
     return AlertDialog(
       title: Text(l10n.setMapStart),
+      scrollable: true,
       content: Form(
         key: _form,
         child: Column(

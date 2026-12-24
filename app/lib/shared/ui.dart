@@ -306,6 +306,7 @@ class PickerField extends StatelessWidget {
     this.helperText,
     this.errorText,
     this.onClear,
+    this.clearKey,
     super.key,
   });
 
@@ -322,6 +323,7 @@ class PickerField extends StatelessWidget {
 
   /// Shown as a clear button while there is a value.
   final VoidCallback? onClear;
+  final Key? clearKey;
 
   @override
   Widget build(BuildContext context) {
@@ -344,6 +346,7 @@ class PickerField extends StatelessWidget {
             prefixIcon: prefixIcon == null ? null : Icon(prefixIcon),
             suffixIcon: value != null && onClear != null && onTap != null
                 ? IconButton(
+                    key: clearKey,
                     icon: const Icon(Icons.close),
                     tooltip: AppLocalizations.of(context).clear,
                     onPressed: onClear,
@@ -372,6 +375,7 @@ class FormActionBar extends StatelessWidget {
     this.busy = false,
     this.error,
     this.errorKey,
+    this.secondary = const [],
     super.key,
   });
 
@@ -381,6 +385,9 @@ class FormActionBar extends StatelessWidget {
   final bool busy;
   final String? error;
   final Key? errorKey;
+
+  /// Lesser actions, side by side under the main one.
+  final List<Widget> secondary;
 
   @override
   Widget build(BuildContext context) {
@@ -409,6 +416,17 @@ class FormActionBar extends StatelessWidget {
                   onPressed: busy ? null : onPressed,
                   child: busy ? const ButtonSpinner() : Text(label),
                 ),
+                if (secondary.isNotEmpty) ...[
+                  const SizedBox(height: AppSpace.sm),
+                  Row(
+                    children: [
+                      for (final (i, w) in secondary.indexed) ...[
+                        if (i > 0) const SizedBox(width: AppSpace.sm),
+                        Expanded(child: w),
+                      ],
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -429,20 +447,23 @@ class ButtonSpinner extends StatelessWidget {
   );
 }
 
-/// Asks before a form with unsaved changes is left, by the back button or
-/// the back gesture.
-class UnsavedGuard extends StatelessWidget {
+/// Asks before a form with unsaved changes is left, by the back button, the
+/// back gesture or another tab.
+class UnsavedGuard extends StatefulWidget {
   const UnsavedGuard({required this.unsaved, required this.child, super.key});
 
   final bool unsaved;
   final Widget child;
 
-  @override
-  Widget build(BuildContext context) => PopScope<Object?>(
-    canPop: !unsaved,
-    onPopInvokedWithResult: (didPop, _) async {
-      if (didPop) return;
-      final leave = await showDialog<bool>(
+  static final _open = <_UnsavedGuardState>{};
+
+  /// True when no form on screen has unsaved changes, or the user agrees to
+  /// lose them. The bottom navigation asks this before it changes tab.
+  static Future<bool> mayLeave(BuildContext context) async =>
+      !_open.any((g) => g.widget.unsaved) || await _confirm(context);
+
+  static Future<bool> _confirm(BuildContext context) async =>
+      await showDialog<bool>(
         context: context,
         builder: (context) {
           final l10n = AppLocalizations.of(context);
@@ -463,10 +484,35 @@ class UnsavedGuard extends StatelessWidget {
             ],
           );
         },
-      );
-      if (leave == true && context.mounted) Navigator.pop(context);
+      ) ??
+      false;
+
+  @override
+  State<UnsavedGuard> createState() => _UnsavedGuardState();
+}
+
+class _UnsavedGuardState extends State<UnsavedGuard> {
+  @override
+  void initState() {
+    super.initState();
+    UnsavedGuard._open.add(this);
+  }
+
+  @override
+  void dispose() {
+    UnsavedGuard._open.remove(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope<Object?>(
+    canPop: !widget.unsaved,
+    onPopInvokedWithResult: (didPop, _) async {
+      if (didPop) return;
+      final leave = await UnsavedGuard._confirm(context);
+      if (leave && context.mounted) Navigator.pop(context);
     },
-    child: child,
+    child: widget.child,
   );
 }
 
@@ -706,6 +752,78 @@ class PickerBody extends StatelessWidget {
                 ),
         ),
       ],
+    ),
+  );
+}
+
+/// A list's search box, with a button to clear it once something is typed.
+class SearchField extends StatelessWidget {
+  const SearchField({
+    required this.controller,
+    required this.hint,
+    required this.onChanged,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => TextField(
+    controller: controller,
+    textInputAction: TextInputAction.search,
+    decoration: InputDecoration(
+      prefixIcon: const Icon(Icons.search),
+      hintText: hint,
+      suffixIcon: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => controller.text.isEmpty
+            ? const SizedBox.shrink()
+            : IconButton(
+                icon: const Icon(Icons.close),
+                tooltip: AppLocalizations.of(context).clear,
+                onPressed: () {
+                  controller.clear();
+                  onChanged('');
+                },
+              ),
+      ),
+    ),
+    onChanged: onChanged,
+  );
+}
+
+/// How many records a list holds, above its first row.
+class ListCount extends StatelessWidget {
+  const ListCount(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(AppSpace.page, AppSpace.page, 16, 4),
+    child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+  );
+}
+
+/// The end of a list that has more to load.
+class LoadMoreButton extends StatelessWidget {
+  const LoadMoreButton({required this.onPressed, this.busy = false, super.key});
+
+  final VoidCallback onPressed;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(AppSpace.page),
+    child: Center(
+      child: OutlinedButton(
+        onPressed: busy ? null : onPressed,
+        child: busy
+            ? const ButtonSpinner()
+            : Text(AppLocalizations.of(context).loadMore),
+      ),
     ),
   );
 }

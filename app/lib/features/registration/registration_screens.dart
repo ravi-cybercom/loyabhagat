@@ -17,6 +17,7 @@ import '../geography/geo_widgets.dart';
 import 'request_labels.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
+import '../../core/devotee/devotee_models.dart';
 
 /// Home for someone signed in who is not a devotee or staff member yet:
 /// the registration status (REG-02), or the way to start one.
@@ -146,9 +147,14 @@ class RegistrationHome extends ConsumerWidget {
             ),
           ]);
         }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: children,
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpace.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
         );
       },
     );
@@ -173,15 +179,10 @@ class RegistrationFormScreen extends ConsumerWidget {
           value: ref.watch(appSettingsProvider),
           onRetry: () => ref.invalidate(appSettingsProvider),
           builder: (settings) => !settings.registrationOpen
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      l10n.regClosed,
-                      key: const Key('reg-closed'),
-                      textAlign: TextAlign.center,
-                    ),
-                  ),
+              ? EmptyState(
+                  key: const Key('reg-closed'),
+                  icon: Icons.event_busy_outlined,
+                  text: l10n.regClosed,
                 )
               : _RegistrationForm(
                   consent: settings.consent,
@@ -225,6 +226,15 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
   bool _consent = false;
   bool _busy = false;
   String? _error;
+
+  /// The form has been sent with something missing, so say what beside it.
+  bool _showMissing = false;
+  bool _unsaved = false;
+
+  void _change(VoidCallback change) => setState(() {
+    change();
+    _unsaved = true;
+  });
 
   @override
   void initState() {
@@ -280,8 +290,8 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
   Future<void> _pickPlace() async {
     final l10n = AppLocalizations.of(context);
     final hit = await showGeoPicker(context, title: l10n.addressPickPlace);
-    if (hit != null) {
-      setState(() {
+    if (hit != null && mounted) {
+      _change(() {
         _placeId = hit.id;
         _placeName = localName(
           hit.fullName,
@@ -292,31 +302,24 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
     }
   }
 
-  Future<void> _pickDob() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _dob ?? DateTime(1990),
-      firstDate: DateTime(1900),
-      lastDate: DateUtils.dateOnly(DateTime.now()),
-    );
-    if (picked != null) setState(() => _dob = picked);
-  }
-
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
-    final valid = _form.currentState!.validate();
-    String? error;
-    if (_gender == null) {
-      error = l10n.fieldRequired;
-    } else if (_placeId == null) {
-      error = l10n.addressPlaceRequired;
-    } else if (_ownership == null) {
-      error = l10n.addressOwnershipRequired;
-    } else if (!_consent) {
-      error = l10n.regConsentRequired;
-    }
-    setState(() => _error = error);
-    if (!valid || error != null) return;
+    final invalid = _form.currentState!.validateGranularly();
+    final missing =
+        invalid.isNotEmpty ||
+        _gender == null ||
+        _placeId == null ||
+        _ownership == null;
+    setState(() {
+      _showMissing = true;
+      _error = missing
+          ? l10n.devoteeFixErrors
+          : _consent
+          ? null
+          : l10n.regConsentRequired;
+    });
+    showFirstInvalid(invalid);
+    if (_error != null) return;
     setState(() => _busy = true);
     try {
       await ref
@@ -343,6 +346,7 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
           );
       ref.invalidate(myRegistrationProvider);
       if (!mounted) return;
+      _unsaved = false;
       showMessage(context, l10n.regSent);
       context.go('/home');
     } on Object catch (e) {
@@ -358,8 +362,6 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
     final lang = languageOf(context);
     final theme = Theme.of(context);
     final branches = ref.watch(registrationBranchesProvider).value ?? const [];
-    String? required(String? v) =>
-        v == null || v.trim().isEmpty ? l10n.fieldRequired : null;
     Widget field(
       String key,
       TextEditingController c,
@@ -368,13 +370,20 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
       TextInputType? keyboard,
       String? hint,
       int maxLines = 1,
+      TextCapitalization capitals = TextCapitalization.none,
+      String? Function(String text)? check,
     }) => TextFormField(
       key: Key(key),
       controller: c,
       keyboardType: keyboard,
       maxLines: maxLines,
       decoration: InputDecoration(labelText: label, hintText: hint),
-      validator: needed ? required : null,
+      textCapitalization: capitals,
+      validator: (v) {
+        final text = (v ?? '').trim();
+        if (text.isEmpty) return needed ? l10n.fieldRequired : null;
+        return check?.call(text);
+      },
     );
     // The column adds a field gap around it; the extra top padding makes a
     // new group stand apart from the one before.
@@ -383,141 +392,210 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
       child: Text(text, style: theme.textTheme.titleMedium),
     );
 
-    return Form(
-      key: _form,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
+    return UnsavedGuard(
+      unsaved: _unsaved && !_busy,
+      child: Column(
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSpace.field,
-            children: [
-              if (widget.start?.reviewNote != null)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(l10n.regOfficeNote(widget.start!.reviewNote!)),
-                  ),
-                ),
-              heading(l10n.regPersonal),
-              field('reg-first', _first, l10n.devoteeFirstName, needed: true),
-              field('reg-middle', _middle, l10n.devoteeMiddleName),
-              field('reg-surname', _surname, l10n.devoteeSurname, needed: true),
-              field('reg-father', _father, l10n.devoteeFather),
-              Text(l10n.devoteeGender, style: theme.textTheme.bodySmall),
-              SegmentedButton<String>(
-                key: const Key('reg-gender'),
-                emptySelectionAllowed: true,
-                segments: [
-                  ButtonSegment(value: 'male', label: Text(l10n.genderMale)),
-                  ButtonSegment(
-                    value: 'female',
-                    label: Text(l10n.genderFemale),
+          Expanded(
+            child: Form(
+              key: _form,
+              onChanged: () {
+                if (!_unsaved) setState(() => _unsaved = true);
+              },
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpace.field,
+                    children: [
+                      if (widget.start?.reviewNote != null)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              l10n.regOfficeNote(widget.start!.reviewNote!),
+                            ),
+                          ),
+                        ),
+                      heading(l10n.regPersonal),
+                      field(
+                        'reg-first',
+                        _first,
+                        l10n.devoteeFirstName,
+                        needed: true,
+                        capitals: TextCapitalization.words,
+                      ),
+                      field(
+                        'reg-middle',
+                        _middle,
+                        l10n.devoteeMiddleName,
+                        capitals: TextCapitalization.words,
+                      ),
+                      field(
+                        'reg-surname',
+                        _surname,
+                        l10n.devoteeSurname,
+                        needed: true,
+                        capitals: TextCapitalization.words,
+                      ),
+                      field(
+                        'reg-father',
+                        _father,
+                        l10n.devoteeFather,
+                        capitals: TextCapitalization.words,
+                      ),
+                      Text(
+                        l10n.devoteeGender,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      SegmentedButton<String>(
+                        key: const Key('reg-gender'),
+                        emptySelectionAllowed: true,
+                        segments: [
+                          ButtonSegment(
+                            value: 'male',
+                            label: Text(l10n.genderMale),
+                          ),
+                          ButtonSegment(
+                            value: 'female',
+                            label: Text(l10n.genderFemale),
+                          ),
+                        ],
+                        selected: {?_gender},
+                        onSelectionChanged: (s) =>
+                            _change(() => _gender = s.firstOrNull),
+                      ),
+                      if (_showMissing && _gender == null)
+                        Text(
+                          l10n.fieldRequired,
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      DateField(
+                        fieldKey: const Key('reg-dob'),
+                        label: l10n.devoteeDob,
+                        value: _dob,
+                        emptyText: l10n.notSet,
+                        initialDate: DateTime(1990),
+                        onChanged: (d) => _change(() => _dob = d),
+                      ),
+                      heading(l10n.regContact),
+                      field(
+                        'reg-mobile',
+                        _mobile,
+                        l10n.contactMobile,
+                        needed: true,
+                        keyboard: TextInputType.phone,
+                        check: (v) => normalizePhone(v) == null
+                            ? l10n.devoteePhoneInvalid
+                            : null,
+                      ),
+                      field(
+                        'reg-email',
+                        _email,
+                        l10n.regEmailOptional,
+                        keyboard: TextInputType.emailAddress,
+                        check: (v) =>
+                            isValidEmail(v) ? null : l10n.errorInvalidEmail,
+                      ),
+                      heading(l10n.regHome),
+                      Text(l10n.regHomeHelp, style: theme.textTheme.bodySmall),
+                      PickerField(
+                        key: const Key('reg-place'),
+                        label: l10n.addressPlace,
+                        value: _placeName,
+                        emptyText: l10n.addressPickPlace,
+                        icon: Icons.search,
+                        errorText: _showMissing && _placeId == null
+                            ? l10n.addressPlaceRequired
+                            : null,
+                        onTap: _pickPlace,
+                      ),
+                      DropdownButtonFormField<HouseOwnership>(
+                        key: const Key('reg-ownership'),
+                        initialValue: _ownership,
+                        isExpanded: true,
+                        decoration: InputDecoration(
+                          labelText: l10n.addressOwnership,
+                          errorText: _showMissing && _ownership == null
+                              ? l10n.addressOwnershipRequired
+                              : null,
+                        ),
+                        items: [
+                          for (final o in HouseOwnership.values)
+                            DropdownMenuItem(
+                              value: o,
+                              child: Text(ownershipLabel(l10n, o)),
+                            ),
+                        ],
+                        onChanged: (o) => _change(() => _ownership = o),
+                      ),
+                      field(
+                        'reg-address',
+                        _address,
+                        l10n.addressFull,
+                        maxLines: 2,
+                      ),
+                      field('reg-landmark', _landmark, l10n.addressLandmark),
+                      field(
+                        'reg-pin',
+                        _pin,
+                        l10n.addressPostalCode,
+                        keyboard: TextInputType.number,
+                        check: (v) => isValidPostalCode(v)
+                            ? null
+                            : l10n.addressPostalCodeInvalid,
+                      ),
+                      DropdownButtonFormField<String?>(
+                        key: const Key('reg-branch'),
+                        initialValue: branches.any((b) => b.id == _branchId)
+                            ? _branchId
+                            : null,
+                        isExpanded: true,
+                        decoration: InputDecoration(labelText: l10n.regBranch),
+                        items: [
+                          DropdownMenuItem(
+                            value: null,
+                            child: Text(l10n.regBranchUnknown),
+                          ),
+                          for (final b in branches)
+                            DropdownMenuItem(
+                              value: b.id,
+                              child: Text(b.label(lang)),
+                            ),
+                        ],
+                        onChanged: (v) => _change(() => _branchId = v),
+                      ),
+                      field(
+                        'reg-family-note',
+                        _familyNote,
+                        l10n.regFamilyNote,
+                        hint: l10n.regFamilyNoteHint,
+                        maxLines: 2,
+                      ),
+                      CheckboxListTile(
+                        key: const Key('reg-consent'),
+                        contentPadding: EdgeInsets.zero,
+                        controlAffinity: ListTileControlAffinity.leading,
+                        value: _consent,
+                        onChanged: (v) => _change(() => _consent = v ?? false),
+                        title: Text(
+                          widget.consent?.body(lang) ?? l10n.regConsent,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
-                selected: {?_gender},
-                onSelectionChanged: (s) =>
-                    setState(() => _gender = s.firstOrNull),
               ),
-              ListTile(
-                key: const Key('reg-dob'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.devoteeDob),
-                subtitle: Text(
-                  _dob == null ? '—' : dateFormatOf(context).format(_dob!),
-                ),
-                trailing: const Icon(Icons.calendar_today_outlined),
-                onTap: _pickDob,
-              ),
-              heading(l10n.regContact),
-              field(
-                'reg-mobile',
-                _mobile,
-                l10n.contactMobile,
-                needed: true,
-                keyboard: TextInputType.phone,
-              ),
-              field(
-                'reg-email',
-                _email,
-                l10n.regEmailOptional,
-                keyboard: TextInputType.emailAddress,
-              ),
-              heading(l10n.regHome),
-              Text(l10n.regHomeHelp, style: theme.textTheme.bodySmall),
-              ListTile(
-                key: const Key('reg-place'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.addressPlace),
-                subtitle: Text(_placeName ?? l10n.addressPickPlace),
-                trailing: const Icon(Icons.search),
-                onTap: _pickPlace,
-              ),
-              DropdownButtonFormField<HouseOwnership>(
-                key: const Key('reg-ownership'),
-                initialValue: _ownership,
-                decoration: InputDecoration(labelText: l10n.addressOwnership),
-                items: [
-                  for (final o in HouseOwnership.values)
-                    DropdownMenuItem(
-                      value: o,
-                      child: Text(ownershipLabel(l10n, o)),
-                    ),
-                ],
-                onChanged: (o) => setState(() => _ownership = o),
-              ),
-              field('reg-address', _address, l10n.addressFull, maxLines: 2),
-              field('reg-landmark', _landmark, l10n.addressLandmark),
-              field(
-                'reg-pin',
-                _pin,
-                l10n.addressPostalCode,
-                keyboard: TextInputType.number,
-              ),
-              DropdownButtonFormField<String?>(
-                key: const Key('reg-branch'),
-                initialValue: branches.any((b) => b.id == _branchId)
-                    ? _branchId
-                    : null,
-                decoration: InputDecoration(labelText: l10n.regBranch),
-                items: [
-                  DropdownMenuItem(
-                    value: null,
-                    child: Text(l10n.regBranchUnknown),
-                  ),
-                  for (final b in branches)
-                    DropdownMenuItem(value: b.id, child: Text(b.label(lang))),
-                ],
-                onChanged: (v) => setState(() => _branchId = v),
-              ),
-              field(
-                'reg-family-note',
-                _familyNote,
-                l10n.regFamilyNote,
-                hint: l10n.regFamilyNoteHint,
-                maxLines: 2,
-              ),
-              CheckboxListTile(
-                key: const Key('reg-consent'),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: _consent,
-                onChanged: (v) => setState(() => _consent = v ?? false),
-                title: Text(widget.consent?.body(lang) ?? l10n.regConsent),
-              ),
-              if (_error != null)
-                Text(
-                  _error!,
-                  key: const Key('reg-error'),
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-              FilledButton(
-                key: const Key('reg-submit'),
-                onPressed: _busy ? null : _submit,
-                child: Text(l10n.regSubmit),
-              ),
-              const SizedBox(height: 24),
-            ],
+            ),
+          ),
+          FormActionBar(
+            buttonKey: const Key('reg-submit'),
+            label: l10n.regSubmit,
+            busy: _busy,
+            error: _error,
+            errorKey: const Key('reg-error'),
+            onPressed: _submit,
           ),
         ],
       ),
@@ -532,25 +610,14 @@ class RequestStatusChip extends StatelessWidget {
   final RequestStatus status;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = switch (status) {
-      RequestStatus.pending => scheme.secondaryContainer,
-      RequestStatus.needsCorrection => scheme.tertiaryContainer,
-      RequestStatus.approved => scheme.primaryContainer,
-      RequestStatus.rejected => scheme.errorContainer,
-      RequestStatus.withdrawn => scheme.surfaceContainerHighest,
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        requestStatusLabel(AppLocalizations.of(context), status),
-        style: Theme.of(context).textTheme.labelSmall,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => StatusPill(
+    requestStatusLabel(AppLocalizations.of(context), status),
+    tone: switch (status) {
+      RequestStatus.pending => PillTone.accent,
+      RequestStatus.needsCorrection => PillTone.warning,
+      RequestStatus.approved => PillTone.success,
+      RequestStatus.rejected => PillTone.error,
+      RequestStatus.withdrawn => PillTone.neutral,
+    },
+  );
 }

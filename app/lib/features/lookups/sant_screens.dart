@@ -27,8 +27,8 @@ class SantAvatar extends ConsumerWidget {
     final p = photoPath;
     final bytes = p == null ? null : ref.watch(santPhotoBytesProvider(p)).value;
     return CircleAvatar(
-      backgroundColor: AppColors.of(context).raised,
-      foregroundColor: AppColors.of(context).text2,
+      backgroundColor: AppColors.of(context).accentContainer,
+      foregroundColor: AppColors.of(context).onAccentContainer,
       radius: radius,
       foregroundImage: bytes == null ? null : MemoryImage(bytes),
       child: Icon(Icons.self_improvement, size: radius),
@@ -76,9 +76,9 @@ class SantsScreen extends ConsumerWidget {
         value: sants,
         onRetry: () => ref.invalidate(santsProvider(true)),
         builder: (all) => all.isEmpty
-            ? Center(child: Text(l10n.santsEmpty))
+            ? EmptyState(icon: Icons.self_improvement, text: l10n.santsEmpty)
             : ListView(
-                padding: const EdgeInsets.only(bottom: 88),
+                padding: const EdgeInsets.only(top: 8, bottom: 96),
                 children: [
                   for (final s in all)
                     ListTile(
@@ -92,18 +92,25 @@ class SantsScreen extends ConsumerWidget {
                           lang: lang,
                         ),
                       ),
-                      subtitle: Text(
-                        [
-                          if (!s.isActive) l10n.lookupSwitchedOff,
-                          if (s.branches.isEmpty)
-                            l10n.santNoBranches
-                          else
-                            s.branches
-                                .map((b) => localName(b.name, b.nameGu, lang))
-                                .join(', '),
-                        ].join(', '),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            s.branches.isEmpty
+                                ? l10n.santNoBranches
+                                : s.branches
+                                      .map(
+                                        (b) =>
+                                            localName(b.name, b.nameGu, lang),
+                                      )
+                                      .join(', '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          PillRow([
+                            if (!s.isActive) StatusPill(l10n.lookupSwitchedOff),
+                          ]),
+                        ],
                       ),
                       onTap: () => context.go('/menu/sants/${s.id}'),
                     ),
@@ -131,7 +138,12 @@ class SantDetailScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(santsProvider(true)),
         builder: (all) {
           final s = all.where((x) => x.id == santId).firstOrNull;
-          if (s == null) return Center(child: Text(l10n.santsEmpty));
+          if (s == null) {
+            return EmptyState(
+              icon: Icons.self_improvement,
+              text: l10n.santsEmpty,
+            );
+          }
           return _SantBody(sant: s);
         },
       ),
@@ -263,7 +275,7 @@ class _SantBodyState extends ConsumerState<_SantBody> {
     final history = ref.watch(santBranchHistoryProvider(sant.id));
 
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.only(top: 8, bottom: 32),
       children: [
         Center(
           child: PopupMenuButton<String>(
@@ -333,73 +345,73 @@ class _SantBodyState extends ConsumerState<_SantBody> {
             onPressed: _edit,
           ),
         ),
-        SwitchListTile(
-          key: const Key('sant-active'),
-          title: Text(l10n.lookupActive),
-          subtitle: Text(l10n.santActiveHint),
-          value: sant.isActive,
-          onChanged: (v) => runAndReport(context, () async {
-            await ref
-                .read(lookupsRepositoryProvider)
-                .updateSant(
-                  sant.id,
-                  title: sant.title,
-                  name: sant.name,
-                  nameGu: sant.nameGu,
-                  notes: sant.notes,
-                  isActive: v,
-                );
-            _refresh();
-          }, l10n.saved),
+        SectionCard(
+          children: [
+            SwitchListTile(
+              key: const Key('sant-active'),
+              title: Text(l10n.lookupActive),
+              subtitle: Text(l10n.santActiveHint),
+              value: sant.isActive,
+              onChanged: (v) => runAndReport(context, () async {
+                await ref
+                    .read(lookupsRepositoryProvider)
+                    .updateSant(
+                      sant.id,
+                      title: sant.title,
+                      name: sant.name,
+                      nameGu: sant.nameGu,
+                      notes: sant.notes,
+                      isActive: v,
+                    );
+                _refresh();
+              }, l10n.saved),
+            ),
+          ],
         ),
-        const Divider(),
-        ListTile(
-          title: Text(
-            l10n.santBranches,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          trailing: TextButton.icon(
+        SectionCard(
+          title: l10n.santBranches,
+          action: TextButton.icon(
             key: const Key('sant-branch-add'),
             icon: const Icon(Icons.add),
             label: Text(l10n.santAddBranch),
             onPressed: _addBranch,
           ),
-        ),
-        if (sant.branches.isEmpty) ListTile(title: Text(l10n.santNoBranches)),
-        for (final b in sant.branches)
-          ListTile(
-            key: Key('sant-branch-${b.id}'),
-            leading: const Icon(Icons.account_tree_outlined),
-            title: Text(localName(b.name, b.nameGu, lang)),
-            subtitle: Text(l10n.branchSince(dates.format(b.validFrom))),
-            trailing: IconButton(
-              key: Key('sant-branch-end-${b.id}'),
-              tooltip: l10n.santEndBranch,
-              icon: const Icon(Icons.remove_circle_outline),
-              onPressed: () => _endBranch(b),
-            ),
-          ),
-        ...switch (history) {
-          AsyncValue(:final value?) when value.any((b) => !b.isOpen) => [
-            const Divider(),
-            ListTile(
-              title: Text(
-                l10n.branchHistory,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            for (final b in value.where((b) => !b.isOpen))
+          children: [
+            if (sant.branches.isEmpty) EmptyRow(l10n.santNoBranches),
+            for (final b in sant.branches)
               ListTile(
-                key: Key('sant-branch-past-${b.id}'),
-                leading: const Icon(Icons.history),
-                title: Text(b.name),
-                subtitle: Text(
-                  l10n.branchRange(
-                    dates.format(b.validFrom),
-                    dates.format(b.validTo!),
-                  ),
+                key: Key('sant-branch-${b.id}'),
+                leading: const Icon(Icons.account_tree_outlined),
+                title: Text(localName(b.name, b.nameGu, lang)),
+                subtitle: Text(l10n.branchSince(dates.format(b.validFrom))),
+                trailing: IconButton(
+                  key: Key('sant-branch-end-${b.id}'),
+                  tooltip: l10n.santEndBranch,
+                  icon: const Icon(Icons.remove_circle_outline),
+                  onPressed: () => _endBranch(b),
                 ),
               ),
+          ],
+        ),
+        ...switch (history) {
+          AsyncValue(:final value?) when value.any((b) => !b.isOpen) => [
+            SectionCard(
+              title: l10n.branchHistory,
+              children: [
+                for (final b in value.where((b) => !b.isOpen))
+                  ListTile(
+                    key: Key('sant-branch-past-${b.id}'),
+                    leading: const Icon(Icons.history),
+                    title: Text(b.name),
+                    subtitle: Text(
+                      l10n.branchRange(
+                        dates.format(b.validFrom),
+                        dates.format(b.validTo!),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ],
           _ => const <Widget>[],
         },

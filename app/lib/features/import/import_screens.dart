@@ -116,21 +116,16 @@ class ImportHistoryScreen extends ConsumerWidget {
         value: jobs,
         onRetry: () => ref.invalidate(importJobsProvider),
         builder: (list) => list.isEmpty
-            ? Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(l10n.impNone, textAlign: TextAlign.center),
-                ),
-              )
+            ? EmptyState(icon: Icons.upload_file, text: l10n.impNone)
             : RefreshIndicator(
-                onRefresh: () async => ref.invalidate(importJobsProvider),
+                onRefresh: () => ref.refresh(importJobsProvider.future),
                 child: ListView(
-                  padding: const EdgeInsets.only(bottom: 88),
+                  padding: const EdgeInsets.only(top: 8, bottom: 96),
                   children: [
                     for (final j in list)
                       ListTile(
                         key: Key('import-job-${j.id}'),
-                        leading: Icon(
+                        leading: IconDisc(
                           j.status == ImportStatus.done
                               ? Icons.task_alt
                               : j.status.isOpen
@@ -138,20 +133,38 @@ class ImportHistoryScreen extends ConsumerWidget {
                               : Icons.block,
                         ),
                         title: Text(j.fileName),
-                        subtitle: Text(
-                          [
-                            importStatusLabel(l10n, j.status),
-                            if (j.status == ImportStatus.done)
-                              l10n.impSavedOf(j.counts.imported, j.totalRows)
-                            else
-                              l10n.impRows(j.totalRows),
-                            if (j.createdAt != null)
-                              dateFormatOf(context)
-                                  .add_jm()
-                                  .format(j.createdAt!),
-                            if (!j.mine && j.startedByName != null)
-                              l10n.impBy(j.startedByName!),
-                          ].join(', '),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              [
+                                if (j.status == ImportStatus.done)
+                                  l10n.impSavedOf(
+                                    j.counts.imported,
+                                    j.totalRows,
+                                  )
+                                else
+                                  l10n.impRows(j.totalRows),
+                                if (j.createdAt != null)
+                                  dateFormatOf(context)
+                                      .add_jm()
+                                      .format(j.createdAt!),
+                                if (!j.mine && j.startedByName != null)
+                                  l10n.impBy(j.startedByName!),
+                              ].join(', '),
+                            ),
+                            PillRow([
+                              StatusPill(
+                                importStatusLabel(l10n, j.status),
+                                tone: switch (j.status) {
+                                  ImportStatus.done => PillTone.success,
+                                  ImportStatus.failed => PillTone.error,
+                                  ImportStatus.cancelled => PillTone.neutral,
+                                  _ => PillTone.accent,
+                                },
+                              ),
+                            ]),
+                          ],
                         ),
                         onTap: j.mine
                             ? () => context.go('/menu/import/${j.id}')
@@ -228,8 +241,8 @@ class _ImportNewScreenState extends ConsumerState<ImportNewScreen> {
       ref.read(importFileCacheProvider)[id] = data;
       ref.invalidate(importJobsProvider);
       if (mounted) context.go('/menu/import/$id');
-    } on AppException catch (e) {
-      if (mounted) showMessage(context, e.message);
+    } catch (e) {
+      if (mounted) showMessage(context, '$e');
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -262,11 +275,7 @@ class _ImportNewScreenState extends ConsumerState<ImportNewScreen> {
           ],
           if (_error != null) ...[
             const SizedBox(height: 12),
-            Text(
-              _error!,
-              key: const Key('import-file-error'),
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+            FormError(_error!, key: const Key('import-file-error')),
           ],
           if (data != null) ...[
             const SizedBox(height: 12),
@@ -360,8 +369,8 @@ class _MappingEditorState extends ConsumerState<MappingEditor> {
       await ref.read(importRepositoryProvider).saveTemplate(name, _mapping);
       ref.invalidate(importTemplatesProvider);
       if (mounted) showMessage(context, l10n.impMappingSaved(name));
-    } on AppException catch (e) {
-      if (mounted) showMessage(context, e.message);
+    } catch (e) {
+      if (mounted) showMessage(context, '$e');
     }
   }
 
@@ -401,7 +410,7 @@ class _MappingEditorState extends ConsumerState<MappingEditor> {
         ],
         for (final group in ImportFieldGroup.values) ...[
           const SizedBox(height: AppSpace.section),
-          Text(_groupLabel(l10n, group), style: theme.textTheme.titleSmall),
+          Text(_groupLabel(l10n, group), style: AppTheme.sectionStyle(context)),
           if (group == ImportFieldGroup.home ||
               group == ImportFieldGroup.native)
             Text(l10n.impPlaceHelp, style: theme.textTheme.bodySmall),
@@ -533,8 +542,8 @@ class ImportJobScreen extends ConsumerWidget {
       await ref.read(importRepositoryProvider).cancel(jobId);
       ref.invalidate(importJobProvider(jobId));
       ref.invalidate(importJobsProvider);
-    } on AppException catch (e) {
-      if (context.mounted) showMessage(context, e.message);
+    } catch (e) {
+      if (context.mounted) showMessage(context, '$e');
     }
   }
 
@@ -577,8 +586,8 @@ class ImportJobScreen extends ConsumerWidget {
                         .read(importRepositoryProvider)
                         .setMapping(j.id, m, defaultBranchId: b);
                     ref.invalidate(importJobProvider(jobId));
-                  } on AppException catch (e) {
-                    if (context.mounted) showMessage(context, e.message);
+                  } catch (e) {
+                    if (context.mounted) showMessage(context, '$e');
                   }
                 },
               ),
@@ -718,8 +727,6 @@ class _CheckRunnerState extends ConsumerState<_CheckRunner> {
       if (!mounted) return;
       ref.invalidate(importJobProvider(j.id));
       ref.invalidate(importJobsProvider);
-    } on AppException catch (e) {
-      if (mounted) setState(() => _error = e.message);
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
     }
@@ -771,8 +778,8 @@ class _SaveRunnerState extends ConsumerState<_SaveRunner> {
       if (!mounted) return;
       ref.invalidate(importJobProvider(j.id));
       ref.invalidate(importJobsProvider);
-    } on AppException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
     }
   }
 
@@ -826,8 +833,8 @@ class _PreviewState extends ConsumerState<_Preview> {
           .read(importRepositoryProvider)
           .commitBatch(widget.job.id, limit: _commitBatch);
       ref.invalidate(importJobProvider(widget.job.id));
-    } on AppException catch (e) {
-      if (mounted) showMessage(context, e.message);
+    } catch (e) {
+      if (mounted) showMessage(context, '$e');
     } finally {
       if (mounted) setState(() => _starting = false);
     }
@@ -853,8 +860,8 @@ class _PreviewState extends ConsumerState<_Preview> {
                     .read(importRepositoryProvider)
                     .setMapping(j.id, m, defaultBranchId: b);
                 ref.invalidate(importJobProvider(j.id));
-              } on AppException catch (e) {
-                if (context.mounted) showMessage(context, e.message);
+              } catch (e) {
+                if (context.mounted) showMessage(context, '$e');
               }
             },
           ),
@@ -946,8 +953,8 @@ class _RowListState extends ConsumerState<_RowList> {
           .decide(widget.job.id, rows, decision);
       ref.invalidate(importRowsProvider);
       ref.invalidate(importJobProvider(widget.job.id));
-    } on AppException catch (e) {
-      if (mounted) showMessage(context, e.message);
+    } catch (e) {
+      if (mounted) showMessage(context, '$e');
     }
   }
 
@@ -1056,7 +1063,7 @@ class _RowCard extends StatelessWidget {
           children: [
             Text(
               l10n.impRowTitle(row.rowNumber, name),
-              style: theme.textTheme.titleSmall,
+              style: AppTheme.sectionStyle(context),
             ),
             if (details.isNotEmpty) Text(details.join(', ')),
             for (final e in row.errors)
@@ -1154,8 +1161,8 @@ class _SummaryState extends ConsumerState<_Summary> {
       if (saved && mounted) {
         showMessage(context, l10n.impFailedSaved(failed.rows.length));
       }
-    } on AppException catch (e) {
-      if (mounted) showMessage(context, e.message);
+    } catch (e) {
+      if (mounted) showMessage(context, '$e');
     } finally {
       if (mounted) setState(() => _saving = false);
     }

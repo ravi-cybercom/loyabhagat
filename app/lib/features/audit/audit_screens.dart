@@ -11,7 +11,6 @@ import '../../core/auth/auth_providers.dart';
 import '../../core/auth/permissions.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
-import '../geography/geo_widgets.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
 
@@ -134,7 +133,7 @@ class _EntryList extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     if (pager.entries.isEmpty) {
-      if (pager.busy) return const Center(child: CircularProgressIndicator());
+      if (pager.busy) return const Center(child: DelayedSpinner());
       if (pager.error != null) {
         return AsyncView<void>(
           value: AsyncError(pager.error!, StackTrace.empty),
@@ -142,12 +141,7 @@ class _EntryList extends StatelessWidget {
           builder: (_) => const SizedBox.shrink(),
         );
       }
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(empty, textAlign: TextAlign.center),
-        ),
-      );
+      return EmptyState(icon: Icons.history, text: empty);
     }
     final when = dateFormatOf(context).add_jm();
     return RefreshIndicator(
@@ -184,7 +178,7 @@ class _EntryList extends StatelessWidget {
               : const <FieldChange>[];
           return ListTile(
             key: Key('audit-entry-${e.id}'),
-            leading: Icon(_icon(e.action)),
+            leading: IconDisc(_icon(e.action)),
             title: Text(auditEntryTitle(l10n, e)),
             subtitle: Text(
               [
@@ -198,8 +192,6 @@ class _EntryList extends StatelessWidget {
                 ),
               ].join('\n'),
             ),
-            isThreeLine:
-                (showDevotee && e.devoteeName != null) || changes.isNotEmpty,
             onTap: () => onTap(e),
           );
         },
@@ -263,7 +255,7 @@ Future<void> showAuditEntry(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(humanize(c.field), style: theme.textTheme.labelLarge),
+                    Text(humanize(c.field), style: theme.textTheme.bodySmall),
                     if (e.action == 'update')
                       Text(
                         '${_value(l10n, c.before)}  →  ${_value(l10n, c.after)}',
@@ -299,7 +291,7 @@ Future<void> showAuditEntry(
                 key: const Key('audit-open-devotee'),
                 onPressed: () {
                   Navigator.pop(sheet);
-                  context.go('/devotees/${e.devoteeId}');
+                  context.push('/devotees/${e.devoteeId}');
                 },
                 icon: const Icon(Icons.person_outline),
                 label: Text(l10n.auditOpenDevotee),
@@ -448,7 +440,6 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final lang = languageOf(context);
     final canListUsers = ref
         .watch(permissionsProvider)
         .has(Permission.userManage);
@@ -547,23 +538,15 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
               controller: _record,
               decoration: InputDecoration(labelText: l10n.auditFilterRecord),
             ),
-            ListTile(
+            PickerField(
               key: const Key('audit-filter-dates'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.date_range),
-              title: Text(l10n.auditFilterDates),
-              subtitle: Text(
-                _dates == null
-                    ? l10n.auditFilterAnyDate
-                    : '${dateFormat.format(_dates!.start)} – ${dateFormat.format(_dates!.end)}',
-              ),
-              trailing: _dates == null
+              label: l10n.auditFilterDates,
+              value: _dates == null
                   ? null
-                  : IconButton(
-                      icon: const Icon(Icons.clear),
-                      tooltip: l10n.auditFilterClear,
-                      onPressed: () => setState(() => _dates = null),
-                    ),
+                  : '${dateFormat.format(_dates!.start)} – ${dateFormat.format(_dates!.end)}',
+              emptyText: l10n.auditFilterAnyDate,
+              icon: Icons.date_range,
+              onClear: () => setState(() => _dates = null),
               onTap: _pickDates,
             ),
             Row(

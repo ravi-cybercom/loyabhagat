@@ -19,6 +19,10 @@ import '../geography/geo_widgets.dart';
 import 'registration_screens.dart';
 import 'request_labels.dart';
 import '../../shared/ui.dart';
+import '../../app/theme.dart';
+import '../../core/devotee/devotee_models.dart';
+import '../../shared/register_number.dart';
+import '../../core/geo/geo_models.dart';
 
 const _listStatuses = [
   RequestStatus.pending,
@@ -38,7 +42,7 @@ class _StatusChips extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
       child: Row(
         children: [
           for (final s in _listStatuses)
@@ -88,32 +92,51 @@ class _RegistrationListScreenState
               value: list,
               onRetry: () => ref.invalidate(registrationListProvider(_status)),
               builder: (rows) => rows.isEmpty
-                  ? Center(child: Text(l10n.reviewNone))
-                  : ListView(
-                      children: [
-                        for (final r in rows)
-                          ListTile(
-                            key: Key('registration-${r.id}'),
-                            title: Text(r.fullName),
-                            subtitle: Text(
-                              [
-                                ?genderLabel(l10n, r.gender),
-                                if (r.age != null) l10n.devoteeAgeYears(r.age!),
-                                if (r.place != null)
-                                  lang == 'gu'
-                                      ? r.placeGu ?? r.place!
-                                      : r.place!,
-                                ?r.branchName,
-                                ?r.mobile,
-                              ].join(', '),
+                  ? EmptyState(
+                      icon: Icons.inbox_outlined,
+                      text: l10n.reviewNone,
+                    )
+                  : RefreshIndicator(
+                      onRefresh: () =>
+                          ref.refresh(registrationListProvider(_status).future),
+                      child: ListView(
+                        padding: const EdgeInsets.only(bottom: 32),
+                        children: [
+                          for (final r in rows)
+                            ListTile(
+                              key: Key('registration-${r.id}'),
+                              leading: PersonAvatar(name: r.fullName),
+                              title: Text(r.fullName),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    [
+                                      ?genderLabel(l10n, r.gender),
+                                      if (r.age != null)
+                                        l10n.devoteeAgeYears(r.age!),
+                                      if (r.place != null)
+                                        localName(r.place!, r.placeGu, lang),
+                                    ].join(', '),
+                                  ),
+                                  if (r.branchName != null || r.mobile != null)
+                                    Text(
+                                      [
+                                        ?r.branchName,
+                                        if (r.mobile != null)
+                                          formatPhone(r.mobile!),
+                                      ].join(', '),
+                                    ),
+                                ],
+                              ),
+                              trailing: Text(
+                                DateFormat.MMMd(lang).format(r.submittedAt),
+                              ),
+                              onTap: () =>
+                                  context.go('/menu/registrations/${r.id}'),
                             ),
-                            trailing: Text(
-                              DateFormat.MMMd(lang).format(r.submittedAt),
-                            ),
-                            onTap: () =>
-                                context.go('/menu/registrations/${r.id}'),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
             ),
           ),
@@ -159,7 +182,9 @@ class _NoteDialogState extends State<_NoteDialog> {
       content: TextField(
         key: const Key('review-note'),
         controller: _text,
-        maxLines: 3,
+        autofocus: true,
+        minLines: 2,
+        maxLines: 5,
         decoration: InputDecoration(
           labelText: l10n.reviewNoteForApplicant,
           errorText: _error,
@@ -199,19 +224,25 @@ Widget _matchTile(
     key: Key('match-${m.id}'),
     leading: leading,
     onTap: onTap,
-    title: Text(
-      '${lang == 'gu' && m.fullNameGu != null ? m.fullNameGu! : m.fullName} (${m.devoteeCode})',
-    ),
-    subtitle: Text(
-      [
-        ?m.fatherName,
-        ?genderLabel(l10n, m.gender),
-        if (m.age != null) l10n.devoteeAgeYears(m.age!),
-        ?m.branchName,
-        ?m.mobile,
-        for (final r in m.reasons) matchReasonLabel(l10n, r),
-        if (m.hasSignIn) l10n.reviewHasSignIn,
-      ].join(', '),
+    title: Text(localName(m.fullName, m.fullNameGu, lang)),
+    subtitle: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        RegisterLine(code: m.devoteeCode, details: m.branchName ?? ''),
+        Text(
+          [
+            ?m.fatherName,
+            ?genderLabel(l10n, m.gender),
+            if (m.age != null) l10n.devoteeAgeYears(m.age!),
+            if (m.mobile != null) formatPhone(m.mobile!),
+          ].join(', '),
+        ),
+        PillRow([
+          for (final r in m.reasons)
+            StatusPill(matchReasonLabel(l10n, r), tone: PillTone.warning),
+          if (m.hasSignIn) StatusPill(l10n.reviewHasSignIn),
+        ]),
+      ],
     ),
     trailing: showOpen
         ? IconButton(
@@ -260,6 +291,7 @@ class _RegistrationReviewState extends ConsumerState<_RegistrationReview> {
   String? _branchId;
   String? _relativeId;
   String? _relativeName;
+  String? _relativeGender;
   String? _relationshipTypeId;
   bool _checked = false;
   bool _busy = false;
@@ -348,6 +380,9 @@ class _RegistrationReviewState extends ConsumerState<_RegistrationReview> {
       setState(() {
         _relativeId = picked.id;
         _relativeName = picked.fullName;
+        _relativeGender = picked.gender;
+        // A wife is not a husband: choose again for a new person.
+        _relationshipTypeId = null;
       });
     }
   }
@@ -356,7 +391,6 @@ class _RegistrationReviewState extends ConsumerState<_RegistrationReview> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final lang = languageOf(context);
-    final theme = Theme.of(context);
     final d = widget.detail;
     final p = _r.proposed;
     final address = p['address'] as Map<String, dynamic>? ?? const {};
@@ -365,7 +399,7 @@ class _RegistrationReviewState extends ConsumerState<_RegistrationReview> {
     );
     final contacts = [
       for (final c in p['contacts'] as List? ?? const [])
-        (c as Map<String, dynamic>)['value'] as String,
+        formatPhone((c as Map<String, dynamic>)['value'] as String),
     ];
     final dob = DateTime.tryParse(p['date_of_birth'] as String? ?? '');
     final canApprove = d.canReview && _r.status == RequestStatus.pending;
@@ -374,179 +408,254 @@ class _RegistrationReviewState extends ConsumerState<_RegistrationReview> {
         ref.watch(relationshipTypesProvider(false)).value ??
         const <RelationshipType>[];
 
-    Widget line(String label, String? value) => value == null || value.isEmpty
-        ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Text('$label: $value'),
-          );
+    final facts = <(String, String?)>[
+      (l10n.devoteeGender, genderLabel(l10n, p['gender'] as String?)),
+      (l10n.devoteeDob, dob == null ? null : dateFormatOf(context).format(dob)),
+      (l10n.devoteeFather, p['father_name'] as String?),
+      (l10n.devoteeContacts, contacts.join('\n')),
+      (l10n.addressPlace, lang == 'gu' ? _r.placeGu ?? _r.place : _r.place),
+      (
+        l10n.addressOwnership,
+        ownership == null ? null : ownershipLabel(l10n, ownership),
+      ),
+      (l10n.addressFull, address['full_address'] as String?),
+      (l10n.addressLandmark, address['landmark'] as String?),
+      (l10n.addressPostalCode, address['postal_code'] as String?),
+      (l10n.regBranch, _r.branchName),
+    ];
+    final notes = [
+      if (p['family_note'] != null)
+        l10n.reviewApplicantNote(p['family_note'] as String),
+      if (d.email != null) l10n.reviewEmail(d.email!),
+      if (d.consentVersion != null) l10n.reviewConsent(d.consentVersion!),
+      if (_r.reviewNote != null) l10n.regOfficeNote(_r.reviewNote!),
+      if (d.reviewedByName != null) l10n.reviewReviewedBy(d.reviewedByName!),
+    ];
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final body = ListView(
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Row(
+        _ReviewHeader(title: _r.fullName(), status: _r.status),
+        SectionCard(
           children: [
-            Expanded(
-              child: Text(_r.fullName(), style: theme.textTheme.titleLarge),
-            ),
-            RequestStatusChip(_r.status),
+            for (final (label, value) in facts)
+              if (value != null && value.isNotEmpty)
+                FactRow(label: label, value: value),
           ],
         ),
-        const SizedBox(height: 8),
-        line(l10n.devoteeGender, genderLabel(l10n, p['gender'] as String?)),
-        line(
-          l10n.devoteeDob,
-          dob == null ? null : dateFormatOf(context).format(dob),
-        ),
-        line(l10n.devoteeFather, p['father_name'] as String?),
-        line(l10n.devoteeContacts, contacts.join(', ')),
-        line(
-          l10n.addressPlace,
-          lang == 'gu' ? _r.placeGu ?? _r.place : _r.place,
-        ),
-        line(
-          l10n.addressOwnership,
-          ownership == null ? null : ownershipLabel(l10n, ownership),
-        ),
-        line(l10n.addressFull, address['full_address'] as String?),
-        line(l10n.addressLandmark, address['landmark'] as String?),
-        line(l10n.addressPostalCode, address['postal_code'] as String?),
-        line(l10n.regBranch, _r.branchName),
-        if (p['family_note'] != null)
-          Text(l10n.reviewApplicantNote(p['family_note'] as String)),
-        if (d.email != null) Text(l10n.reviewEmail(d.email!)),
-        if (d.consentVersion != null)
-          Text(l10n.reviewConsent(d.consentVersion!)),
-        if (_r.reviewNote != null) Text(l10n.regOfficeNote(_r.reviewNote!)),
-        if (d.reviewedByName != null)
-          Text(l10n.reviewReviewedBy(d.reviewedByName!)),
+        if (notes.isNotEmpty) _ReviewNotes(notes),
         if (d.devoteeId != null)
-          TextButton(
-            key: const Key('review-open-devotee'),
-            onPressed: () => context.push('/devotees/${d.devoteeId}'),
-            child: Text(l10n.reviewOpenRecord),
-          ),
-        const Divider(height: 32),
-        Text(l10n.reviewDuplicates, style: theme.textTheme.titleMedium),
-        if (d.outsideMatches > 0)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              l10n.reviewOutside(d.outsideMatches),
-              key: const Key('review-outside'),
-              style: TextStyle(color: theme.colorScheme.error),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: OutlinedButton.icon(
+              key: const Key('review-open-devotee'),
+              icon: const Icon(Icons.person_outline),
+              onPressed: () => context.push('/devotees/${d.devoteeId}'),
+              label: Text(l10n.reviewOpenRecord),
             ),
           ),
-        if (d.matches.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(l10n.reviewNoDuplicates),
-          ),
-        if (!canApprove)
-          for (final m in d.matches) _matchTile(context, m)
-        else
-          RadioGroup<String>(
-            groupValue: _linkTo ?? '',
-            onChanged: (v) => setState(() => _linkTo = v == '' ? null : v),
-            child: Column(
-              children: [
-                ListTile(
-                  key: const Key('review-new-record'),
-                  leading: const Radio<String>(value: ''),
-                  title: Text(l10n.reviewNewRecord),
-                  onTap: () => setState(() => _linkTo = null),
+        SectionCard(
+          title: l10n.reviewDuplicates,
+          children: [
+            if (d.outsideMatches > 0)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: FormError(
+                  l10n.reviewOutside(d.outsideMatches),
+                  key: const Key('review-outside'),
                 ),
-                for (final m in d.matches)
-                  _matchTile(
-                    context,
-                    m,
-                    leading: Radio<String>(value: m.id, enabled: !m.hasSignIn),
-                    onTap: m.hasSignIn
-                        ? null
-                        : () => setState(() => _linkTo = m.id),
+              ),
+            if (d.matches.isEmpty) EmptyRow(l10n.reviewNoDuplicates),
+            if (!canApprove)
+              for (final m in d.matches) _matchTile(context, m)
+            else
+              RadioGroup<String>(
+                groupValue: _linkTo ?? '',
+                onChanged: (v) => setState(() => _linkTo = v == '' ? null : v),
+                child: Column(
+                  children: [
+                    ListTile(
+                      key: const Key('review-new-record'),
+                      leading: const Radio<String>(value: ''),
+                      title: Text(l10n.reviewNewRecord),
+                      onTap: () => setState(() => _linkTo = null),
+                    ),
+                    for (final m in d.matches)
+                      _matchTile(
+                        context,
+                        m,
+                        leading: Radio<String>(
+                          value: m.id,
+                          enabled: !m.hasSignIn,
+                        ),
+                        onTap: m.hasSignIn
+                            ? null
+                            : () => setState(() => _linkTo = m.id),
+                      ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        if (canApprove)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpace.field,
+              children: [
+                if (_linkTo == null)
+                  DropdownButtonFormField<String>(
+                    key: const Key('review-branch'),
+                    initialValue: branches.any((b) => b.id == _branchId)
+                        ? _branchId
+                        : null,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: l10n.devoteeBranch),
+                    items: [
+                      for (final b in branches)
+                        DropdownMenuItem(
+                          value: b.id,
+                          child: Text(b.label(lang)),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() => _branchId = v),
                   ),
-              ],
-            ),
-          ),
-        if (canApprove) ...[
-          if (_linkTo == null)
-            DropdownButtonFormField<String>(
-              key: const Key('review-branch'),
-              initialValue: branches.any((b) => b.id == _branchId)
-                  ? _branchId
-                  : null,
-              decoration: InputDecoration(labelText: l10n.devoteeBranch),
-              items: [
-                for (final b in branches)
-                  DropdownMenuItem(value: b.id, child: Text(b.label(lang))),
-              ],
-              onChanged: (v) => setState(() => _branchId = v),
-            ),
-          const SizedBox(height: 16),
-          Text(l10n.reviewRelative, style: theme.textTheme.titleSmall),
-          ListTile(
-            key: const Key('review-relative'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(_relativeName ?? l10n.reviewRelativeNone),
-            trailing: _relativeId == null
-                ? const Icon(Icons.search)
-                : IconButton(
-                    icon: const Icon(Icons.clear),
-                    onPressed: () => setState(() {
-                      _relativeId = null;
-                      _relativeName = null;
-                    }),
+                PickerField(
+                  key: const Key('review-relative'),
+                  label: l10n.reviewRelative,
+                  value: _relativeName,
+                  emptyText: l10n.reviewRelativeNone,
+                  icon: Icons.person_search_outlined,
+                  onTap: _pickRelative,
+                  onClear: () => setState(() {
+                    _relativeId = null;
+                    _relativeName = null;
+                    _relationshipTypeId = null;
+                  }),
+                ),
+                if (_relativeId != null)
+                  DropdownButtonFormField<String>(
+                    key: const Key('review-relationship'),
+                    initialValue: _relationshipTypeId,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: l10n.reviewRelativeIs,
+                    ),
+                    items: [
+                      for (final t in types)
+                        if (t.fitsGender(_relativeGender))
+                          DropdownMenuItem(
+                            value: t.id,
+                            child: Text(t.label(lang)),
+                          ),
+                    ],
+                    onChanged: (v) => setState(() => _relationshipTypeId = v),
                   ),
-            onTap: _pickRelative,
-          ),
-          if (_relativeId != null)
-            DropdownButtonFormField<String>(
-              key: const Key('review-relationship'),
-              initialValue: _relationshipTypeId,
-              decoration: InputDecoration(labelText: l10n.reviewRelativeIs),
-              items: [
-                for (final t in types)
-                  DropdownMenuItem(value: t.id, child: Text(t.label(lang))),
+                CheckboxListTile(
+                  key: const Key('review-checked'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _checked,
+                  onChanged: (v) => setState(() => _checked = v ?? false),
+                  title: Text(l10n.reviewChecked),
+                ),
               ],
-              onChanged: (v) => setState(() => _relationshipTypeId = v),
             ),
-          CheckboxListTile(
-            key: const Key('review-checked'),
-            contentPadding: EdgeInsets.zero,
-            controlAffinity: ListTileControlAffinity.leading,
-            value: _checked,
-            onChanged: (v) => setState(() => _checked = v ?? false),
-            title: Text(l10n.reviewChecked),
           ),
-          if (_error != null)
-            Text(
-              _error!,
-              key: const Key('review-error'),
-              style: TextStyle(color: theme.colorScheme.error),
-            ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton(
-                key: const Key('review-approve'),
-                onPressed: _busy ? null : _approve,
-                child: Text(l10n.reviewApprove),
-              ),
-              OutlinedButton(
-                key: const Key('review-correct'),
-                onPressed: _busy ? null : () => _return('correct'),
-                child: Text(l10n.reviewCorrect),
-              ),
-              OutlinedButton(
-                key: const Key('review-reject'),
-                onPressed: _busy ? null : () => _return('reject'),
-                child: Text(l10n.reviewReject),
-              ),
-            ],
-          ),
-        ],
+      ],
+    );
+    if (!canApprove) return body;
+    return Column(
+      children: [
+        Expanded(child: body),
+        _DecisionBar(
+          busy: _busy,
+          error: _error,
+          onApprove: _approve,
+          onReturn: _return,
+        ),
+      ],
+    );
+  }
+}
+
+/// Who or what is being reviewed, and where it stands.
+class _ReviewHeader extends StatelessWidget {
+  const _ReviewHeader({required this.title, required this.status});
+
+  final String title;
+  final RequestStatus status;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpace.sm,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleLarge),
+        RequestStatusChip(status),
+      ],
+    ),
+  );
+}
+
+class _ReviewNotes extends StatelessWidget {
+  const _ReviewNotes(this.notes);
+
+  final List<String> notes;
+
+  @override
+  Widget build(BuildContext context) => SectionCard(
+    padding: const EdgeInsets.all(AppSpace.page),
+    dividers: false,
+    children: [
+      for (final (i, n) in notes.indexed)
+        Padding(
+          padding: EdgeInsets.only(top: i == 0 ? 0 : AppSpace.sm),
+          child: Text(n),
+        ),
+    ],
+  );
+}
+
+/// The three decisions, kept in reach at the bottom: approve is the main
+/// one, the two that send a note sit side by side under it.
+class _DecisionBar extends StatelessWidget {
+  const _DecisionBar({
+    required this.busy,
+    required this.error,
+    required this.onApprove,
+    required this.onReturn,
+  });
+
+  final bool busy;
+  final String? error;
+  final VoidCallback onApprove;
+  final ValueChanged<String> onReturn;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FormActionBar(
+      buttonKey: const Key('review-approve'),
+      label: l10n.reviewApprove,
+      busy: busy,
+      error: error,
+      errorKey: const Key('review-error'),
+      onPressed: onApprove,
+      secondary: [
+        OutlinedButton(
+          key: const Key('review-correct'),
+          onPressed: busy ? null : () => onReturn('correct'),
+          child: Text(l10n.reviewCorrect, textAlign: TextAlign.center),
+        ),
+        OutlinedButton(
+          key: const Key('review-reject'),
+          onPressed: busy ? null : () => onReturn('reject'),
+          child: Text(l10n.reviewReject, textAlign: TextAlign.center),
+        ),
       ],
     );
   }
@@ -583,28 +692,44 @@ class _ChangeRequestListScreenState
               value: list,
               onRetry: () => ref.invalidate(changeRequestListProvider(_status)),
               builder: (rows) => rows.isEmpty
-                  ? Center(child: Text(l10n.reviewNone))
-                  : ListView(
-                      children: [
-                        for (final r in rows)
-                          ListTile(
-                            key: Key('change-request-${r.id}'),
-                            title: Text(
-                              '${lang == 'gu' && r.fullNameGu != null ? r.fullNameGu! : r.fullName} (${r.devoteeCode})',
+                  ? EmptyState(
+                      icon: Icons.inbox_outlined,
+                      text: l10n.reviewNone,
+                    )
+                  : RefreshIndicator(
+                      onRefresh: () => ref.refresh(
+                        changeRequestListProvider(_status).future,
+                      ),
+                      child: ListView(
+                        padding: const EdgeInsets.only(bottom: 32),
+                        children: [
+                          for (final r in rows)
+                            ListTile(
+                              key: Key('change-request-${r.id}'),
+                              leading: PersonAvatar(
+                                name: localName(r.fullName, r.fullNameGu, lang),
+                              ),
+                              title: Text(
+                                localName(r.fullName, r.fullNameGu, lang),
+                              ),
+                              subtitle: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(requestTypeLabel(l10n, r.type)),
+                                  RegisterLine(
+                                    code: r.devoteeCode,
+                                    details: r.branchName ?? '',
+                                  ),
+                                ],
+                              ),
+                              trailing: Text(
+                                DateFormat.MMMd(lang).format(r.submittedAt),
+                              ),
+                              onTap: () =>
+                                  context.go('/menu/change-requests/${r.id}'),
                             ),
-                            subtitle: Text(
-                              [
-                                requestTypeLabel(l10n, r.type),
-                                ?r.branchName,
-                              ].join(', '),
-                            ),
-                            trailing: Text(
-                              DateFormat.MMMd(lang).format(r.submittedAt),
-                            ),
-                            onTap: () =>
-                                context.go('/menu/change-requests/${r.id}'),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
             ),
           ),
@@ -733,64 +858,61 @@ class _ChangeReviewState extends ConsumerState<_ChangeReview> {
         d.canReview &&
         ref.watch(permissionsProvider).has(Permission.changeRequestReview);
     final note = _r.proposed['note'] as String?;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final notes = [
+      if (note != null) l10n.reviewApplicantNote(note),
+      if (_r.reviewNote != null) l10n.regOfficeNote(_r.reviewNote!),
+      if (d.reviewedByName != null) l10n.reviewReviewedBy(d.reviewedByName!),
+    ];
+    final mobile = _r.proposed['relative_mobile'] as String?;
+    final body = ListView(
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                requestTypeLabel(l10n, _r.type),
-                style: theme.textTheme.titleLarge,
-              ),
-            ),
-            RequestStatusChip(_r.status),
-          ],
+        _ReviewHeader(
+          title: requestTypeLabel(l10n, _r.type),
+          status: _r.status,
         ),
-        _matchTile(context, d.devotee),
-        if (note != null) Text(l10n.reviewApplicantNote(note)),
-        if (_r.reviewNote != null) Text(l10n.regOfficeNote(_r.reviewNote!)),
-        if (d.reviewedByName != null)
-          Text(l10n.reviewReviewedBy(d.reviewedByName!)),
-        const Divider(height: 32),
-        if (_r.type == RequestType.profileUpdate) ...[
-          Text(l10n.reviewChanges, style: theme.textTheme.titleMedium),
-          for (final c in d.changes)
-            Card(
-              key: Key('change-field-${c.field}'),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      requestFieldLabel(l10n, c.field),
-                      style: theme.textTheme.titleSmall,
-                    ),
-                    Text(
-                      '${l10n.reviewOld}: ${requestValueText(l10n, c.oldValue, lang)}',
-                    ),
-                    Text(
-                      '${l10n.reviewNew}: ${requestValueText(l10n, c.newValue, lang)}',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                  ],
+        SectionCard(children: [_matchTile(context, d.devotee)]),
+        if (notes.isNotEmpty) _ReviewNotes(notes),
+        if (_r.type == RequestType.profileUpdate)
+          SectionCard(
+            title: l10n.reviewChanges,
+            children: [
+              for (final c in d.changes)
+                Padding(
+                  key: Key('change-field-${c.field}'),
+                  padding: const EdgeInsets.all(AppSpace.page),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSpace.xs,
+                    children: [
+                      Text(
+                        requestFieldLabel(l10n, c.field),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      Text(
+                        '${l10n.reviewOld}: ${requestValueText(l10n, c.oldValue, lang)}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      Text(
+                        '${l10n.reviewNew}: ${requestValueText(l10n, c.newValue, lang)}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
                 ),
+            ],
+          )
+        else ...[
+          SectionCard(
+            padding: const EdgeInsets.all(AppSpace.page),
+            children: [
+              Text(
+                '${_r.relationship?.label(lang) ?? ''}: ${_r.proposed['relative_name'] ?? ''}'
+                '${mobile == null ? '' : ', ${formatPhone(mobile)}'}',
+                style: theme.textTheme.titleMedium,
               ),
-            ),
-        ] else ...[
-          Text(
-            '${_r.relationship?.label(lang) ?? ''}: ${_r.proposed['relative_name'] ?? ''}'
-            '${_r.proposed['relative_mobile'] == null ? '' : ', ${_r.proposed['relative_mobile']}'}',
-            style: theme.textTheme.titleMedium,
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(l10n.reviewWhoIsRelative),
-          if (d.matches.isEmpty && canDecide)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(l10n.reviewNoMatches),
-            ),
           if (canDecide)
             RadioGroup<String>(
               groupValue: _relativeId,
@@ -798,8 +920,10 @@ class _ChangeReviewState extends ConsumerState<_ChangeReview> {
                 _relativeId = v;
                 _relativeName = null;
               }),
-              child: Column(
+              child: SectionCard(
+                title: l10n.reviewWhoIsRelative,
                 children: [
+                  if (d.matches.isEmpty) EmptyRow(l10n.reviewNoMatches),
                   for (final m in d.matches)
                     _matchTile(
                       context,
@@ -810,48 +934,28 @@ class _ChangeReviewState extends ConsumerState<_ChangeReview> {
                         _relativeName = null;
                       }),
                     ),
+                  ListTile(
+                    key: const Key('review-search-relative'),
+                    leading: const Icon(Icons.search),
+                    title: Text(_relativeName ?? l10n.devoteePickDevotee),
+                    onTap: _search,
+                  ),
                 ],
               ),
             ),
-          if (canDecide)
-            ListTile(
-              key: const Key('review-search-relative'),
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.search),
-              title: Text(_relativeName ?? l10n.devoteePickDevotee),
-              onTap: _search,
-            ),
         ],
-        if (canDecide) ...[
-          if (_error != null)
-            Text(
-              _error!,
-              key: const Key('review-error'),
-              style: TextStyle(color: theme.colorScheme.error),
-            ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              FilledButton(
-                key: const Key('review-approve'),
-                onPressed: _busy ? null : _approve,
-                child: Text(l10n.reviewApprove),
-              ),
-              OutlinedButton(
-                key: const Key('review-correct'),
-                onPressed: _busy ? null : () => _return('correct'),
-                child: Text(l10n.reviewCorrect),
-              ),
-              OutlinedButton(
-                key: const Key('review-reject'),
-                onPressed: _busy ? null : () => _return('reject'),
-                child: Text(l10n.reviewReject),
-              ),
-            ],
-          ),
-        ],
+      ],
+    );
+    if (!canDecide) return body;
+    return Column(
+      children: [
+        Expanded(child: body),
+        _DecisionBar(
+          busy: _busy,
+          error: _error,
+          onApprove: _approve,
+          onReturn: _return,
+        ),
       ],
     );
   }
