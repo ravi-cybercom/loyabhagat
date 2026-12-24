@@ -1,10 +1,20 @@
-import 'package:flutter/widgets.dart';
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:loya_bhagat/app/theme.dart';
 import 'package:loya_bhagat/core/address/address_models.dart';
 import 'package:loya_bhagat/core/auth/permissions.dart';
 import 'package:loya_bhagat/core/errors/app_exception.dart';
 import 'package:loya_bhagat/core/map/map_models.dart';
 import 'package:loya_bhagat/core/map/map_point.dart';
+import 'package:loya_bhagat/core/map/map_providers.dart';
+import 'package:loya_bhagat/core/settings/settings_providers.dart';
+import 'package:loya_bhagat/features/map/devotee_map.dart';
+import 'package:loya_bhagat/features/map/map_base_switch.dart';
+import 'package:loya_bhagat/features/map/map_screen.dart';
+import 'package:loya_bhagat/l10n/generated/app_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_devotees.dart';
 import '../support/fake_map.dart';
@@ -37,6 +47,18 @@ final twoPins = MapPointsResult(
   ],
 );
 
+Finder typeChip(String code) => find.byKey(Key('map-type-$code'));
+
+bool typeSelected(WidgetTester tester, String code) =>
+    tester.widget<FilterChip>(typeChip(code)).selected;
+
+Future<void> tapType(WidgetTester tester, String code) async {
+  await tester.ensureVisible(typeChip(code));
+  await tester.pumpAndSettle();
+  await tester.tap(typeChip(code));
+  await tester.pumpAndSettle();
+}
+
 void main() {
   testWidgets('map asks for the area on screen and shows the pins', (
     tester,
@@ -51,20 +73,10 @@ void main() {
     expect(find.text('2 pins'), findsOneWidget);
     expect(find.byKey(const Key('fake-pin-a1')), findsOneWidget);
     expect(find.byKey(const Key('fake-pin-a2')), findsOneWidget);
-    // Legend: the two types drawn by default, and the map credits.
-    final legend = find.byKey(const Key('map-legend'));
-    expect(
-      find.descendant(of: legend, matching: find.text('Current home')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: legend, matching: find.text('Temporary')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: legend, matching: find.text('Business')),
-      findsNothing,
-    );
+    // The chips on the map say which types are drawn.
+    expect(typeSelected(tester, 'current_residential'), isTrue);
+    expect(typeSelected(tester, 'temporary'), isTrue);
+    expect(typeSelected(tester, 'business'), isFalse);
     expect(find.textContaining('OpenStreetMap'), findsOneWidget);
   });
 
@@ -149,14 +161,161 @@ void main() {
       matching: find.text('1'),
     );
     expect(badge, findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('map-legend')),
-        matching: find.text('Business'),
-      ),
-      findsOneWidget,
-    );
+    expect(typeSelected(tester, 'business'), isTrue);
+
+    await tester.tap(find.byKey(const Key('map-clear')));
+    await tester.pumpAndSettle();
+    expect(map.requests.last.$2.isEmpty, isTrue);
+    expect(typeSelected(tester, 'business'), isFalse);
+    expect(find.byKey(const Key('map-clear')), findsNothing);
   });
+
+  testWidgets('a chip on the map adds and removes one kind of pin', (
+    tester,
+  ) async {
+    final map = FakeMapRepository(result: twoPins);
+    await pumpSignedIn(tester, mapUser, map: map);
+    await openMap(tester);
+
+    await tapType(tester, 'temporary');
+    expect(map.requests.last.$2.addressTypes, {'current_residential'});
+    expect(typeSelected(tester, 'temporary'), isFalse);
+
+    // Back to the usual two: that is not a filter, so nothing to clear.
+    await tapType(tester, 'temporary');
+    expect(map.requests.last.$2.isEmpty, isTrue);
+    expect(find.byKey(const Key('map-clear')), findsNothing);
+  });
+
+  testWidgets('hide all pins empties the map until they are shown again', (
+    tester,
+  ) async {
+    final map = FakeMapRepository(result: twoPins);
+    await pumpSignedIn(tester, mapUser, map: map);
+    await openMap(tester);
+
+    await tester.tap(find.text('Hide all pins'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('fake-pin-a1')), findsNothing);
+    expect(find.text('All pins are hidden'), findsOneWidget);
+    expect(typeSelected(tester, 'current_residential'), isFalse);
+
+    // Moving the map does not bring them back or ask for them.
+    final asked = map.requests.length;
+    await tester.tap(find.byKey(const Key('fake-map-zoom')));
+    await settleRequest(tester);
+    expect(map.requests, hasLength(asked));
+
+    await tester.tap(find.text('Show pins'));
+    await settleRequest(tester);
+    expect(map.requests.last.$1, fakeZoomedBounds);
+    expect(find.byKey(const Key('fake-pin-a1')), findsOneWidget);
+    expect(find.text('Hide all pins'), findsOneWidget);
+  });
+
+  testWidgets('pins asked for before hiding do not appear afterwards', (
+    tester,
+  ) async {
+    final map = FakeMapRepository(result: twoPins);
+    await pumpSignedIn(tester, mapUser, map: map);
+    await openMap(tester);
+
+    final late = Completer<void>();
+    map.hold = late.future;
+    await tester.tap(find.byKey(const Key('fake-map-zoom')));
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.text('Hide all pins'));
+    late.complete();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('fake-pin-a1')), findsNothing);
+    expect(find.text('All pins are hidden'), findsOneWidget);
+  });
+
+  testWidgets('switching off the last kind hides all; a chip shows just it', (
+    tester,
+  ) async {
+    final map = FakeMapRepository(result: twoPins);
+    await pumpSignedIn(tester, mapUser, map: map);
+    await openMap(tester);
+
+    await tapType(tester, 'temporary');
+    await tapType(tester, 'current_residential');
+    expect(find.text('All pins are hidden'), findsOneWidget);
+
+    await tapType(tester, 'business');
+    expect(map.requests.last.$2.addressTypes, {'business'});
+    expect(typeSelected(tester, 'business'), isTrue);
+    expect(typeSelected(tester, 'current_residential'), isFalse);
+  });
+
+  testWidgets('the satellite button changes the map and its credits', (
+    tester,
+  ) async {
+    final map = FakeMapRepository(result: twoPins);
+    await pumpSignedIn(tester, mapUser, map: map);
+    await openMap(tester);
+    expect(find.text('base street'), findsOneWidget);
+
+    final before = tester.getRect(find.byKey(const Key('map-base')));
+    await tester.tap(find.text('Satellite'));
+    await tester.pumpAndSettle();
+    // The longer credits do not move the button from under the finger.
+    expect(tester.getRect(find.byKey(const Key('map-base'))), before);
+    expect(find.text('base satellite'), findsOneWidget);
+    expect(find.textContaining('Copernicus'), findsOneWidget);
+    expect(find.byKey(const Key('fake-pin-a1')), findsOneWidget);
+
+    await tester.tap(find.text('Street map'));
+    await tester.pumpAndSettle();
+    expect(find.text('base street'), findsOneWidget);
+    expect(find.textContaining('Copernicus'), findsNothing);
+  });
+
+  for (final (locale, scale) in [('en', 1.3), ('gu', 1.3), ('gu', 2.0)]) {
+    testWidgets('the map controls fit a small phone ($locale, $scale)', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            mapRepositoryProvider.overrideWithValue(
+              FakeMapRepository(result: twoPins),
+            ),
+            devoteeMapBuilderProvider.overrideWithValue(fakeDevoteeMap),
+            appSettingsProvider.overrideWithValue(
+              AsyncError(Exception('none'), StackTrace.empty),
+            ),
+          ],
+          child: MaterialApp(
+            locale: Locale(locale),
+            theme: AppTheme.light(),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const MapScreen(),
+          ),
+        ),
+      );
+      await settleRequest(tester);
+      expect(tester.takeException(), isNull);
+      final button = find.byKey(const Key('map-base'));
+      expect(button, findsOneWidget);
+
+      // The long satellite credits stay clear of the filters.
+      final l10n = AppLocalizations.of(tester.element(button));
+      await tester.tap(find.text(l10n.mapSatellite));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(find.byType(MapCredits)).top,
+        greaterThan(tester.getRect(typeChip('temporary')).bottom),
+      );
+    });
+  }
 
   testWidgets('the devotee list still asks for a place before address types', (
     tester,

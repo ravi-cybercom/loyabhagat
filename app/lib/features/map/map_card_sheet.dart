@@ -120,6 +120,7 @@ class _CardBody extends ConsumerWidget {
         Wrap(
           spacing: 8,
           runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Chip(
               key: const Key('map-card-type'),
@@ -194,31 +195,28 @@ class _CardBody extends ConsumerWidget {
             ],
           ),
         const SizedBox(height: 16),
-        Row(
+        // One under the other when they do not fit side by side.
+        OverflowBar(
+          spacing: 12,
+          overflowSpacing: 8,
           children: [
-            Expanded(
-              child: FilledButton.icon(
-                key: const Key('map-card-navigate'),
-                icon: const Icon(Icons.directions_outlined),
-                label: Text(l10n.mapNavigate),
-                onPressed: () => _navigate(context, c),
-              ),
+            FilledButton.icon(
+              key: const Key('map-card-navigate'),
+              icon: const Icon(Icons.directions_outlined),
+              label: Text(l10n.mapNavigate),
+              onPressed: () => _navigate(context, c),
             ),
-            if (canOpen) ...[
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('map-card-open'),
-                  icon: const Icon(Icons.person_outline),
-                  label: Text(l10n.mapOpenRecord),
-                  onPressed: () {
-                    final router = GoRouter.of(context);
-                    Navigator.of(context).pop();
-                    router.push('/devotees/${c.devoteeId}');
-                  },
-                ),
+            if (canOpen)
+              OutlinedButton.icon(
+                key: const Key('map-card-open'),
+                icon: const Icon(Icons.person_outline),
+                label: Text(l10n.mapOpenRecord),
+                onPressed: () {
+                  final router = GoRouter.of(context);
+                  Navigator.of(context).pop();
+                  router.push('/devotees/${c.devoteeId}');
+                },
               ),
-            ],
           ],
         ),
       ],
