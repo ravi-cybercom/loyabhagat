@@ -61,6 +61,26 @@ paste the publishable key. It should look like:
 Only the publishable key goes in the app. Never put the secret key or the
 service-role key in any file under `app/`; CI fails if it finds one.
 
+### Sharp satellite photos (optional, renew every year)
+
+With a free Esri key the satellite map shows single houses. Without one the
+app uses photos that need no account but are coarser.
+
+1. Sign in or sign up at https://location.arcgis.com (no card needed; without
+   one the service pauses at the monthly limit instead of charging).
+2. **My portal → Content → My content → New item → Developer credentials →
+   API key credentials**. Choose **Public application**, no item access, and
+   only the **Basemap styles service** privilege. Set the longest expiry
+   (one year) and leave the referrers empty: a phone app sends none.
+3. Copy the key; it is shown once. Save it as the repository secret
+   `ESRI_API_KEY`. Actions → Build APK checks it before building.
+4. For the Play Store build, also add `"ESRI_API_KEY": "<key>"` to
+   `app/env/prod.json`.
+
+The key can be read out of the app, as any map key can, so give it no other
+privilege. When it expires the satellite map stops loading on every phone:
+make a new key and release a new build before then.
+
 ## 2. Android release
 
 ### Upload key (once)
