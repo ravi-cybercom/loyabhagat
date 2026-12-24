@@ -29,6 +29,26 @@ void main() {
     }
   });
 
+  test('with an Esri key the photos are sharp enough to find a house', () {
+    final photos = satellitePhotos('abc+/=');
+    expect(
+      photos.tiles,
+      'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/'
+      'MapServer/tile/{z}/{y}/{x}?token=abc%2B%2F%3D',
+    );
+    expect(photos.showsHouses, isTrue);
+    expect(photos.credits, contains('Powered by Esri'));
+  });
+
+  test('without a key the photos need no account but are coarse', () {
+    for (final key in ['', '  ']) {
+      final photos = satellitePhotos(key);
+      expect(photos.tiles, contains('tiles.maps.eox.at'));
+      expect(photos.showsHouses, isFalse);
+      expect(photos.credits, contains('Copernicus'));
+    }
+  });
+
   test('each map names the people it must credit', () {
     expect(mapCredits(MapBase.street), contains('OpenStreetMap'));
     expect(mapCredits(MapBase.satellite), contains('OpenStreetMap'));
