@@ -238,6 +238,8 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
 
   /// The form has been sent with something missing, so say what beside it.
   bool _showMissing = false;
+  final _genderField = GlobalKey();
+  final _homeField = GlobalKey();
   bool _unsaved = false;
 
   void _change(VoidCallback change) => setState(() {
@@ -327,7 +329,13 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
           ? null
           : l10n.regConsentRequired;
     });
-    showFirstInvalid(invalid);
+    if (invalid.isNotEmpty) {
+      showFirstInvalid(invalid);
+    } else if (_gender == null) {
+      showField(_genderField.currentContext!);
+    } else if (missing) {
+      showField(_homeField.currentContext!);
+    }
     if (_error != null) return;
     setState(() => _busy = true);
     try {
@@ -456,6 +464,7 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
                       ),
                       Text(
                         l10n.devoteeGender,
+                        key: _genderField,
                         style: theme.textTheme.bodySmall,
                       ),
                       SegmentedButton<String>(
@@ -508,7 +517,11 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
                             isValidEmail(v) ? null : l10n.errorInvalidEmail,
                       ),
                       heading(l10n.regHome),
-                      Text(l10n.regHomeHelp, style: theme.textTheme.bodySmall),
+                      Text(
+                        l10n.regHomeHelp,
+                        key: _homeField,
+                        style: theme.textTheme.bodySmall,
+                      ),
                       PickerField(
                         key: const Key('reg-place'),
                         label: l10n.addressPlace,

@@ -105,11 +105,14 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
       ? [_ContactRow(primary: true)]
       : [for (final c in _start.contacts) _ContactRow.from(c)];
   late final _family = FamilyEntry(surname: _surname, surnameGu: _surnameGu)
-    ..addListener(() => _unsaved = true);
+    ..addListener(() {
+      if (mounted && !_unsaved) setState(() => _unsaved = true);
+    });
   String? _branchId;
   bool _busy = false;
   String? _error;
   bool _genderMissing = false;
+  final _genderField = GlobalKey();
 
   /// Something has been changed and not saved.
   bool _unsaved = false;
@@ -197,7 +200,13 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
     final contacts = _contactList();
     if (invalid.isNotEmpty || _gender == null || contacts == null) {
       setState(() => _error = l10n.devoteeFixErrors);
-      showFirstInvalid(invalid);
+      final named =
+          _first.text.trim().isNotEmpty && _surname.text.trim().isNotEmpty;
+      if (_gender == null && named) {
+        showField(_genderField.currentContext!);
+      } else {
+        showFirstInvalid(invalid);
+      }
       return;
     }
     if (_isNew && _branchId == null) {
@@ -277,7 +286,7 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
       context: context,
       builder: (_) => DevoteePickerDialog(excludeId: widget.existing?.id),
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       _change(() {
         _joinedThroughId = picked.id;
         _joinedThroughName = picked.fullName;
@@ -374,7 +383,7 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
                   textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(labelText: l10n.devoteeFather),
                 ),
-                _Heading(l10n.devoteeGender),
+                _Heading(l10n.devoteeGender, key: _genderField),
                 SegmentedButton<String>(
                   key: const Key('devotee-gender'),
                   emptySelectionAllowed: true,
@@ -694,7 +703,7 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
 }
 
 class _Heading extends StatelessWidget {
-  const _Heading(this.text, {this.first = false});
+  const _Heading(this.text, {this.first = false, super.key});
 
   final String text;
   final bool first;

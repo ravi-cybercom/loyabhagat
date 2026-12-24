@@ -144,7 +144,10 @@ class EmptyState extends StatelessWidget {
     final c = AppColors.of(context);
     return Center(
       child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
+        // Inside a list, the list takes the drag.
+        physics: Scrollable.maybeOf(context) == null
+            ? const AlwaysScrollableScrollPhysics()
+            : const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.all(AppSpace.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -703,9 +706,13 @@ class DateField extends StatelessWidget {
 
 /// Scrolls to the first field a form's check turned down.
 void showFirstInvalid(Set<FormFieldState<Object?>> invalid) {
-  if (invalid.isEmpty) return;
+  if (invalid.isNotEmpty) showField(invalid.first.context);
+}
+
+/// Scrolls a form to one of its fields.
+void showField(BuildContext field) {
   Scrollable.ensureVisible(
-    invalid.first.context,
+    field,
     alignment: 0.2,
     duration: const Duration(milliseconds: 200),
   );

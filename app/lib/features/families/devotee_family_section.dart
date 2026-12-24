@@ -304,7 +304,7 @@ class _AddRelativeDialogState extends ConsumerState<AddRelativeDialog> {
       title: l10n.relativePick,
       excludeId: widget.devoteeId,
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         _relative = picked;
         _typeId = null;

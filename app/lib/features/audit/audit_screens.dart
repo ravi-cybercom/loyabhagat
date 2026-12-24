@@ -434,7 +434,7 @@ class _FilterSheetState extends ConsumerState<_FilterSheet> {
       lastDate: now,
       initialDateRange: _dates,
     );
-    if (picked != null) setState(() => _dates = picked);
+    if (picked != null && mounted) setState(() => _dates = picked);
   }
 
   @override

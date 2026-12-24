@@ -120,6 +120,8 @@ class _FormState extends ConsumerState<_Form> {
   String? _error;
   bool _placeMissing = false;
   bool _ownershipMissing = false;
+  final _placeField = GlobalKey();
+  final _ownershipField = GlobalKey();
 
   /// Something has been changed and not saved.
   bool _unsaved = false;
@@ -209,7 +211,13 @@ class _FormState extends ConsumerState<_Form> {
     });
     if (invalid.isNotEmpty || _placeMissing || _ownershipMissing) {
       setState(() => _error = l10n.devoteeFixErrors);
-      showFirstInvalid(invalid);
+      if (_placeMissing) {
+        showField(_placeField.currentContext!);
+      } else if (invalid.isNotEmpty) {
+        showFirstInvalid(invalid);
+      } else {
+        showField(_ownershipField.currentContext!);
+      }
       return;
     }
     if (_isChange && _reason.text.trim().isEmpty) {
@@ -347,7 +355,7 @@ class _FormState extends ConsumerState<_Form> {
                     child: Text(addressTypeLabel(l10n, type)),
                   ),
                 KeyedSubtree(
-                  key: const Key('address-place'),
+                  key: _placeField,
                   child: PickerField(
                     key: const Key('address-pick-place'),
                     label: l10n.addressPlace,
@@ -384,7 +392,11 @@ class _FormState extends ConsumerState<_Form> {
                       : l10n.addressPostalCodeInvalid,
                 ),
                 if (type.hasOwnership) ...[
-                  Text(l10n.addressOwnership, style: theme.textTheme.bodySmall),
+                  Text(
+                    l10n.addressOwnership,
+                    key: _ownershipField,
+                    style: theme.textTheme.bodySmall,
+                  ),
                   Wrap(
                     spacing: 8,
                     children: [

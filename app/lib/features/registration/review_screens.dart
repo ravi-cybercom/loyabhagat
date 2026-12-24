@@ -375,7 +375,7 @@ class _RegistrationReviewState extends ConsumerState<_RegistrationReview> {
   Future<void> _pickRelative() async {
     final l10n = AppLocalizations.of(context);
     final picked = await pickDevotee(context, title: l10n.reviewRelative);
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         _relativeId = picked.id;
         _relativeName = picked.fullName;
@@ -839,7 +839,7 @@ class _ChangeReviewState extends ConsumerState<_ChangeReview> {
       title: l10n.reviewWhoIsRelative,
       excludeId: widget.detail.devotee.id,
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() {
         _relativeId = picked.id;
         _relativeName = picked.fullName;

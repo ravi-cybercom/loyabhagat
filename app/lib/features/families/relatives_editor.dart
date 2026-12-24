@@ -596,7 +596,7 @@ class _RelativeEntryDialogState extends ConsumerState<RelativeEntryDialog> {
                         context,
                         title: l10n.relativePick,
                       );
-                      if (d != null) {
+                      if (d != null && mounted) {
                         setState(() {
                           _existing = d;
                           _error = null;
