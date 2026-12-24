@@ -8,8 +8,8 @@ import '../../core/map/map_config.dart';
 import '../../core/map/map_point.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
+import 'map_base_switch.dart';
 import 'picker_map.dart';
-import '../../app/theme.dart';
 
 /// ADDR-03: move the map until the pin sits on the house, or use the phone's
 /// location, then save. Pops with the [MapPoint], or null if cancelled.
@@ -112,6 +112,8 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
     final start = _start;
     final controller = _controller;
     final buildMap = ref.watch(pickerMapBuilderProvider);
+    final canUseSatellite = ref.watch(satelliteShowsHousesProvider);
+    final base = canUseSatellite ? ref.watch(mapBaseProvider) : MapBase.street;
 
     return Scaffold(
       appBar: AppBar(
@@ -128,16 +130,18 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Stack(
               children: [
-                Positioned.fill(child: buildMap(start, controller)),
+                Positioned.fill(child: buildMap(start, controller, base)),
                 // The pin's tip marks the centre of the map.
-                IgnorePointer(
+                const IgnorePointer(
                   child: Center(
                     child: Padding(
-                      padding: const EdgeInsets.only(bottom: 48),
+                      padding: EdgeInsets.only(bottom: 48),
                       child: Icon(
                         Icons.location_on,
                         size: 48,
-                        color: AppColors.of(context).accent,
+                        // Stands out on both maps, light or dark theme.
+                        color: Color(0xFFB3261E),
+                        shadows: [Shadow(color: Colors.white, blurRadius: 6)],
                       ),
                     ),
                   ),
@@ -154,27 +158,34 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                   ),
                 ),
                 Positioned(
-                  right: 16,
-                  bottom: 40,
-                  child: FloatingActionButton.extended(
-                    key: const Key('map-my-location'),
-                    heroTag: null,
-                    onPressed: _locating ? null : _useMyLocation,
-                    icon: _locating
-                        ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.my_location),
-                    label: Text(l10n.mapUseMyLocation),
-                  ),
-                ),
-                Positioned(
-                  right: 8,
-                  bottom: 4,
-                  child: Text(
-                    mapAttribution,
-                    style: Theme.of(context).textTheme.labelSmall,
+                  left: 48,
+                  right: 12,
+                  bottom: 16,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      MapCredits(base: base),
+                      const SizedBox(height: 8),
+                      if (canUseSatellite) ...[
+                        const MapBaseSwitch(),
+                        const SizedBox(height: 12),
+                      ],
+                      FloatingActionButton.extended(
+                        key: const Key('map-my-location'),
+                        heroTag: null,
+                        onPressed: _locating ? null : _useMyLocation,
+                        icon: _locating
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.my_location),
+                        label: Text(l10n.mapUseMyLocation),
+                      ),
+                    ],
                   ),
                 ),
               ],

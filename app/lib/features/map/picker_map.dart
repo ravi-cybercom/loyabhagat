@@ -28,25 +28,31 @@ class PickerMapController extends ChangeNotifier {
 typedef PickerMapBuilder = Widget Function(
   MapView initial,
   PickerMapController controller,
+  MapBase base,
 );
 
 final pickerMapBuilderProvider = Provider<PickerMapBuilder>(
   (ref) =>
-      (initial, controller) =>
-          MapLibrePickerMap(initial: initial, controller: controller),
+      (initial, controller, base) => MapLibrePickerMap(
+        initial: initial,
+        controller: controller,
+        base: base,
+      ),
 );
 
-/// MapLibre with OpenFreeMap tiles. The user moves the map; the point under
-/// the centre is the chosen one.
+/// MapLibre with the street or satellite map. The user moves the map; the
+/// point under the centre is the chosen one.
 class MapLibrePickerMap extends StatefulWidget {
   const MapLibrePickerMap({
     required this.initial,
     required this.controller,
+    required this.base,
     super.key,
   });
 
   final MapView initial;
   final PickerMapController controller;
+  final MapBase base;
 
   @override
   State<MapLibrePickerMap> createState() => _MapLibrePickerMapState();
@@ -89,7 +95,7 @@ class _MapLibrePickerMapState extends State<MapLibrePickerMap> {
   Widget build(BuildContext context) {
     final c = widget.initial.centre;
     return MapLibreMap(
-      styleString: mapStyleUrl,
+      styleString: mapStyle(widget.base),
       initialCameraPosition: CameraPosition(
         target: LatLng(c.latitude, c.longitude),
         zoom: widget.initial.zoom,
