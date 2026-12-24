@@ -1113,6 +1113,13 @@
     }
   },
   "mapNone": "No pins here with these filters",
+  "mapStreet": "Street map",
+  "mapSatellite": "Satellite",
+  "mapFilters": "Filters",
+  "mapHidePins": "Hide all pins",
+  "mapShowPins": "Show pins",
+  "mapHidden": "All pins are hidden",
+  "mapClearFilters": "Clear filters",
   "mapAge": "{age} yrs",
   "@mapAge": {
     "placeholders": {

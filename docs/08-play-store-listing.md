@@ -137,7 +137,7 @@ location sharing.
 The form asks what data leaves the phone. The answers below match what the
 app does today (checked against the code on 18 December 2026). Data handled
 by service providers on the sansthan's behalf (Supabase, the email service,
-Google sign-in, OpenFreeMap) does not count as "shared" in Google's terms.
+Google sign-in, OpenFreeMap, EOX) does not count as "shared" in Google's terms.
 
 **Overview answers**
 

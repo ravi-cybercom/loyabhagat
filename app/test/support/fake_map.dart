@@ -1,11 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:loya_bhagat/core/address/address_models.dart';
 import 'package:loya_bhagat/core/devotee/devotee_search.dart';
 import 'package:loya_bhagat/core/errors/app_exception.dart';
+import 'package:loya_bhagat/core/map/map_config.dart';
 import 'package:loya_bhagat/core/map/map_models.dart';
 import 'package:loya_bhagat/core/map/map_point.dart';
 import 'package:loya_bhagat/core/map/map_repository.dart';
 import 'package:loya_bhagat/features/map/devotee_map.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The area the fake map reports when it first settles.
 const fakeBounds = MapBounds(west: 68, south: 20, east: 75, north: 25);
@@ -80,6 +81,9 @@ class FakeMapRepository implements MapRepository {
   MapPointsResult? zoomedResult;
   final Map<String, MapCard> cards;
   Object? pointsError;
+
+  /// When set, answers wait for it.
+  Future<void>? hold;
   final requests = <(MapBounds, DevoteeFilters)>[];
 
   @override
@@ -88,6 +92,7 @@ class FakeMapRepository implements MapRepository {
     DevoteeFilters filters,
   ) async {
     requests.add((bounds, filters));
+    if (hold != null) await hold;
     if (pointsError != null) throw pointsError!;
     if (bounds == fakeZoomedBounds && zoomedResult != null) {
       return zoomedResult!;
@@ -109,18 +114,26 @@ class FakeMapRepository implements MapRepository {
 /// as a button and each group as text.
 Widget fakeDevoteeMap({
   required MapView initial,
+  required MapBase base,
   required DevoteeMapController controller,
   required void Function(MapBounds bounds) onIdle,
   required void Function(MapPin pin) onPinTap,
-}) => _FakeMap(controller: controller, onIdle: onIdle, onPinTap: onPinTap);
+}) => _FakeMap(
+  base: base,
+  controller: controller,
+  onIdle: onIdle,
+  onPinTap: onPinTap,
+);
 
 class _FakeMap extends StatefulWidget {
   const _FakeMap({
+    required this.base,
     required this.controller,
     required this.onIdle,
     required this.onPinTap,
   });
 
+  final MapBase base;
   final DevoteeMapController controller;
   final void Function(MapBounds bounds) onIdle;
   final void Function(MapPin pin) onPinTap;
@@ -144,8 +157,9 @@ class _FakeMapState extends State<_FakeMap> {
     builder: (context, _) {
       final data = widget.controller.data;
       return ListView(
-        padding: const EdgeInsets.only(top: 80),
+        padding: const EdgeInsets.only(top: 170),
         children: [
+          Text('base ${widget.base.name}'),
           TextButton(
             key: const Key('fake-map-zoom'),
             onPressed: () => widget.onIdle(fakeZoomedBounds),

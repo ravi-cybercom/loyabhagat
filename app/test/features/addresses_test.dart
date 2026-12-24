@@ -1,11 +1,15 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loya_bhagat/core/address/address_models.dart';
 import 'package:loya_bhagat/core/auth/permissions.dart';
 import 'package:loya_bhagat/core/errors/app_exception.dart';
 import 'package:loya_bhagat/core/map/map_point.dart';
+import 'package:loya_bhagat/features/map/location_picker_screen.dart';
+import 'package:loya_bhagat/features/map/map_base_switch.dart';
+import 'package:loya_bhagat/features/map/picker_map.dart';
+import 'package:loya_bhagat/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_addresses.dart';
@@ -150,6 +154,9 @@ void main() {
     // The map opens near the place.
     expect(repo.calls, contains('centre:amd'));
     expect(find.text('centre 23.0225,72.5714'), findsOneWidget);
+    // The free satellite photos are too coarse to find a house on.
+    expect(find.text('base street'), findsOneWidget);
+    expect(find.text('Satellite'), findsNothing);
     await tester.tap(find.byKey(const Key('map-my-location')));
     await tester.pumpAndSettle();
     expect(find.text('centre 23.0100,72.6000'), findsOneWidget);
@@ -193,6 +200,29 @@ void main() {
     expect(d.geoUnitId, 'amd');
     expect(d.ownership, HouseOwnership.owned);
     expect(find.text('Pinned on map'), findsOneWidget);
+  });
+
+  testWidgets('sharp satellite photos can be used to place the pin', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          pickerMapBuilderProvider.overrideWithValue(fakePickerMap),
+          satelliteShowsHousesProvider.overrideWithValue(true),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: LocationPickerScreen(initial: MapPoint(23.0225, 72.5714)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Satellite'));
+    await tester.pumpAndSettle();
+    expect(find.text('base satellite'), findsOneWidget);
+    expect(find.text('centre 23.0225,72.5714'), findsOneWidget);
   });
 
   testWidgets('says so when location is off', (tester) async {
