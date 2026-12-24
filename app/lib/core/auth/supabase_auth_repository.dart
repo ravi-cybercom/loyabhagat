@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../errors/app_exception.dart';
@@ -9,7 +10,15 @@ import 'user_profile.dart';
 /// Deep link that Google sign-in and the email sign-in link return to.
 /// Registered in android/app/src/main/AndroidManifest.xml and in Supabase
 /// Auth's redirect URLs.
-const authRedirectUrl = 'org.loyabhagat.app://login-callback';
+const appRedirectUrl = 'org.loyabhagat.app://login-callback';
+
+/// Where sign-in returns to. The website returns to its own address, which
+/// must also be in Supabase Auth's redirect URLs (docs/09-website.md).
+String get authRedirectUrl => kIsWeb ? siteAddress(Uri.base) : appRedirectUrl;
+
+/// The website's address without the page being shown.
+String siteAddress(Uri current) =>
+    '${current.origin}${current.path.replaceFirst(RegExp(r'[^/]*$'), '')}';
 
 class SupabaseAuthRepository implements AuthRepository {
   SupabaseAuthRepository(this._client);

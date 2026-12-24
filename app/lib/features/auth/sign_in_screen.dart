@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -137,7 +138,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       child: Text(l10n.signInSendCode),
                     ),
                   ] else ...[
-                    Text(l10n.signInCodeSent(sentTo)),
+                    Text(
+                      kIsWeb
+                          ? l10n.signInCodeSentWeb(sentTo)
+                          : l10n.signInCodeSent(sentTo),
+                    ),
                     const SizedBox(height: 16),
                     TextField(
                       key: const Key('code'),

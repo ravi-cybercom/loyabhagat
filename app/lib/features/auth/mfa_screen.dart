@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import '../../core/auth/auth_providers.dart';
 import '../../core/auth/auth_repository.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
+import 'setup_qr.dart';
 
 /// What the second-factor screen needs: an existing authenticator to check,
 /// or a new one to set up.
@@ -94,6 +96,12 @@ class _MfaScreenState extends ConsumerState<MfaScreen> {
             if (s.enrollment case final enrollment?) ...[
               Text(l10n.mfaEnrollIntro),
               const SizedBox(height: 16),
+              if (kIsWeb) ...[
+                Text(l10n.mfaScanQr),
+                const SizedBox(height: 8),
+                SetupQr(enrollment.uri),
+                const SizedBox(height: 16),
+              ],
               Text(
                 l10n.mfaSecretLabel,
                 style: Theme.of(context).textTheme.labelLarge,

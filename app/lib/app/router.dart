@@ -37,6 +37,8 @@ import '../features/registration/review_screens.dart';
 import '../features/registration/self_screens.dart';
 import '../features/settings/settings_screen.dart';
 import 'destinations.dart';
+import 'page_width.dart';
+import 'route_extra.dart';
 import 'shell.dart';
 
 /// Whether a bottom-tab path is visible for these permissions, or null if the
@@ -55,17 +57,33 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(permissionsProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
 
+  // The page the browser was opened on, kept while the session loads so a
+  // refresh returns to it instead of Home.
+  Uri? opened;
+
   return GoRouter(
     initialLocation: '/home',
+    extraCodec: const RouteExtraCodec(),
     refreshListenable: refresh,
     redirect: (context, state) {
       final permissions = ref.read(permissionsProvider);
-      return redirectFor(
-        gate: ref.read(gateProvider),
+      final gate = ref.read(gateProvider);
+      final target = redirectFor(
+        gate: gate,
         location: state.matchedLocation,
         permissions: permissions,
         tabAllowed: (l) => tabAllowedFor(permissions, l),
       );
+      if (gate == Gate.signedOut) {
+        opened = null;
+      } else if (gate == Gate.loading && target != null) {
+        opened = state.uri;
+      } else if (gate == Gate.ready && target != null && opened != null) {
+        final back = '$opened';
+        opened = null;
+        return back;
+      }
+      return target;
     },
     routes: [
       GoRoute(path: '/splash', builder: (c, s) => const SplashScreen()),
@@ -325,6 +343,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-    ],
+    ].withPageWidth(fullWidth: const {'/splash', '/map'}),
   );
 });

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -232,7 +233,10 @@ class _CardBody extends ConsumerWidget {
   Future<void> _navigate(MapCard c) async {
     var opened = false;
     try {
-      opened = await launchUrl(c.geoUri, mode: LaunchMode.externalApplication);
+      // Browsers cannot open geo: links.
+      opened =
+          !kIsWeb &&
+          await launchUrl(c.geoUri, mode: LaunchMode.externalApplication);
     } on Object {
       opened = false;
     }

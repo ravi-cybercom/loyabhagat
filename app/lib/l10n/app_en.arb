@@ -32,6 +32,14 @@
     }
   },
   "codeLabel": "6-digit code",
+  "signInCodeSentWeb": "We sent an email to {email}. Open the link in it in this same browser to sign in. If the email has a 6-digit code instead, enter it below.",
+  "@signInCodeSentWeb": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
   "signInVerify": "Sign in",
   "signInResend": "Send the email again",
   "signInUseOtherEmail": "Use a different email",
@@ -39,6 +47,7 @@
   "errorInvalidCode": "Enter the 6-digit code.",
   "mfaTitle": "Two-step verification",
   "mfaEnrollIntro": "Your role needs a code from an authenticator app, such as Google Authenticator or Microsoft Authenticator. Add this setup key to the app, then enter the 6-digit code it shows.",
+  "mfaScanQr": "Scan this with the authenticator app on your phone, or type in the setup key below it.",
   "mfaSecretLabel": "Setup key",
   "mfaCopy": "Copy key",
   "mfaCopied": "Setup key copied",

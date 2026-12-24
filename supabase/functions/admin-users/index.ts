@@ -16,6 +16,7 @@
 // the permission check (user.manage, second factor) and the audit log entry
 // happen in the database. Only after that succeeds does this function use the
 // service key, which never leaves the server.
+import { preflight, withCors } from './cors.ts';
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { BadRequest, banDuration, type Cleanup, parseCleanup, parseRequest } from './validate.ts';
 
@@ -34,10 +35,12 @@ const publicKey = env('SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEY');
 const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_SECRET_KEY');
 
 function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
+  return withCors(
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json' },
+    }),
+  );
 }
 
 async function rpc(client: SupabaseClient, fn: string, args: Record<string, unknown>) {
@@ -70,6 +73,7 @@ async function cleanUp(asCaller: SupabaseClient, asService: SupabaseClient, clea
 }
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return preflight();
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
 
   const authHeader = req.headers.get('Authorization');
