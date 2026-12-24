@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/auth/auth_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
+import '../../shared/ui.dart';
+import 'status_screens.dart';
 
 /// Sign in with Google, or by email: a link that opens the app, or a 6-digit
 /// code when the email template sends one.
@@ -93,6 +95,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const Center(child: BrandMark()),
+                  const SizedBox(height: 16),
                   Text(
                     l10n.appTitle,
                     textAlign: TextAlign.center,
@@ -105,6 +109,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     style: theme.textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 32),
+                  if (_error != null) ...[
+                    FormError(_error!, key: const Key('sign-in-error')),
+                    const SizedBox(height: 16),
+                  ],
                   if (sentTo == null) ...[
                     FilledButton.icon(
                       key: const Key('google'),
@@ -117,7 +125,19 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       label: Text(l10n.signInWithGoogle),
                     ),
                     const SizedBox(height: 24),
-                    Text(l10n.signInOr, textAlign: TextAlign.center),
+                    Row(
+                      children: [
+                        const Expanded(child: Divider()),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            l10n.signInOr,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                        const Expanded(child: Divider()),
+                      ],
+                    ),
                     const SizedBox(height: 24),
                     TextField(
                       key: const Key('email'),
@@ -128,14 +148,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       onSubmitted: (_) => _busy ? null : _sendCode(),
                       decoration: InputDecoration(
                         labelText: l10n.signInEmailLabel,
-                        border: const OutlineInputBorder(),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     OutlinedButton(
                       key: const Key('send-code'),
                       onPressed: _busy ? null : _sendCode,
-                      child: Text(l10n.signInSendCode),
+                      child: _busy
+                          ? const ButtonSpinner()
+                          : Text(l10n.signInSendCode),
                     ),
                   ] else ...[
                     Text(
@@ -155,16 +176,15 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       ],
                       textInputAction: TextInputAction.done,
                       onSubmitted: (_) => _busy ? null : _verify(),
-                      decoration: InputDecoration(
-                        labelText: l10n.codeLabel,
-                        border: const OutlineInputBorder(),
-                      ),
+                      decoration: InputDecoration(labelText: l10n.codeLabel),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
                     FilledButton(
                       key: const Key('verify'),
                       onPressed: _busy ? null : _verify,
-                      child: Text(l10n.signInVerify),
+                      child: _busy
+                          ? const ButtonSpinner()
+                          : Text(l10n.signInVerify),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
@@ -179,19 +199,6 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                               _error = null;
                             }),
                       child: Text(l10n.signInUseOtherEmail),
-                    ),
-                  ],
-                  if (_busy) ...[
-                    const SizedBox(height: 16),
-                    const Center(child: CircularProgressIndicator()),
-                  ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      _error!,
-                      key: const Key('sign-in-error'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ],
                 ],

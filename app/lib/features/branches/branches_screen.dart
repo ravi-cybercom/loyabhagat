@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -10,6 +9,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
 import '../geography/geography_screen.dart' show runAndReport;
+import '../../shared/ui.dart';
 
 /// Branches (ADM-01): list and add branches.
 class BranchesScreen extends ConsumerWidget {
@@ -32,38 +32,42 @@ class BranchesScreen extends ConsumerWidget {
         value: branches,
         onRetry: () => ref.invalidate(branchesProvider),
         builder: (all) => all.isEmpty
-            ? Center(child: Text(l10n.branchesEmpty))
+            ? EmptyState(
+                icon: Icons.account_tree_outlined,
+                text: l10n.branchesEmpty,
+              )
             : ListView(
-                padding: const EdgeInsets.only(bottom: 88),
+                padding: const EdgeInsets.only(top: 8, bottom: 96),
                 children: [
                   for (final b in all)
                     ListTile(
                       key: Key('branch-${b.id}'),
-                      leading: CircleAvatar(
-                        backgroundColor: AppColors.of(context).raised,
-                        foregroundColor: AppColors.of(context).text2,
-                        child: Text(
-                          b.code.length > 3 ? b.code.substring(0, 3) : b.code,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                      ),
+                      leading: const IconDisc(Icons.account_tree_outlined),
                       title: Text(localName(b.name, b.nameGu, lang)),
-                      subtitle: Text(
-                        [
-                          if (!b.isActive) l10n.branchArchived,
-                          if (b.coverage.isEmpty)
-                            l10n.branchNoCoverage
-                          else
-                            b.coverage
-                                .map(
-                                  (c) => lang == 'gu'
-                                      ? (c.fullNameGu ?? c.fullName)
-                                      : c.fullName,
-                                )
-                                .join('; '),
-                        ].join(', '),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            [
+                              b.code,
+                              if (b.coverage.isEmpty)
+                                l10n.branchNoCoverage
+                              else
+                                b.coverage
+                                    .map(
+                                      (c) => lang == 'gu'
+                                          ? (c.fullNameGu ?? c.fullName)
+                                          : c.fullName,
+                                    )
+                                    .join('; '),
+                            ].join(', '),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          PillRow([
+                            if (!b.isActive) StatusPill(l10n.branchArchived),
+                          ]),
+                        ],
                       ),
                       onTap: () => context.go('/menu/branches/${b.id}'),
                     ),
@@ -106,7 +110,12 @@ class BranchDetailScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(branchesProvider),
         builder: (all) {
           final b = all.where((x) => x.id == branchId).firstOrNull;
-          if (b == null) return Center(child: Text(l10n.branchesEmpty));
+          if (b == null) {
+            return EmptyState(
+              icon: Icons.account_tree_outlined,
+              text: l10n.branchesEmpty,
+            );
+          }
           return _BranchBody(branch: b);
         },
       ),
@@ -129,12 +138,12 @@ class _BranchBody extends ConsumerWidget {
     final lang = languageOf(context);
     final repo = ref.read(geoRepositoryProvider);
     final history = ref.watch(coverageHistoryProvider(branch.id));
-    final dates = DateFormat.yMMMd();
+    final dates = dateFormatOf(context);
     String place(BranchCoverage c) =>
         lang == 'gu' ? (c.fullNameGu ?? c.fullName) : c.fullName;
 
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.only(top: 8, bottom: 32),
       children: [
         ListTile(
           title: Text(
@@ -164,27 +173,27 @@ class _BranchBody extends ConsumerWidget {
             },
           ),
         ),
-        SwitchListTile(
-          key: const Key('branch-open'),
-          title: Text(l10n.branchOpen),
-          value: branch.isActive,
-          onChanged: (v) => runAndReport(context, () async {
-            await repo.updateBranch(
-              id: branch.id,
-              name: branch.name,
-              nameGu: branch.nameGu,
-              isActive: v,
-            );
-            _refresh(ref);
-          }, l10n.saved),
+        SectionCard(
+          children: [
+            SwitchListTile(
+              key: const Key('branch-open'),
+              title: Text(l10n.branchOpen),
+              value: branch.isActive,
+              onChanged: (v) => runAndReport(context, () async {
+                await repo.updateBranch(
+                  id: branch.id,
+                  name: branch.name,
+                  nameGu: branch.nameGu,
+                  isActive: v,
+                );
+                _refresh(ref);
+              }, l10n.saved),
+            ),
+          ],
         ),
-        const Divider(),
-        ListTile(
-          title: Text(
-            l10n.branchCoverage,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          trailing: branch.isActive
+        SectionCard(
+          title: l10n.branchCoverage,
+          action: branch.isActive
               ? TextButton.icon(
                   key: const Key('coverage-add'),
                   icon: const Icon(Icons.add),
@@ -199,66 +208,65 @@ class _BranchBody extends ConsumerWidget {
                   },
                 )
               : null,
-        ),
-        if (branch.coverage.isEmpty)
-          ListTile(title: Text(l10n.branchNoCoverage)),
-        for (final c in branch.coverage)
-          ListTile(
-            key: Key('coverage-${c.coverageId}'),
-            leading: const Icon(Icons.place_outlined),
-            title: Text(place(c)),
-            subtitle: Text(l10n.branchSince(dates.format(c.validFrom))),
-            trailing: IconButton(
-              key: Key('coverage-end-${c.coverageId}'),
-              tooltip: l10n.branchStopServing,
-              icon: const Icon(Icons.remove_circle_outline),
-              onPressed: () async {
-                final ok = await showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: Text(l10n.branchStopTitle(place(c))),
-                    content: Text(l10n.branchStopBody),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(l10n.cancel),
-                      ),
-                      FilledButton(
-                        key: const Key('coverage-end-confirm'),
-                        onPressed: () => Navigator.pop(context, true),
-                        child: Text(l10n.branchStopServing),
-                      ),
-                    ],
-                  ),
-                );
-                if (!(ok ?? false) || !context.mounted) return;
-                await runAndReport(context, () async {
-                  await repo.endCoverage(c.coverageId);
-                  _refresh(ref);
-                }, l10n.saved);
-              },
-            ),
-          ),
-        ...switch (history) {
-          AsyncValue(:final value?) when value.any((c) => !c.isOpen) => [
-            const Divider(),
-            ListTile(
-              title: Text(
-                l10n.branchHistory,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            for (final c in value.where((c) => !c.isOpen))
+          children: [
+            if (branch.coverage.isEmpty) EmptyRow(l10n.branchNoCoverage),
+            for (final c in branch.coverage)
               ListTile(
-                leading: const Icon(Icons.history),
+                key: Key('coverage-${c.coverageId}'),
+                leading: const Icon(Icons.place_outlined),
                 title: Text(place(c)),
-                subtitle: Text(
-                  l10n.branchRange(
-                    dates.format(c.validFrom),
-                    dates.format(c.validTo!),
-                  ),
+                subtitle: Text(l10n.branchSince(dates.format(c.validFrom))),
+                trailing: IconButton(
+                  key: Key('coverage-end-${c.coverageId}'),
+                  tooltip: l10n.branchStopServing,
+                  icon: const Icon(Icons.remove_circle_outline),
+                  onPressed: () async {
+                    final ok = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        title: Text(l10n.branchStopTitle(place(c))),
+                        content: Text(l10n.branchStopBody),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.pop(context, false),
+                            child: Text(l10n.cancel),
+                          ),
+                          FilledButton(
+                            key: const Key('coverage-end-confirm'),
+                            onPressed: () => Navigator.pop(context, true),
+                            child: Text(l10n.branchStopServing),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (!(ok ?? false) || !context.mounted) return;
+                    await runAndReport(context, () async {
+                      await repo.endCoverage(c.coverageId);
+                      _refresh(ref);
+                    }, l10n.saved);
+                  },
                 ),
               ),
+          ],
+        ),
+        ...switch (history) {
+          AsyncValue(:final value?) when value.any((c) => !c.isOpen) => [
+            SectionCard(
+              title: l10n.branchHistory,
+              children: [
+                for (final c in value.where((c) => !c.isOpen))
+                  ListTile(
+                    leading: const Icon(Icons.history),
+                    title: Text(place(c)),
+                    subtitle: Text(
+                      l10n.branchRange(
+                        dates.format(c.validFrom),
+                        dates.format(c.validTo!),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ],
           _ => const <Widget>[],
         },
@@ -317,6 +325,7 @@ class _BranchDialogState extends State<BranchDialog> {
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           children: [
             if (_creating)

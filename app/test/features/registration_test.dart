@@ -249,7 +249,7 @@ void main() {
 
       expect(find.byKey(const Key('self-card')), findsOneWidget);
       expect(find.text('Bhavesh Patel'), findsOneWidget);
-      expect(find.text('Devotee number LB-000123'), findsOneWidget);
+      expect(find.text('LB-000123'), findsOneWidget);
       expect(
         find.text('12 Shanti Nagar, Ahmedabad, Gujarat, India'),
         findsOneWidget,
@@ -262,6 +262,8 @@ void main() {
       );
 
       await _tapKey(tester, 'my-request-withdraw-cr-1');
+      expect(requests.calls, isEmpty);
+      await _tapKey(tester, 'reg-withdraw-confirm');
       expect(requests.calls, ['withdraw:cr-1']);
       expect(find.text('Withdrawn'), findsOneWidget);
     });
@@ -324,7 +326,7 @@ void main() {
       await _tapKey(tester, 'change-submit');
       expect(requests.lastChange, {
         'contacts': [
-          {'type': 'mobile', 'value': '+91 98790 55555', 'is_primary': true},
+          {'type': 'mobile', 'value': '+919879055555', 'is_primary': true},
           {'type': 'email', 'value': 'bhavesh@example.com'},
         ],
       });
@@ -401,15 +403,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Ramesh Patel'), findsOneWidget);
-      expect(
-        find.textContaining('Father, Male, 64 yrs, Ahmedabad Branch'),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Father, Male, 64 yrs'), findsOneWidget);
+      expect(find.text('Ahmedabad Branch'), findsOneWidget);
       expect(find.text('Kokila Patel'), findsOneWidget);
-      expect(
-        find.text('Mother, Waiting for the office to check'),
-        findsOneWidget,
-      );
+      expect(find.text('Waiting for the office to check'), findsOneWidget);
 
       await _tapKey(tester, 'my-family-link');
       await _tapKey(tester, 'link-send');
@@ -504,10 +501,10 @@ void main() {
 
       await _tapKey(tester, 'menu-registrations');
       await _tapKey(tester, 'registration-reg-1');
-      expect(
-        find.text('Note from the applicant: My father is Ramesh'),
-        findsOneWidget,
-      );
+      final note = find.text('Note from the applicant: My father is Ramesh');
+      await _reveal(tester, note);
+      expect(note, findsOneWidget);
+      await _reveal(tester, find.byKey(const Key('review-outside')));
       expect(find.byKey(const Key('review-outside')), findsOneWidget);
       expect(find.textContaining('Similar name'), findsOneWidget);
 

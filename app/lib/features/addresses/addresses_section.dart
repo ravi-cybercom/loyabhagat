@@ -1,8 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/address/address_models.dart';
 import '../../core/address/address_providers.dart';
@@ -14,7 +12,8 @@ import '../devotees/devotee_dialogs.dart';
 import '../geography/geo_widgets.dart';
 import '../map/location_picker_screen.dart';
 import 'address_labels.dart';
-import '../../app/theme.dart';
+import '../../shared/ui.dart';
+import '../../shared/launch.dart';
 
 /// The Addresses part of a devotee's profile (ADDR-01): current addresses,
 /// the "living away" flags and, on request, earlier addresses.
@@ -39,7 +38,10 @@ class _AddressesSectionState extends ConsumerState<AddressesSection> {
 
   (String, bool) get _key => (widget.devoteeId, _history);
 
-  void _reload() => ref.invalidate(addressBookProvider(_key));
+  /// Both views of the book: with and without the earlier addresses.
+  void _reload() => ref
+    ..invalidate(addressBookProvider((widget.devoteeId, false)))
+    ..invalidate(addressBookProvider((widget.devoteeId, true)));
 
   String get _base => '/devotees/${widget.devoteeId}/addresses';
 
@@ -124,29 +126,17 @@ class _AddressesSectionState extends ConsumerState<AddressesSection> {
     final b = book.value;
     final canEdit = (b?.canEdit ?? false) && !widget.readOnly;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return SectionCard(
+      title: l10n.addressesTitle,
+      action: canEdit && b!.addableTypes.isNotEmpty
+          ? TextButton.icon(
+              key: const Key('address-add'),
+              onPressed: () => _push('$_base/new'),
+              icon: const Icon(Icons.add),
+              label: Text(l10n.addressAdd),
+            )
+          : null,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 8, 0),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.addressesTitle,
-                  style: AppTheme.sectionStyle(context),
-                ),
-              ),
-              if (canEdit && b!.addableTypes.isNotEmpty)
-                TextButton.icon(
-                  key: const Key('address-add'),
-                  onPressed: () => _push('$_base/new'),
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.addressAdd),
-                ),
-            ],
-          ),
-        ),
         switch (book) {
           AsyncValue(:final value?) => _List(
             book: value,
@@ -154,18 +144,14 @@ class _AddressesSectionState extends ConsumerState<AddressesSection> {
             canEdit: canEdit,
             onAction: _onAction,
           ),
-          AsyncValue(:final error?) => ListTile(
-            title: Text('$error'),
-            trailing: TextButton(onPressed: _reload, child: Text(l10n.retry)),
-          ),
+          AsyncValue(:final error?) => ErrorRow('$error', onRetry: _reload),
           _ => const Padding(
             padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: DelayedSpinner()),
           ),
         },
         SwitchListTile(
           key: const Key('address-history'),
-          dense: true,
           value: _history,
           title: Text(l10n.addressShowHistory),
           onChanged: (v) => setState(() => _history = v),
@@ -198,35 +184,38 @@ class _List extends StatelessWidget {
       children: [
         if (book.outsideHomeCity == true || book.outsideBranchArea == true)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                if (book.outsideHomeCity == true)
-                  Chip(
-                    key: const Key('address-outside-home-city'),
-                    avatar: const Icon(Icons.flight_takeoff, size: 18),
-                    label: Text(l10n.addressOutsideHomeCity),
-                  ),
-                if (book.outsideBranchArea == true)
-                  Chip(
-                    key: const Key('address-outside-branch-area'),
-                    avatar: const Icon(Icons.wrong_location_outlined, size: 18),
-                    label: Text(l10n.addressOutsideBranchArea),
-                  ),
-              ],
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+            child: PillRow([
+              if (book.outsideHomeCity == true)
+                StatusPill(
+                  key: const Key('address-outside-home-city'),
+                  l10n.addressOutsideHomeCity,
+                  icon: Icons.flight_takeoff,
+                  tone: PillTone.warning,
+                ),
+              if (book.outsideBranchArea == true)
+                StatusPill(
+                  key: const Key('address-outside-branch-area'),
+                  l10n.addressOutsideBranchArea,
+                  icon: Icons.wrong_location_outlined,
+                  tone: PillTone.warning,
+                ),
+            ]),
           ),
-        if (current.isEmpty)
-          ListTile(dense: true, title: Text(l10n.addressNone)),
-        for (final a in current)
+        if (current.isEmpty) EmptyRow(l10n.addressNone),
+        for (final (i, a) in current.indexed) ...[
+          if (i > 0) const Divider(indent: 16, endIndent: 16),
           _AddressTile(
             address: a,
             canEdit: canEdit,
             onAction: (action) => onAction(a, action),
           ),
+        ],
         if (history)
-          for (final a in earlier) _AddressTile(address: a, canEdit: false),
+          for (final a in earlier) ...[
+            const Divider(indent: 16, endIndent: 16),
+            _AddressTile(address: a, canEdit: false),
+          ],
       ],
     );
   }
@@ -247,9 +236,8 @@ class _AddressTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final lang = languageOf(context);
-    final date = DateFormat.yMMMd();
+    final date = dateFormatOf(context);
     final a = address;
-    final theme = Theme.of(context);
 
     final lines = <String>[
       if (a.fullAddress != null) a.fullAddress!,
@@ -300,26 +288,26 @@ class _AddressTile extends StatelessWidget {
                 spacing: 6,
                 runSpacing: 4,
                 children: [
-                  _Badge(
+                  StatusPill(
                     key: Key('address-${a.id}-pin'),
+                    a.hasLocation ? l10n.addressPinned : l10n.addressNotPinned,
                     icon: a.hasLocation
                         ? Icons.location_on
                         : Icons.location_off_outlined,
-                    text: a.hasLocation
-                        ? l10n.addressPinned
-                        : l10n.addressNotPinned,
                   ),
-                  _Badge(
+                  StatusPill(
+                    verificationLabel(l10n, a.verification),
                     icon: switch (a.verification) {
                       VerificationStatus.verified => Icons.verified_outlined,
                       VerificationStatus.unverified => Icons.help_outline,
                       VerificationStatus.needsCorrection =>
                         Icons.report_outlined,
                     },
-                    text: verificationLabel(l10n, a.verification),
-                    color: a.verification == VerificationStatus.needsCorrection
-                        ? theme.colorScheme.error
-                        : null,
+                    tone: switch (a.verification) {
+                      VerificationStatus.verified => PillTone.success,
+                      VerificationStatus.unverified => PillTone.neutral,
+                      VerificationStatus.needsCorrection => PillTone.error,
+                    },
                   ),
                   if (a.point != null)
                     ActionChip(
@@ -327,10 +315,7 @@ class _AddressTile extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                       avatar: const Icon(Icons.map_outlined, size: 16),
                       label: Text(l10n.addressOpenMap),
-                      onPressed: () => launchUrl(
-                        a.point!.osmUri,
-                        mode: LaunchMode.externalApplication,
-                      ),
+                      onPressed: () => openOutside(context, a.point!.osmUri),
                     ),
                 ],
               ),
@@ -381,28 +366,6 @@ class _AddressTile extends StatelessWidget {
               ],
             )
           : null,
-    );
-  }
-}
-
-class _Badge extends StatelessWidget {
-  const _Badge({required this.icon, required this.text, this.color, super.key});
-
-  final IconData icon;
-  final String text;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.labelSmall
-        ?.copyWith(color: color);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: color),
-        const SizedBox(width: 2),
-        Text(text, style: style),
-      ],
     );
   }
 }

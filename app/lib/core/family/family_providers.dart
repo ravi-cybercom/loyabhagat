@@ -35,6 +35,31 @@ final familyListProvider = FutureProvider.autoDispose
           ),
     );
 
+/// The first [pages] pages of the family list, for the Families tab.
+final familyPagesProvider = FutureProvider.autoDispose
+    .family<FamilyPage, ({String query, String? branchId, int pages})>((
+      ref,
+      k,
+    ) async {
+      final repo = ref.watch(familyRepositoryProvider);
+      final items = <FamilySummary>[];
+      var total = 0;
+      for (var page = 0; page < k.pages; page++) {
+        final part = await repo.families(
+          query: k.query.isEmpty ? null : k.query,
+          branchId: k.branchId,
+          limit: familyPageSize,
+          offset: page * familyPageSize,
+        );
+        items.addAll(part.items);
+        if (page == 0) total = part.total;
+        if (items.length >= total || part.items.isEmpty) break;
+      }
+      return FamilyPage(items: items, total: total);
+    });
+
+const familyPageSize = 100;
+
 /// A family seen from one of its members (the head when null).
 final familyDetailProvider = FutureProvider.autoDispose
     .family<FamilyDetail, ({String id, String? forDevoteeId})>(

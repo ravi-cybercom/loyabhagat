@@ -7,6 +7,9 @@ import '../../core/admin/admin_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import 'permission_picker.dart';
+import '../../app/theme.dart';
+import '../../shared/ui.dart';
+import 'access_labels.dart';
 
 class RolesScreen extends ConsumerWidget {
   const RolesScreen({super.key});
@@ -37,27 +40,31 @@ class RolesScreen extends ConsumerWidget {
       body: AsyncView(
         value: roles,
         onRetry: () => ref.invalidate(rolesProvider),
-        builder: (all) => ListView(
-          children: [
-            for (final r in all)
-              ListTile(
-                key: Key('role-${r.code}'),
-                leading: Icon(
-                  r.requiresMfa
-                      ? Icons.admin_panel_settings
-                      : Icons.badge_outlined,
+        builder: (all) => RefreshIndicator(
+          onRefresh: () => ref.refresh(rolesProvider.future),
+          child: ListView(
+            padding: const EdgeInsets.only(top: 8, bottom: 96),
+            children: [
+              for (final r in all)
+                ListTile(
+                  key: Key('role-${r.code}'),
+                  leading: IconDisc(
+                    r.requiresMfa
+                        ? Icons.admin_panel_settings_outlined
+                        : Icons.badge_outlined,
+                  ),
+                  title: Text(roleName(l10n, r.code, r.name)),
+                  subtitle: Text(
+                    [
+                      l10n.roleUsers(r.userCount),
+                      l10n.rolePermissionCount(r.permissions.length),
+                    ].join(', '),
+                  ),
+                  trailing: r.isSystem ? StatusPill(l10n.roleSystem) : null,
+                  onTap: () => context.go('/menu/roles/${r.code}'),
                 ),
-                title: Text(r.name),
-                subtitle: Text(
-                  [
-                    if (r.isSystem) l10n.roleSystem,
-                    l10n.roleUsers(r.userCount),
-                    l10n.rolePermissionCount(r.permissions.length),
-                  ].join(', '),
-                ),
-                onTap: () => context.go('/menu/roles/${r.code}'),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -74,8 +81,13 @@ class RoleDetailScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final roles = ref.watch(rolesProvider);
     final catalog = ref.watch(permissionCatalogProvider);
+    final name = roles.value?.where((r) => r.code == code).firstOrNull?.name;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.rolesTitle)),
+      appBar: AppBar(
+        title: Text(
+          name == null ? l10n.rolesTitle : roleName(l10n, code, name),
+        ),
+      ),
       body: AsyncView(
         value: roles,
         onRetry: () => ref.invalidate(rolesProvider),
@@ -113,6 +125,14 @@ class _RoleEditorState extends ConsumerState<_RoleEditor> {
   late Set<String> _permissions = {...widget.role.permissions};
   bool _busy = false;
 
+  bool get _changed {
+    final r = widget.role;
+    return _name.text.trim() != r.name ||
+        _description.text.trim() != (r.description ?? '') ||
+        _requiresMfa != r.requiresMfa ||
+        !_sameSet(_permissions, r.permissions);
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -148,55 +168,79 @@ class _RoleEditorState extends ConsumerState<_RoleEditor> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final role = widget.role;
-    return AbsorbPointer(
-      absorbing: _busy,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
+    return UnsavedGuard(
+      unsaved: _changed && !_busy,
+      child: Column(
         children: [
-          Text(
-            '${l10n.roleCode}: ${role.code}',
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _name,
-            enabled: !role.isSystem,
-            decoration: InputDecoration(labelText: l10n.roleName),
-          ),
-          TextField(
-            controller: _description,
-            decoration: InputDecoration(labelText: l10n.roleDescription),
-          ),
-          SwitchListTile(
-            key: const Key('role-mfa'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.roleRequiresMfa),
-            value: _requiresMfa,
-            onChanged: role.isLocked
-                ? null
-                : (v) => setState(() => _requiresMfa = v),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.rolePermissions,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (role.isLocked)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(l10n.roleAdminLocked),
+          Expanded(
+            child: AbsorbPointer(
+              absorbing: _busy,
+              child: ListView(
+                padding: const EdgeInsets.only(bottom: 24),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSpace.field,
+                      children: [
+                        TextField(
+                          key: const Key('role-edit-name'),
+                          controller: _name,
+                          enabled: !role.isSystem,
+                          onChanged: (_) => setState(() {}),
+                          decoration: InputDecoration(
+                            labelText: l10n.roleName,
+                            helperText: '${l10n.roleCode}: ${role.code}',
+                            errorText: _name.text.trim().isEmpty
+                                ? l10n.roleNameRequired
+                                : null,
+                          ),
+                        ),
+                        TextField(
+                          controller: _description,
+                          onChanged: (_) => setState(() {}),
+                          minLines: 1,
+                          maxLines: 3,
+                          decoration: InputDecoration(
+                            labelText: l10n.roleDescription,
+                          ),
+                        ),
+                        Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: SwitchListTile(
+                            key: const Key('role-mfa'),
+                            title: Text(l10n.roleRequiresMfa),
+                            value: _requiresMfa,
+                            onChanged: role.isLocked
+                                ? null
+                                : (v) => setState(() => _requiresMfa = v),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SectionCard(
+                    title: l10n.rolePermissions,
+                    hint: role.isLocked ? l10n.roleAdminLocked : null,
+                    children: [
+                      PermissionPicker(
+                        catalog: widget.catalog,
+                        selected: _permissions,
+                        enabled: !role.isLocked,
+                        onChanged: (s) => setState(() => _permissions = s),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          PermissionPicker(
-            catalog: widget.catalog,
-            selected: _permissions,
-            enabled: !role.isLocked,
-            onChanged: (s) => setState(() => _permissions = s),
           ),
-          const SizedBox(height: 16),
-          FilledButton(
-            key: const Key('role-save'),
-            onPressed: _save,
-            child: Text(l10n.save),
+          FormActionBar(
+            buttonKey: const Key('role-save'),
+            label: l10n.save,
+            busy: _busy,
+            onPressed: _changed && _name.text.trim().isNotEmpty ? _save : null,
           ),
         ],
       ),
@@ -265,34 +309,33 @@ class _CreateRoleDialogState extends ConsumerState<_CreateRoleDialog> {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
       title: Text(l10n.roleCreate),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            key: const Key('role-code'),
-            controller: _code,
-            decoration: InputDecoration(
-              labelText: l10n.roleCode,
-              helperText: l10n.roleCodeHint,
+      content: SingleChildScrollView(
+        child: Column(
+          spacing: AppSpace.field,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              key: const Key('role-code'),
+              controller: _code,
+              decoration: InputDecoration(
+                labelText: l10n.roleCode,
+                helperText: l10n.roleCodeHint,
+              ),
             ),
-          ),
-          TextField(
-            key: const Key('role-name'),
-            controller: _name,
-            decoration: InputDecoration(labelText: l10n.roleName),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.roleRequiresMfa),
-            value: _requiresMfa,
-            onChanged: (v) => setState(() => _requiresMfa = v),
-          ),
-          if (_error != null)
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            TextField(
+              key: const Key('role-name'),
+              controller: _name,
+              decoration: InputDecoration(labelText: l10n.roleName),
             ),
-        ],
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.roleRequiresMfa),
+              value: _requiresMfa,
+              onChanged: (v) => setState(() => _requiresMfa = v),
+            ),
+            if (_error != null) FormError(_error!),
+          ],
+        ),
       ),
       actions: [
         TextButton(

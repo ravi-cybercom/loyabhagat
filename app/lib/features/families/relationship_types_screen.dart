@@ -6,6 +6,8 @@ import '../../core/family/family_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart' show languageOf;
+import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 /// Relationship types (ADM-06): the built-in ones (names only can change)
 /// and ones an admin adds, each with its reverse for a man and a woman.
@@ -50,21 +52,29 @@ class RelationshipTypesScreen extends ConsumerWidget {
         value: types,
         onRetry: () => ref.invalidate(relationshipTypesProvider(true)),
         builder: (list) => ListView(
-          padding: const EdgeInsets.only(bottom: 88),
+          padding: const EdgeInsets.only(top: 8, bottom: 96),
           children: [
             for (final t in list)
               ListTile(
                 key: Key('relationship-type-${t.code}'),
+                leading: const IconDisc(Icons.diversity_3_outlined),
                 title: Text(t.label(lang)),
-                subtitle: Text(
-                  [
-                    if (lang != 'gu' && t.labelGu != null) t.labelGu!,
-                    l10n.relationshipTypeReverses(
-                      name(t.inverseMaleId),
-                      name(t.inverseFemaleId),
-                    ),
-                    if (!t.isActive) l10n.relationshipTypeOff,
-                  ].join(', '),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final line in [
+                      if (lang != 'gu' && t.labelGu != null) t.labelGu!,
+                      if (t.inverseMaleId != null || t.inverseFemaleId != null)
+                        l10n.relationshipTypeReverses(
+                          name(t.inverseMaleId),
+                          name(t.inverseFemaleId),
+                        ),
+                    ])
+                      Text(line),
+                    PillRow([
+                      if (!t.isActive) StatusPill(l10n.relationshipTypeOff),
+                    ]),
+                  ],
                 ),
                 trailing: t.isSystem ? const Icon(Icons.lock_outline) : null,
                 onTap: () => _open(context, ref, list, t),
@@ -198,6 +208,7 @@ class _RelationshipTypeDialogState
       ),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -218,7 +229,6 @@ class _RelationshipTypeDialogState
                 labelText: l10n.relationshipTypeNameGu,
               ),
             ),
-            const SizedBox(height: 8),
             DropdownButtonFormField<String?>(
               key: const Key('relationship-type-gender'),
               initialValue: _gender,
@@ -271,14 +281,7 @@ class _RelationshipTypeDialogState
                 value: _active,
                 onChanged: (v) => setState(() => _active = v),
               ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+            if (_error != null) FormError(_error!),
           ],
         ),
       ),

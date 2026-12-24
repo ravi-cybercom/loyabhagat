@@ -104,7 +104,7 @@ void main() {
       expect(r.type, RequestType.familyLink);
       expect(r.status, RequestStatus.needsCorrection);
       expect(r.reviewNote, 'Add her mobile');
-      expect(r.reviewedAt, DateTime.utc(2026, 12, 11, 5));
+      expect(r.reviewedAt, DateTime.utc(2026, 12, 11, 5).toLocal());
       expect(r.relationship!.label('en'), 'Mother');
     });
 

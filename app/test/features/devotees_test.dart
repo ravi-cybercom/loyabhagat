@@ -30,6 +30,7 @@ Finder get _list {
 /// Scrolls [target] into the middle of the screen, clear of the tab bar.
 Future<void> scrollTo(WidgetTester tester, Finder target) async {
   await tester.scrollUntilVisible(target, 200, scrollable: _list);
+  await tester.pumpAndSettle();
   unawaited(Scrollable.ensureVisible(tester.element(target), alignment: 0.5));
   await tester.pumpAndSettle();
 }

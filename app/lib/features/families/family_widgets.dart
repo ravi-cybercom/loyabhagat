@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/devotee/devotee_models.dart';
@@ -13,6 +12,7 @@ import '../../shared/async_view.dart';
 import '../devotees/devotee_dialogs.dart';
 import '../geography/geo_widgets.dart' show languageOf;
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 String membershipTypeLabel(AppLocalizations l10n, String type) =>
     switch (type) {
@@ -40,25 +40,6 @@ Future<bool> runFamilyAction(
   }
 }
 
-/// A section heading with an optional button on the right.
-class FamilyHeader extends StatelessWidget {
-  const FamilyHeader(this.title, {this.action, super.key});
-
-  final String title;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(16, action == null ? 20 : 8, 8, 4),
-    child: Row(
-      children: [
-        Expanded(child: Text(title, style: AppTheme.sectionStyle(context))),
-        ?action,
-      ],
-    ),
-  );
-}
-
 /// One person in a family list. Opens their profile when they are in the
 /// user's areas; someone outside shows name, branch and life status only.
 class FamilyPersonTile extends StatelessWidget {
@@ -66,6 +47,7 @@ class FamilyPersonTile extends StatelessWidget {
     required this.person,
     this.relation,
     this.lines = const [],
+    this.pills = const [],
     this.trailing,
     super.key,
   });
@@ -75,6 +57,9 @@ class FamilyPersonTile extends StatelessWidget {
   /// How they are related, shown first under the name.
   final String? relation;
   final List<String> lines;
+
+  /// Short facts shown as pills, before the person's own status.
+  final List<Widget> pills;
   final Widget? trailing;
 
   @override
@@ -83,25 +68,32 @@ class FamilyPersonTile extends StatelessWidget {
     final lang = languageOf(context);
     final p = person;
     final branch = p.branch(lang);
-    final subtitle = [
-      ?relation,
-      if (p.isDeceased) l10n.devoteeDeceased,
-      ?branch,
-      if (!p.inScope) l10n.familyOutsideArea,
-      ...lines,
-    ];
+    final first = [?relation, ?branch].join(', ');
+    final hasSubtitle =
+        first.isNotEmpty ||
+        lines.isNotEmpty ||
+        pills.isNotEmpty ||
+        p.isDeceased ||
+        !p.inScope;
     return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: AppColors.of(context).raised,
-        foregroundColor: AppColors.of(context).text2,
-        child: p.isDeceased
-            ? const Icon(Icons.local_florist_outlined, size: 20)
-            : Text(p.fullName.isEmpty ? '?' : p.fullName[0]),
-      ),
+      leading: PersonAvatar(name: p.name(lang), deceased: p.isDeceased),
       title: Text(p.name(lang)),
-      subtitle: subtitle.isEmpty ? null : Text(subtitle.join(', ')),
-      isThreeLine: subtitle.length > 2,
-      trailing: trailing,
+      subtitle: !hasSubtitle
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (first.isNotEmpty) Text(first),
+                for (final line in lines) Text(line),
+                PillRow([
+                  ...pills,
+                  if (p.isDeceased) StatusPill(l10n.devoteeDeceased),
+                  if (!p.inScope) StatusPill(l10n.familyOutsideArea),
+                ]),
+              ],
+            ),
+      trailing:
+          trailing ?? (p.inScope ? const Icon(Icons.chevron_right) : null),
       onTap: p.inScope ? () => context.push('/devotees/${p.id}') : null,
     );
   }
@@ -116,58 +108,6 @@ Future<DevoteeSummary?> pickDevotee(
   context: context,
   builder: (_) => DevoteePickerDialog(title: title, excludeId: excludeId),
 );
-
-/// A date row that opens a date picker; [value] null reads [emptyText].
-class DateField extends StatelessWidget {
-  const DateField({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-    required this.emptyText,
-    this.firstDate,
-    this.fieldKey,
-    super.key,
-  });
-
-  final String label;
-  final DateTime? value;
-  final ValueChanged<DateTime?> onChanged;
-  final String emptyText;
-  final DateTime? firstDate;
-  final Key? fieldKey;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    key: fieldKey,
-    contentPadding: EdgeInsets.zero,
-    title: Text(label),
-    subtitle: Text(
-      value == null ? emptyText : DateFormat.yMMMd().format(value!),
-    ),
-    trailing: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (value != null)
-          IconButton(
-            icon: const Icon(Icons.clear),
-            tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
-            onPressed: () => onChanged(null),
-          ),
-        const Icon(Icons.calendar_today_outlined),
-      ],
-    ),
-    onTap: () async {
-      final today = DateUtils.dateOnly(DateTime.now());
-      final picked = await showDatePicker(
-        context: context,
-        initialDate: value ?? today,
-        firstDate: firstDate ?? DateTime(1900),
-        lastDate: today,
-      );
-      if (picked != null) onChanged(picked);
-    },
-  );
-}
 
 /// Adds a family or changes one. Pops with the family's id when saved.
 class FamilyFormDialog extends ConsumerStatefulWidget {
@@ -266,6 +206,7 @@ class _FamilyFormDialogState extends ConsumerState<FamilyFormDialog> {
       title: Text(f == null ? l10n.familyNew : l10n.familyEdit),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -280,7 +221,6 @@ class _FamilyFormDialogState extends ConsumerState<FamilyFormDialog> {
               controller: _nameGu,
               decoration: InputDecoration(labelText: l10n.familyNameGu),
             ),
-            const SizedBox(height: 8),
             switch (branches) {
               AsyncValue(:final value?) => DropdownButtonFormField<String>(
                 key: const Key('family-branch'),
@@ -300,7 +240,6 @@ class _FamilyFormDialogState extends ConsumerState<FamilyFormDialog> {
               _ => const LinearProgressIndicator(),
             },
             if (f != null && f.members.isNotEmpty) ...[
-              const SizedBox(height: 8),
               DropdownButtonFormField<String?>(
                 key: const Key('family-head'),
                 initialValue: _headId,
@@ -324,14 +263,7 @@ class _FamilyFormDialogState extends ConsumerState<FamilyFormDialog> {
               minLines: 1,
               decoration: InputDecoration(labelText: l10n.familyNotes),
             ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+            if (_error != null) FormError(_error!),
           ],
         ),
       ),
@@ -372,6 +304,7 @@ class _MembershipChoiceDialogState extends State<MembershipChoiceDialog> {
     return AlertDialog(
       title: Text(widget.name),
       content: Column(
+        spacing: AppSpace.field,
         mainAxisSize: MainAxisSize.min,
         children: [
           DropdownButtonFormField<String>(

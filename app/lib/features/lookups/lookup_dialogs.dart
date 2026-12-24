@@ -5,6 +5,7 @@ import '../../core/lookups/lookups_models.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../geography/geo_widgets.dart' show languageOf;
 import 'lookup_labels.dart';
+import '../../app/theme.dart';
 
 /// What the name dialog returns.
 typedef NameForm = ({String name, String? nameGu});
@@ -52,6 +53,7 @@ class _NameDialogState extends State<NameDialog> {
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
@@ -147,6 +149,7 @@ class _SantDialogState extends State<SantDialog> {
       title: Text(widget.heading),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
@@ -251,6 +254,7 @@ class _CategoryChangeDialogState extends State<CategoryChangeDialog> {
       title: Text(l10n.categoryChange),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -290,7 +294,6 @@ class _CategoryChangeDialogState extends State<CategoryChangeDialog> {
                     : null,
               ),
             ),
-            const SizedBox(height: 8),
             Text(l10n.categoryHistoryKept),
           ],
         ),

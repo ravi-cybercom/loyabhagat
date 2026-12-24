@@ -120,10 +120,10 @@ class BranchCoverage {
     geoUnitId: json['geo_unit_id'] as String,
     fullName: json['full_name'] as String? ?? '',
     fullNameGu: json['full_name_gu'] as String?,
-    validFrom: DateTime.parse(json['valid_from'] as String),
+    validFrom: DateTime.parse(json['valid_from'] as String).toLocal(),
     validTo: json['valid_to'] == null
         ? null
-        : DateTime.parse(json['valid_to'] as String),
+        : DateTime.parse(json['valid_to'] as String).toLocal(),
   );
 
   final String coverageId;

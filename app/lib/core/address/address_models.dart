@@ -4,7 +4,8 @@ library;
 
 import '../map/map_point.dart';
 
-DateTime? _date(Object? v) => v == null ? null : DateTime.parse(v as String);
+DateTime? _date(Object? v) =>
+    v == null ? null : DateTime.parse(v as String).toLocal();
 
 String? _iso(DateTime? d) => d?.toIso8601String().substring(0, 10);
 
@@ -118,7 +119,7 @@ class Address {
       verification: VerificationStatus.fromCode(
         j['verification_status'] as String?,
       ),
-      validFrom: DateTime.parse(j['valid_from'] as String),
+      validFrom: DateTime.parse(j['valid_from'] as String).toLocal(),
       validTo: _date(j['valid_to']),
       changeReason: j['change_reason'] as String?,
       stayReason: StayReason.fromCode(j['stay_reason'] as String?),

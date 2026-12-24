@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// From this width the app shows its side menu instead of bottom tabs.
-const wideLayoutWidth = 900.0;
+const wideLayoutWidth = 960.0;
 
 /// Keeps a page at a readable width on a computer screen. On a phone it
 /// changes nothing.

@@ -6,39 +6,41 @@ import '../../core/photo/photo_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../devotees/devotee_dialogs.dart';
+import '../../shared/ui.dart';
 
-/// A round photo, or [fallback] while it loads, when it fails, or when there
+/// A round photo, or the person's initial while it loads, when it fails, or when there
 /// is no photo the user may see.
 class PhotoAvatar extends ConsumerWidget {
   const PhotoAvatar({
     required this.path,
-    required this.fallback,
+    required this.name,
+    this.deceased = false,
     this.radius = 20,
     super.key,
   });
 
   final String? path;
-  final Widget fallback;
+  final String name;
+  final bool deceased;
   final double radius;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = path;
     final bytes = p == null ? null : ref.watch(photoBytesProvider(p)).value;
-    final c = AppColors.of(context);
-    // Neutral, not the accent: a missing photo is not news. The hairline
-    // keeps a pale photo from melting into the page.
+    if (bytes == null) {
+      return PersonAvatar(name: name, deceased: deceased, radius: radius);
+    }
+    // The hairline keeps a pale photo from melting into the page.
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: c.hairline),
+        border: Border.all(color: AppColors.of(context).hairline),
       ),
       child: CircleAvatar(
         radius: radius,
-        backgroundColor: c.raised,
-        foregroundColor: c.text2,
-        foregroundImage: bytes == null ? null : MemoryImage(bytes),
-        child: fallback,
+        backgroundColor: AppColors.of(context).raised,
+        foregroundImage: MemoryImage(bytes),
       ),
     );
   }
@@ -50,12 +52,16 @@ class PhotoAvatar extends ConsumerWidget {
 class ProfilePhoto extends ConsumerStatefulWidget {
   const ProfilePhoto({
     required this.devoteeId,
+    required this.name,
+    this.deceased = false,
     this.readOnly = false,
     this.radius = 48,
     super.key,
   });
 
   final String devoteeId;
+  final String name;
+  final bool deceased;
   final bool readOnly;
   final double radius;
 
@@ -128,7 +134,8 @@ class _ProfilePhotoState extends ConsumerState<ProfilePhoto> {
           ),
           path: photo?.path,
           radius: widget.radius,
-          fallback: Icon(Icons.person_outline, size: widget.radius),
+          name: widget.name,
+          deceased: widget.deceased,
         ),
         if (_busy) const CircularProgressIndicator(),
       ],

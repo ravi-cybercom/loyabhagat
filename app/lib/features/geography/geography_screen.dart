@@ -7,6 +7,8 @@ import '../../core/geo/geo_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import 'geo_widgets.dart';
+import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 /// Geography manager (ADM-02): browse the tree one level at a time; add,
 /// rename, move and turn places off or on. Places are never deleted.
@@ -54,9 +56,9 @@ class GeographyScreen extends ConsumerWidget {
               value: children,
               onRetry: () => ref.invalidate(geoChildrenProvider(id)),
               builder: (units) => units.isEmpty
-                  ? Center(child: Text(l10n.geoEmpty))
+                  ? EmptyState(icon: Icons.public, text: l10n.geoEmpty)
                   : ListView(
-                      padding: const EdgeInsets.only(bottom: 88),
+                      padding: const EdgeInsets.only(top: 8, bottom: 96),
                       children: [
                         for (final u in units) _UnitTile(unit: u, parentId: id),
                       ],
@@ -156,7 +158,6 @@ class _UnitTile extends ConsumerWidget {
     final details = [
       levelLabel(l10n, unit.level),
       if (unit.postalCodes.isNotEmpty) unit.postalCodes.join(', '),
-      if (!unit.isActive) l10n.userInactive,
     ].join(', ');
     return ListTile(
       key: Key('geo-${unit.id}'),
@@ -164,9 +165,22 @@ class _UnitTile extends ConsumerWidget {
         localName(unit.name, unit.nameGu, lang),
         style: unit.isActive
             ? null
-            : TextStyle(color: Theme.of(context).disabledColor),
+            : TextStyle(color: AppColors.of(context).muted),
       ),
-      subtitle: Text(details),
+      leading: IconDisc(switch (unit.level) {
+        GeoLevel.country => Icons.public,
+        GeoLevel.state => Icons.map_outlined,
+        GeoLevel.district => Icons.terrain_outlined,
+        GeoLevel.city => Icons.location_city_outlined,
+        GeoLevel.area => Icons.place_outlined,
+      }),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(details),
+          PillRow([if (!unit.isActive) StatusPill(l10n.userInactive)]),
+        ],
+      ),
       onTap: unit.level == GeoLevel.area
           ? null
           : () => context.go('/menu/geography/${unit.id}'),
@@ -299,6 +313,7 @@ class _PlaceDialogState extends State<PlaceDialog> {
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           children: [
             if (widget.initial == null && widget.levels.length > 1)

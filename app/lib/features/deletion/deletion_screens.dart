@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/deletion/deletion_models.dart';
@@ -8,9 +7,11 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../devotees/devotee_dialogs.dart';
 import '../../shared/register_number.dart';
+import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 String _date(BuildContext context, DateTime d) =>
-    DateFormat.yMMMd(Localizations.localeOf(context).toLanguageTag()).format(d);
+    dateFormatOf(context).format(d);
 
 /// "Delete my account" (Google Play requires it): any signed-in user can ask
 /// for deletion and withdraw the request until an Admin decides.
@@ -36,6 +37,8 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     setState(() => _busy = true);
     try {
       await action();
+      // Kept after a failure, so it can be sent again.
+      if (mounted) _reason.clear();
       ref.invalidate(myDeletionProvider);
       if (mounted) showMessage(context, done);
     } catch (e) {
@@ -73,7 +76,6 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
           .request(reason: reason.isEmpty ? null : reason),
       l10n.delSent,
     );
-    _reason.clear();
   }
 
   @override
@@ -133,7 +135,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                 maxLength: 500,
                 decoration: InputDecoration(labelText: l10n.delReasonLabel),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               FilledButton(
                 key: const Key('del-request'),
                 style: FilledButton.styleFrom(
@@ -141,7 +143,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
                   foregroundColor: Theme.of(context).colorScheme.onError,
                 ),
                 onPressed: _busy ? null : _request,
-                child: Text(l10n.delRequest),
+                child: _busy ? const ButtonSpinner() : Text(l10n.delRequest),
               ),
             ],
           ],
@@ -190,12 +192,12 @@ class _EraseConfirmDialogState extends State<EraseConfirmDialog> {
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.message),
             if (widget.needsReason) ...[
-              const SizedBox(height: 12),
               TextField(
                 key: const Key('erase-reason'),
                 controller: _reason,
@@ -207,7 +209,6 @@ class _EraseConfirmDialogState extends State<EraseConfirmDialog> {
                 ),
               ),
             ],
-            const SizedBox(height: 12),
             TextField(
               key: const Key('erase-word'),
               controller: _word,
@@ -357,22 +358,26 @@ class _DeletionRequestsScreenState
               value: requests,
               onRetry: _reload,
               builder: (rows) => rows.isEmpty
-                  ? Center(
-                      child: Text(
-                        _done ? l10n.delNoneDecided : l10n.delNoneWaiting,
-                      ),
+                  ? EmptyState(
+                      icon: Icons.inbox_outlined,
+                      text: _done ? l10n.delNoneDecided : l10n.delNoneWaiting,
                     )
-                  : ListView.builder(
-                      key: const Key('del-list'),
-                      itemCount: rows.length,
-                      itemBuilder: (context, i) => _RequestCard(
-                        request: rows[i],
-                        busy: _busy,
-                        onDecide: (d) => _decide(rows[i], d),
-                        onFinish: () => _run(
-                          () => ref
-                              .read(deletionRepositoryProvider)
-                              .finish(rows[i].id),
+                  : RefreshIndicator(
+                      onRefresh: () =>
+                          ref.refresh(deletionRequestsProvider(_done).future),
+                      child: ListView.builder(
+                        key: const Key('del-list'),
+                        padding: const EdgeInsets.only(bottom: 24),
+                        itemCount: rows.length,
+                        itemBuilder: (context, i) => _RequestCard(
+                          request: rows[i],
+                          busy: _busy,
+                          onDecide: (d) => _decide(rows[i], d),
+                          onFinish: () => _run(
+                            () => ref
+                                .read(deletionRepositoryProvider)
+                                .finish(rows[i].id),
+                          ),
                         ),
                       ),
                     ),
@@ -415,15 +420,23 @@ class _RequestCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       key: Key('del-card-${r.id}'),
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              r.name ?? r.devoteeCode ?? '—',
-              style: theme.textTheme.titleMedium,
+            Row(
+              children: [
+                PersonAvatar(name: r.name ?? ''),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Text(
+                    r.name ?? r.devoteeCode ?? '—',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             DefaultTextStyle.merge(
@@ -474,6 +487,7 @@ class _RequestCard extends StatelessWidget {
               Wrap(
                 spacing: 8,
                 runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   FilledButton(
                     key: Key('del-erase-${r.id}'),

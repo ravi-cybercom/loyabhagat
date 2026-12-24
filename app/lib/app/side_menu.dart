@@ -7,6 +7,7 @@ import '../core/auth/permissions.dart';
 import '../core/deletion/deletion_providers.dart';
 import '../core/requests/request_providers.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../shared/ui.dart';
 import 'destinations.dart';
 import 'menu_tools.dart';
 import 'theme.dart';
@@ -55,7 +56,9 @@ class SideMenu extends ConsumerWidget {
         child: ListTile(
           key: Key('side-$path'),
           dense: true,
-          minVerticalPadding: 6,
+          visualDensity: VisualDensity.compact,
+          minVerticalPadding: 4,
+          minTileHeight: 44,
           horizontalTitleGap: 12,
           contentPadding: const EdgeInsets.symmetric(horizontal: 12),
           shape: const RoundedRectangleBorder(
@@ -69,7 +72,11 @@ class SideMenu extends ConsumerWidget {
           title: Text(label, style: theme.textTheme.titleSmall),
           trailing: count > 0 ? Badge(label: Text('$count')) : null,
           selected: selected,
-          onTap: () => context.go(path),
+          onTap: () async {
+            if (await UnsavedGuard.mayLeave(context) && context.mounted) {
+              context.go(path);
+            }
+          },
         ),
       );
     }
@@ -97,7 +104,7 @@ class SideMenu extends ConsumerWidget {
                 ),
               if (tools.isNotEmpty) ...[
                 const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                   child: Divider(),
                 ),
                 for (final t in tools)

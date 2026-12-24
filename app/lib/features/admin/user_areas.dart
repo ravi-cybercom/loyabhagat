@@ -6,6 +6,7 @@ import '../../core/geo/geo_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
+import '../../shared/ui.dart';
 
 /// "Areas" section of a user's page: the places and branches that limit
 /// what an editor sees. Saved together with one Save button.
@@ -23,7 +24,15 @@ class UserAreasSection extends ConsumerWidget {
         userId: userId,
         initial: value,
       ),
-      AsyncValue(:final error?) => ListTile(title: Text('$error')),
+      AsyncValue(:final error?) => SectionCard(
+        title: AppLocalizations.of(context).userAreas,
+        children: [
+          ErrorRow(
+            '$error',
+            onRetry: () => ref.invalidate(userScopesProvider(userId)),
+          ),
+        ],
+      ),
       _ => const LinearProgressIndicator(),
     };
   }
@@ -113,18 +122,12 @@ class _AreasEditorState extends ConsumerState<_AreasEditor> {
     final l10n = AppLocalizations.of(context);
     return AbsorbPointer(
       absorbing: _busy,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: SectionCard(
+        title: l10n.userAreas,
+        hint: l10n.userAreasHint,
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(l10n.userAreasHint),
-          ),
           if (_scopes.isEmpty)
-            ListTile(
-              key: const Key('areas-none'),
-              title: Text(l10n.userAreasNone),
-            ),
+            EmptyRow(l10n.userAreasNone, key: const Key('areas-none')),
           for (final s in _scopes)
             ListTile(
               key: Key('area-${s.id}'),
@@ -141,7 +144,7 @@ class _AreasEditorState extends ConsumerState<_AreasEditor> {
               ),
             ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.all(12),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -191,7 +194,12 @@ class _BranchPickerDialog extends ConsumerWidget {
           onRetry: () => ref.invalidate(branchesProvider),
           builder: (all) {
             final open = all.where((b) => b.isActive).toList();
-            if (open.isEmpty) return Center(child: Text(l10n.branchesEmpty));
+            if (open.isEmpty) {
+              return EmptyState(
+                icon: Icons.account_tree_outlined,
+                text: l10n.branchesEmpty,
+              );
+            }
             return ListView(
               children: [
                 for (final b in open)

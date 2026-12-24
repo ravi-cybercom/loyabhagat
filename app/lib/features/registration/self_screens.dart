@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/address/address_models.dart';
@@ -18,6 +17,10 @@ import '../devotees/devotee_labels.dart';
 import '../geography/geo_widgets.dart';
 import 'registration_screens.dart';
 import 'request_labels.dart';
+import '../../app/theme.dart';
+import '../../shared/ui.dart';
+import '../../core/devotee/devotee_models.dart';
+import '../../shared/register_number.dart';
 
 /// Home for a devotee: their own record (without staff notes) and the
 /// requests they sent (REG-05).
@@ -49,54 +52,74 @@ class DevoteeHome extends ConsumerWidget {
               for (final c in p.devotee['contacts'] as List? ?? const [])
                 c as Map<String, dynamic>,
             ];
+            final name = localName(p.fullName, p.fullNameGu, lang);
             return Card(
               key: const Key('self-card'),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpace.md,
                   children: [
-                    Text(
-                      localName(p.fullName, p.fullNameGu, lang),
-                      style: theme.textTheme.titleLarge,
+                    Row(
+                      children: [
+                        PersonAvatar(name: name, radius: 28),
+                        const SizedBox(width: AppSpace.page),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(name, style: theme.textTheme.titleLarge),
+                              if (p.devoteeCode != null)
+                                RegisterLine(code: p.devoteeCode!),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    if (p.devoteeCode != null)
-                      Text(l10n.selfCode(p.devoteeCode!)),
                     if (branch != null)
-                      Text(
+                      _Line(
+                        Icons.account_tree_outlined,
                         localName(
                           branch['name'] as String,
                           branch['name_gu'] as String?,
                           lang,
                         ),
                       ),
-                    const SizedBox(height: 8),
-                    for (final c in contacts) Text(c['value'] as String),
-                    const SizedBox(height: 8),
-                    Text(
+                    for (final c in contacts)
+                      _Line(
+                        c['type'] == 'email'
+                            ? Icons.mail_outline
+                            : Icons.phone_outlined,
+                        formatPhone(c['value'] as String),
+                      ),
+                    _Line(
+                      Icons.home_outlined,
                       home == null
                           ? l10n.selfNoHome
                           : requestValueText(l10n, home, lang),
                       key: const Key('self-home'),
                     ),
                     for (final f in p.families)
-                      Text('${f.label(lang)} (${f.code})'),
-                    if (canAsk) ...[
-                      const SizedBox(height: 12),
+                      _Line(
+                        Icons.family_restroom_outlined,
+                        '${f.label(lang)} (${f.code})',
+                      ),
+                    if (canAsk)
                       FilledButton.tonal(
                         key: const Key('self-request-change'),
                         onPressed: () => context.go('/home/request-change'),
                         child: Text(l10n.selfRequestChange),
                       ),
-                    ],
                   ],
                 ),
               ),
             );
           },
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpace.lg),
         Text(l10n.selfMyRequests, style: theme.textTheme.titleMedium),
+        const SizedBox(height: AppSpace.sm),
         AsyncView(
           value: requests,
           onRetry: () => ref.invalidate(myRequestsProvider),
@@ -106,6 +129,8 @@ class DevoteeHome extends ConsumerWidget {
                   child: Text(l10n.selfNoRequests),
                 )
               : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSpace.md,
                   children: [
                     for (final r in list)
                       _SentRequestTile(request: r, canAsk: canAsk),
@@ -117,6 +142,24 @@ class DevoteeHome extends ConsumerWidget {
   }
 }
 
+/// An icon and a line of text in the devotee's own card.
+class _Line extends StatelessWidget {
+  const _Line(this.icon, this.text, {super.key});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(icon, size: 20),
+      const SizedBox(width: AppSpace.md),
+      Expanded(child: Text(text)),
+    ],
+  );
+}
+
 class _SentRequestTile extends ConsumerWidget {
   const _SentRequestTile({required this.request, required this.canAsk});
 
@@ -125,6 +168,10 @@ class _SentRequestTile extends ConsumerWidget {
 
   Future<void> _withdraw(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
+    if (!await confirmWithdraw(context, l10n.requestWithdrawConfirm) ||
+        !context.mounted) {
+      return;
+    }
     try {
       await ref.read(requestRepositoryProvider).withdrawChange(request.id);
       ref
@@ -149,7 +196,7 @@ class _SentRequestTile extends ConsumerWidget {
     return Card(
       key: Key('my-request-${r.id}'),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -166,7 +213,7 @@ class _SentRequestTile extends ConsumerWidget {
             ),
             Text(summary),
             Text(
-              l10n.requestSentOn(DateFormat.yMMMd(lang).format(r.submittedAt)),
+              l10n.requestSentOn(dateFormatOf(context).format(r.submittedAt)),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             if (r.reviewNote != null) Text(l10n.regOfficeNote(r.reviewNote!)),
@@ -254,6 +301,13 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
   HouseOwnership? _ownership;
   bool _busy = false;
   String? _error;
+  final _form = GlobalKey<FormState>();
+  bool _unsaved = false;
+
+  void _change(VoidCallback change) => setState(() {
+    change();
+    _unsaved = true;
+  });
 
   Map<String, dynamic> get _devotee => widget.profile.devotee;
 
@@ -287,11 +341,12 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
                 .firstOrNull?['value']
             as String?;
     _mobile = TextEditingController(
-      text:
-          fixed('mobile') ??
-          _current('mobile', primary: true) ??
-          _current('mobile') ??
-          '',
+      text: formatPhone(
+        fixed('mobile') ??
+            _current('mobile', primary: true) ??
+            _current('mobile') ??
+            '',
+      ),
     );
     _email = TextEditingController(
       text: fixed('email') ?? _current('email') ?? '',
@@ -300,6 +355,7 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
     if (home != null) {
       _moved = true;
       _placeId = home['geo_unit_id'] as String?;
+      _placeName = widget.fix?.place;
       _ownership = HouseOwnership.fromCode(home['house_ownership'] as String?);
       _address.text = home['full_address'] as String? ?? '';
       _landmark.text = home['landmark'] as String? ?? '';
@@ -332,7 +388,9 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
       final asked = _controllers[f]!.text.trim();
       if (asked != now) changes[f] = asked;
     }
-    final mobile = _mobile.text.trim();
+    // Shown with spaces, sent the way it is stored.
+    final typed = _mobile.text.trim();
+    final mobile = normalizePhone(typed) ?? typed;
     final email = _email.text.trim();
     final nowMobile = _current('mobile', primary: true) ?? _current('mobile');
     final nowEmail = _current('email');
@@ -341,7 +399,16 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
       // email are replaced.
       changes['contacts'] = [
         if (mobile.isNotEmpty)
-          {'type': 'mobile', 'value': mobile, 'is_primary': true},
+          {
+            'type': 'mobile',
+            'value': mobile,
+            'is_primary': true,
+            if (mobile == nowMobile &&
+                _contacts.any(
+                  (c) => c['value'] == nowMobile && c['is_whatsapp'] == true,
+                ))
+              'is_whatsapp': true,
+          },
         for (final c in _contacts)
           if (c['value'] != nowMobile && c['value'] != nowEmail)
             {
@@ -369,6 +436,12 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context);
+    final invalid = _form.currentState!.validateGranularly();
+    if (invalid.isNotEmpty) {
+      setState(() => _error = l10n.devoteeFixErrors);
+      showFirstInvalid(invalid);
+      return;
+    }
     if (_moved && _placeId == null) {
       setState(() => _error = l10n.addressPlaceRequired);
       return;
@@ -395,6 +468,7 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
       }
       ref.invalidate(myRequestsProvider);
       if (!mounted) return;
+      _unsaved = false;
       showMessage(context, l10n.regSent);
       context.go('/home');
     } on Object catch (e) {
@@ -407,8 +481,8 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
   Future<void> _pickPlace() async {
     final l10n = AppLocalizations.of(context);
     final hit = await showGeoPicker(context, title: l10n.addressPickPlace);
-    if (hit != null) {
-      setState(() {
+    if (hit != null && mounted) {
+      _change(() {
         _placeId = hit.id;
         _placeName = localName(
           hit.fullName,
@@ -422,107 +496,145 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     Widget field(
       String key,
       TextEditingController c,
       String label, {
       TextInputType? keyboard,
       int maxLines = 1,
-    }) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextField(
-        key: Key(key),
-        controller: c,
-        keyboardType: keyboard,
-        maxLines: maxLines,
-        decoration: InputDecoration(labelText: label),
-      ),
+      String? Function(String text)? check,
+    }) => TextFormField(
+      key: Key(key),
+      controller: c,
+      keyboardType: keyboard,
+      maxLines: maxLines,
+      decoration: InputDecoration(labelText: label),
+      validator: (v) {
+        final text = (v ?? '').trim();
+        return text.isEmpty ? null : check?.call(text);
+      },
     );
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        if (widget.fix?.reviewNote != null)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(l10n.regOfficeNote(widget.fix!.reviewNote!)),
+    return UnsavedGuard(
+      unsaved: _unsaved && !_busy,
+      child: Column(
+        children: [
+          Expanded(
+            child: Form(
+              key: _form,
+              onChanged: () {
+                if (!_unsaved) setState(() => _unsaved = true);
+              },
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: AppSpace.field,
+                    children: [
+                      if (widget.fix?.reviewNote != null)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Text(
+                              l10n.regOfficeNote(widget.fix!.reviewNote!),
+                            ),
+                          ),
+                        ),
+                      Text(l10n.changeHelp),
+                      for (final f in _textFields)
+                        field(
+                          'change-$f',
+                          _controllers[f]!,
+                          requestFieldLabel(l10n, f),
+                        ),
+                      field(
+                        'change-mobile',
+                        _mobile,
+                        l10n.contactMobile,
+                        keyboard: TextInputType.phone,
+                        check: (v) => normalizePhone(v) == null
+                            ? l10n.devoteePhoneInvalid
+                            : null,
+                      ),
+                      field(
+                        'change-email',
+                        _email,
+                        l10n.regEmailOptional,
+                        keyboard: TextInputType.emailAddress,
+                        check: (v) =>
+                            isValidEmail(v) ? null : l10n.errorInvalidEmail,
+                      ),
+                      SwitchListTile(
+                        key: const Key('change-moved'),
+                        contentPadding: EdgeInsets.zero,
+                        value: _moved,
+                        onChanged: (v) => _change(() => _moved = v),
+                        title: Text(l10n.changeNewHome),
+                      ),
+                      if (_moved) ...[
+                        PickerField(
+                          key: const Key('change-place'),
+                          label: l10n.addressPlace,
+                          value: _placeId == null
+                              ? null
+                              : _placeName ?? l10n.addressPlace,
+                          emptyText: l10n.addressPickPlace,
+                          icon: Icons.search,
+                          onTap: _pickPlace,
+                        ),
+                        DropdownButtonFormField<HouseOwnership>(
+                          key: const Key('change-ownership'),
+                          initialValue: _ownership,
+                          decoration: InputDecoration(
+                            labelText: l10n.addressOwnership,
+                          ),
+                          items: [
+                            for (final o in HouseOwnership.values)
+                              DropdownMenuItem(
+                                value: o,
+                                child: Text(ownershipLabel(l10n, o)),
+                              ),
+                          ],
+                          onChanged: (o) => _change(() => _ownership = o),
+                        ),
+                        field(
+                          'change-address',
+                          _address,
+                          l10n.addressFull,
+                          maxLines: 2,
+                        ),
+                        field(
+                          'change-landmark',
+                          _landmark,
+                          l10n.addressLandmark,
+                        ),
+                        field(
+                          'change-pin',
+                          _pin,
+                          l10n.addressPostalCode,
+                          keyboard: TextInputType.number,
+                          check: (v) => isValidPostalCode(v)
+                              ? null
+                              : l10n.addressPostalCodeInvalid,
+                        ),
+                      ],
+                      field('change-note', _note, l10n.changeNote, maxLines: 2),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
-        Text(l10n.changeHelp),
-        const SizedBox(height: 12),
-        for (final f in _textFields)
-          field('change-$f', _controllers[f]!, requestFieldLabel(l10n, f)),
-        field(
-          'change-mobile',
-          _mobile,
-          l10n.contactMobile,
-          keyboard: TextInputType.phone,
-        ),
-        field(
-          'change-email',
-          _email,
-          l10n.regEmailOptional,
-          keyboard: TextInputType.emailAddress,
-        ),
-        SwitchListTile(
-          key: const Key('change-moved'),
-          contentPadding: EdgeInsets.zero,
-          value: _moved,
-          onChanged: (v) => setState(() => _moved = v),
-          title: Text(l10n.changeNewHome),
-        ),
-        if (_moved) ...[
-          ListTile(
-            key: const Key('change-place'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.addressPlace),
-            subtitle: Text(
-              _placeName ??
-                  (_placeId == null ? l10n.addressPickPlace : _placeId!),
-            ),
-            trailing: const Icon(Icons.search),
-            onTap: _pickPlace,
-          ),
-          DropdownButtonFormField<HouseOwnership>(
-            key: const Key('change-ownership'),
-            initialValue: _ownership,
-            decoration: InputDecoration(labelText: l10n.addressOwnership),
-            items: [
-              for (final o in HouseOwnership.values)
-                DropdownMenuItem(
-                  value: o,
-                  child: Text(ownershipLabel(l10n, o)),
-                ),
-            ],
-            onChanged: (o) => setState(() => _ownership = o),
-          ),
-          const SizedBox(height: 12),
-          field('change-address', _address, l10n.addressFull, maxLines: 2),
-          field('change-landmark', _landmark, l10n.addressLandmark),
-          field(
-            'change-pin',
-            _pin,
-            l10n.addressPostalCode,
-            keyboard: TextInputType.number,
+          FormActionBar(
+            buttonKey: const Key('change-submit'),
+            label: l10n.changeSend,
+            busy: _busy,
+            error: _error,
+            errorKey: const Key('change-error'),
+            onPressed: _submit,
           ),
         ],
-        field('change-note', _note, l10n.changeNote, maxLines: 2),
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              _error!,
-              key: const Key('change-error'),
-              style: TextStyle(color: theme.colorScheme.error),
-            ),
-          ),
-        FilledButton(
-          key: const Key('change-submit'),
-          onPressed: _busy ? null : _submit,
-          child: Text(l10n.changeSend),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -570,46 +682,73 @@ class MyFamilyScreen extends ConsumerWidget {
         builder: (f) => ListView(
           padding: const EdgeInsets.only(bottom: 88),
           children: [
-            for (final g in f.families)
-              ListTile(
-                leading: const Icon(Icons.family_restroom_outlined),
-                title: Text(g.label(lang)),
-                subtitle: Text(g.code),
+            if (f.families.isNotEmpty)
+              SectionCard(
+                children: [
+                  for (final g in f.families)
+                    ListTile(
+                      leading: const IconDisc(Icons.family_restroom_outlined),
+                      title: Text(g.label(lang)),
+                      subtitle: Text(g.code),
+                    ),
+                ],
               ),
-            if (f.relatives.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(
-                  l10n.myFamilyEmpty,
-                  key: const Key('my-family-empty'),
-                ),
-              ),
-            for (final r in f.relatives)
-              ListTile(
-                key: Key('relative-${r.id}'),
-                leading: const Icon(Icons.person_outline),
-                title: Text(localName(r.fullName, r.fullNameGu, lang)),
-                subtitle: Text(
-                  [
-                    r.relationship.label(lang),
-                    ?genderLabel(l10n, r.gender),
-                    if (r.age != null) l10n.devoteeAgeYears(r.age!),
-                    if (r.isDeceased) l10n.devoteeDeceased,
-                    if (r.branchName != null)
-                      localName(r.branchName!, r.branchNameGu, lang),
-                  ].join(', '),
-                ),
-              ),
-            for (final p in f.pendingLinks)
-              ListTile(
-                key: Key('pending-link-${p.id}'),
-                leading: const Icon(Icons.hourglass_empty),
-                title: Text(p.proposed['relative_name'] as String? ?? ''),
-                subtitle: Text(
-                  '${p.relationship?.label(lang) ?? ''}, '
-                  '${p.status == RequestStatus.needsCorrection ? l10n.requestStatusCorrection : l10n.myFamilyWaiting}',
-                ),
-              ),
+            SectionCard(
+              title: l10n.devoteeRelatives,
+              children: [
+                if (f.relatives.isEmpty)
+                  EmptyRow(
+                    l10n.myFamilyEmpty,
+                    key: const Key('my-family-empty'),
+                  ),
+                for (final r in f.relatives)
+                  ListTile(
+                    key: Key('relative-${r.id}'),
+                    leading: PersonAvatar(
+                      name: localName(r.fullName, r.fullNameGu, lang),
+                      deceased: r.isDeceased,
+                    ),
+                    title: Text(localName(r.fullName, r.fullNameGu, lang)),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          [
+                            r.relationship.label(lang),
+                            ?genderLabel(l10n, r.gender),
+                            if (r.age != null) l10n.devoteeAgeYears(r.age!),
+                          ].join(', '),
+                        ),
+                        if (r.branchName != null)
+                          Text(localName(r.branchName!, r.branchNameGu, lang)),
+                        PillRow([
+                          if (r.isDeceased) StatusPill(l10n.devoteeDeceased),
+                        ]),
+                      ],
+                    ),
+                  ),
+                for (final p in f.pendingLinks)
+                  ListTile(
+                    key: Key('pending-link-${p.id}'),
+                    leading: const IconDisc(Icons.hourglass_empty),
+                    title: Text(p.proposed['relative_name'] as String? ?? ''),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(p.relationship?.label(lang) ?? ''),
+                        PillRow([
+                          StatusPill(
+                            p.status == RequestStatus.needsCorrection
+                                ? l10n.requestStatusCorrection
+                                : l10n.myFamilyWaiting,
+                            tone: PillTone.warning,
+                          ),
+                        ]),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
@@ -655,6 +794,11 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
       setState(() => _error = l10n.fieldRequired);
       return;
     }
+    final mobile = _mobile.text.trim();
+    if (mobile.isNotEmpty && normalizePhone(mobile) == null) {
+      setState(() => _error = l10n.devoteePhoneInvalid);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -688,11 +832,13 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
       title: Text(l10n.myFamilyLink),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField<String>(
               key: const Key('link-type'),
               initialValue: _typeId,
+              isExpanded: true,
               decoration: InputDecoration(labelText: l10n.linkRelation),
               items: [
                 for (final t in types)
@@ -712,14 +858,7 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
               decoration: InputDecoration(labelText: l10n.linkMobile),
             ),
             if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  key: const Key('link-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+              FormError(_error!, key: const Key('link-error')),
           ],
         ),
       ),

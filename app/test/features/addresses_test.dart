@@ -49,6 +49,7 @@ Finder get _body {
 
 Future<void> scrollTo(WidgetTester tester, Finder target) async {
   await tester.scrollUntilVisible(target, 200, scrollable: _body);
+  await tester.pumpAndSettle();
   unawaited(Scrollable.ensureVisible(tester.element(target), alignment: 0.5));
   await tester.pumpAndSettle();
 }

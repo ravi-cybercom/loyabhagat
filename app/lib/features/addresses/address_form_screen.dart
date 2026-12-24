@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/address/address_models.dart';
@@ -12,6 +11,8 @@ import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
 import '../map/location_picker_screen.dart';
 import 'address_labels.dart';
+import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 enum AddressFormMode { add, change, correct }
 
@@ -119,6 +120,11 @@ class _FormState extends ConsumerState<_Form> {
   String? _error;
   bool _placeMissing = false;
   bool _ownershipMissing = false;
+  final _placeField = GlobalKey();
+  final _ownershipField = GlobalKey();
+
+  /// Something has been changed and not saved.
+  bool _unsaved = false;
 
   bool get _isCorrect => widget.mode == AddressFormMode.correct;
   bool get _isChange => widget.mode == AddressFormMode.change;
@@ -153,11 +159,16 @@ class _FormState extends ConsumerState<_Form> {
     super.dispose();
   }
 
+  void _change(VoidCallback change) => setState(() {
+    change();
+    _unsaved = true;
+  });
+
   Future<void> _pickPlace() async {
     final hit = await showGeoPicker(context);
     if (hit == null || !mounted) return;
     final lang = languageOf(context);
-    setState(() {
+    _change(() {
       _geoId = hit.id;
       _pickedName = localName(hit.fullName, hit.fullNameGu, lang);
       _placeMissing = false;
@@ -171,37 +182,17 @@ class _FormState extends ConsumerState<_Form> {
             LocationPickerScreen(initial: _point, geoUnitId: _geoId),
       ),
     );
-    if (point == null) return;
-    setState(() {
+    if (point == null || !mounted) return;
+    _change(() {
       _point = point;
       _pinTouched = true;
     });
   }
 
-  void _removePin() => setState(() {
+  void _removePin() => _change(() {
     _point = null;
     _pinTouched = true;
   });
-
-  Future<void> _pickDate({required bool future}) async {
-    final today = DateUtils.dateOnly(DateTime.now());
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: future ? (_expectedReturn ?? today) : _from,
-      firstDate: future
-          ? today
-          : (_isChange ? _existing!.validFrom : DateTime(1900)),
-      lastDate: future ? DateTime(today.year + 20) : today,
-    );
-    if (picked == null) return;
-    setState(() {
-      if (future) {
-        _expectedReturn = picked;
-      } else {
-        _from = picked;
-      }
-    });
-  }
 
   String? _text(TextEditingController c) {
     final v = c.text.trim();
@@ -212,13 +203,23 @@ class _FormState extends ConsumerState<_Form> {
     final l10n = AppLocalizations.of(context);
     final type = _type;
     if (type == null) return;
-    final formOk = _formKey.currentState!.validate();
+    final invalid = _formKey.currentState!.validateGranularly();
     setState(() {
       _placeMissing = _geoId == null;
       _ownershipMissing = type.needsOwnership && _ownership == null;
       _error = null;
     });
-    if (!formOk || _placeMissing || _ownershipMissing) return;
+    if (invalid.isNotEmpty || _placeMissing || _ownershipMissing) {
+      setState(() => _error = l10n.devoteeFixErrors);
+      if (_placeMissing) {
+        showField(_placeField.currentContext!);
+      } else if (invalid.isNotEmpty) {
+        showFirstInvalid(invalid);
+      } else {
+        showField(_ownershipField.currentContext!);
+      }
+      return;
+    }
     if (_isChange && _reason.text.trim().isEmpty) {
       setState(() => _error = l10n.reasonRequired);
       return;
@@ -256,6 +257,7 @@ class _FormState extends ConsumerState<_Form> {
           await repo.correct(_existing!.id, draft);
       }
       if (!mounted) return;
+      _unsaved = false;
       showMessage(context, l10n.saved);
       context.pop(true);
     } catch (e) {
@@ -269,7 +271,6 @@ class _FormState extends ConsumerState<_Form> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final date = DateFormat.yMMMd();
     final type = _type;
     final missingExisting =
         widget.mode != AddressFormMode.add && _existing == null;
@@ -283,7 +284,7 @@ class _FormState extends ConsumerState<_Form> {
     if (missingExisting || type == null) {
       return Scaffold(
         appBar: AppBar(title: Text(title)),
-        body: Center(child: Text(l10n.addressNone)),
+        body: EmptyState(icon: Icons.home_outlined, text: l10n.addressNone),
       );
     }
 
@@ -298,233 +299,217 @@ class _FormState extends ConsumerState<_Form> {
             ? localName(e.place, e.placeGu, languageOf(context))
             : null);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        actions: [
-          TextButton(
-            key: const Key('address-save'),
-            onPressed: _busy ? null : _save,
-            child: Text(l10n.save),
-          ),
-        ],
-      ),
-      // A Column, not a lazy ListView, so fields keep their state when the
-      // ownership or living-away rows come and go.
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          key: const Key('address-form-scroll'),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_busy) const LinearProgressIndicator(),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    _error!,
-                    key: const Key('address-form-error'),
-                    style: errorStyle,
-                  ),
-                ),
-              if (_isCorrect)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Text(l10n.addressCorrectNote),
-                  ),
-                ),
-              if (widget.mode == AddressFormMode.add)
-                DropdownButtonFormField<AddressType>(
-                  key: const Key('address-type'),
-                  initialValue: type,
-                  decoration: InputDecoration(labelText: l10n.addressType),
-                  items: [
-                    for (final t in _types)
-                      DropdownMenuItem(
-                        value: t,
-                        child: Text(addressTypeLabel(l10n, t)),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _type = v),
-                )
-              else
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.addressType),
-                  subtitle: Text(addressTypeLabel(l10n, type)),
-                ),
-              ListTile(
-                key: const Key('address-place'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.addressPlace),
-                subtitle: Text(
-                  placeName ??
-                      (_placeMissing ? l10n.addressPlaceRequired : l10n.notSet),
-                  style: _placeMissing ? errorStyle : null,
-                ),
-                trailing: TextButton(
-                  key: const Key('address-pick-place'),
-                  onPressed: _pickPlace,
-                  child: Text(l10n.addressPickPlace),
-                ),
-              ),
-              TextFormField(
-                key: const Key('address-full'),
-                controller: _full,
-                maxLines: 3,
-                minLines: 1,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(labelText: l10n.addressFull),
-              ),
-              TextFormField(
-                key: const Key('address-landmark'),
-                controller: _landmark,
-                decoration: InputDecoration(labelText: l10n.addressLandmark),
-              ),
-              TextFormField(
-                key: const Key('address-postal'),
-                controller: _postal,
-                keyboardType: TextInputType.visiblePassword,
-                decoration: InputDecoration(labelText: l10n.addressPostalCode),
-                validator: (v) =>
-                    (v ?? '').trim().isEmpty || isValidPostalCode(v!)
-                    ? null
-                    : l10n.addressPostalCodeInvalid,
-              ),
-              if (type.hasOwnership) ...[
-                const SizedBox(height: 16),
-                Text(l10n.addressOwnership, style: theme.textTheme.bodySmall),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final o in HouseOwnership.values)
-                      ChoiceChip(
-                        key: Key('address-ownership-${o.code}'),
-                        label: Text(ownershipLabel(l10n, o)),
-                        selected: _ownership == o,
-                        onSelected: (_) => setState(() {
-                          _ownership = o;
-                          _ownershipMissing = false;
-                        }),
-                      ),
-                  ],
-                ),
-                if (_ownershipMissing)
-                  Text(l10n.addressOwnershipRequired, style: errorStyle),
-              ],
-              const SizedBox(height: 8),
-              ListTile(
-                key: const Key('address-pin'),
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  hasPin ? Icons.location_on : Icons.location_off_outlined,
-                ),
-                title: Text(l10n.addressMapPin),
-                subtitle: Text(
-                  _isCorrect && _pinTouched && _point == null
-                      ? l10n.addressPinRemoved
-                      : hasPin
-                      ? l10n.addressPinSet
-                      : l10n.addressNotPinned,
-                ),
-                trailing: Wrap(
-                  children: [
-                    if (hasPin)
-                      IconButton(
-                        key: const Key('address-pin-remove'),
-                        tooltip: l10n.addressPinRemove,
-                        icon: const Icon(Icons.close),
-                        onPressed: _removePin,
-                      ),
-                    TextButton(
-                      key: const Key('address-pick-pin'),
-                      onPressed: _pickPin,
-                      child: Text(
-                        hasPin ? l10n.addressPinMove : l10n.addressSetPin,
-                      ),
+    return UnsavedGuard(
+      unsaved: _unsaved && !_busy,
+      child: Scaffold(
+        appBar: AppBar(title: Text(title)),
+        bottomNavigationBar: FormActionBar(
+          buttonKey: const Key('address-save'),
+          label: l10n.save,
+          busy: _busy,
+          error: _error,
+          errorKey: const Key('address-form-error'),
+          onPressed: _save,
+        ),
+        // A Column, not a lazy ListView, so fields keep their state when the
+        // ownership or living-away rows come and go.
+        body: Form(
+          key: _formKey,
+          onChanged: () {
+            if (!_unsaved) setState(() => _unsaved = true);
+          },
+          child: SingleChildScrollView(
+            key: const Key('address-form-scroll'),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Column(
+              spacing: AppSpace.field,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_isCorrect)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(l10n.addressCorrectNote),
                     ),
-                  ],
-                ),
-              ),
-              if (type.hasStayDetails) ...[
-                const SizedBox(height: 8),
-                Text(l10n.addressLivingAway, style: theme.textTheme.titleSmall),
-                DropdownButtonFormField<StayReason>(
-                  key: const Key('address-stay-reason'),
-                  initialValue: _stayReason,
-                  decoration: InputDecoration(
-                    labelText: l10n.addressStayReason,
                   ),
-                  items: [
-                    DropdownMenuItem(child: Text(l10n.notSet)),
-                    for (final r in StayReason.values)
-                      DropdownMenuItem(
-                        value: r,
-                        child: Text(stayReasonLabel(l10n, r)),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _stayReason = v),
+                if (widget.mode == AddressFormMode.add)
+                  DropdownButtonFormField<AddressType>(
+                    key: const Key('address-type'),
+                    initialValue: type,
+                    decoration: InputDecoration(labelText: l10n.addressType),
+                    items: [
+                      for (final t in _types)
+                        DropdownMenuItem(
+                          value: t,
+                          child: Text(addressTypeLabel(l10n, t)),
+                        ),
+                    ],
+                    onChanged: (v) => _change(() => _type = v),
+                  )
+                else
+                  InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: l10n.addressType,
+                      enabled: false,
+                    ),
+                    child: Text(addressTypeLabel(l10n, type)),
+                  ),
+                KeyedSubtree(
+                  key: _placeField,
+                  child: PickerField(
+                    key: const Key('address-pick-place'),
+                    label: l10n.addressPlace,
+                    value: placeName,
+                    emptyText: l10n.addressPickPlace,
+                    icon: Icons.search,
+                    errorText: _placeMissing ? l10n.addressPlaceRequired : null,
+                    onTap: _pickPlace,
+                  ),
                 ),
                 TextFormField(
-                  key: const Key('address-employment'),
-                  controller: _employment,
-                  decoration: InputDecoration(
-                    labelText: l10n.addressEmploymentLocation,
-                  ),
+                  key: const Key('address-full'),
+                  controller: _full,
+                  maxLines: 3,
+                  minLines: 1,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(labelText: l10n.addressFull),
                 ),
-                ListTile(
-                  key: const Key('address-expected-return'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.addressExpectedReturn),
-                  subtitle: Text(
-                    _expectedReturn == null
-                        ? l10n.notSet
-                        : date.format(_expectedReturn!),
+                TextFormField(
+                  key: const Key('address-landmark'),
+                  controller: _landmark,
+                  decoration: InputDecoration(labelText: l10n.addressLandmark),
+                ),
+                TextFormField(
+                  key: const Key('address-postal'),
+                  controller: _postal,
+                  keyboardType: TextInputType.visiblePassword,
+                  decoration: InputDecoration(
+                    labelText: l10n.addressPostalCode,
                   ),
-                  trailing: Wrap(
+                  validator: (v) =>
+                      (v ?? '').trim().isEmpty || isValidPostalCode(v!)
+                      ? null
+                      : l10n.addressPostalCodeInvalid,
+                ),
+                if (type.hasOwnership) ...[
+                  Text(
+                    l10n.addressOwnership,
+                    key: _ownershipField,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  Wrap(
+                    spacing: 8,
                     children: [
-                      if (_expectedReturn != null)
-                        IconButton(
-                          tooltip: l10n.clear,
-                          icon: const Icon(Icons.close),
-                          onPressed: () =>
-                              setState(() => _expectedReturn = null),
+                      for (final o in HouseOwnership.values)
+                        ChoiceChip(
+                          key: Key('address-ownership-${o.code}'),
+                          label: Text(ownershipLabel(l10n, o)),
+                          selected: _ownership == o,
+                          onSelected: (_) => _change(() {
+                            _ownership = o;
+                            _ownershipMissing = false;
+                          }),
                         ),
-                      IconButton(
-                        icon: const Icon(Icons.event_outlined),
-                        onPressed: () => _pickDate(future: true),
-                      ),
                     ],
                   ),
+                  if (_ownershipMissing)
+                    Text(l10n.addressOwnershipRequired, style: errorStyle),
+                ],
+                Card(
+                  child: ActionTile(
+                    key: const Key('address-pin'),
+                    leading: Icon(
+                      hasPin ? Icons.location_on : Icons.location_off_outlined,
+                    ),
+                    title: Text(l10n.addressMapPin),
+                    subtitle: Text(
+                      _isCorrect && _pinTouched && _point == null
+                          ? l10n.addressPinRemoved
+                          : hasPin
+                          ? l10n.addressPinSet
+                          : l10n.addressNotPinned,
+                    ),
+                    action: Wrap(
+                      children: [
+                        if (hasPin)
+                          IconButton(
+                            key: const Key('address-pin-remove'),
+                            tooltip: l10n.addressPinRemove,
+                            icon: const Icon(Icons.close),
+                            onPressed: _removePin,
+                          ),
+                        TextButton(
+                          key: const Key('address-pick-pin'),
+                          onPressed: _pickPin,
+                          child: Text(
+                            hasPin ? l10n.addressPinMove : l10n.addressSetPin,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
+                if (type.hasStayDetails) ...[
+                  Text(
+                    l10n.addressLivingAway,
+                    style: AppTheme.sectionStyle(context),
+                  ),
+                  DropdownButtonFormField<StayReason>(
+                    key: const Key('address-stay-reason'),
+                    initialValue: _stayReason,
+                    decoration: InputDecoration(
+                      labelText: l10n.addressStayReason,
+                    ),
+                    items: [
+                      DropdownMenuItem(child: Text(l10n.notSet)),
+                      for (final r in StayReason.values)
+                        DropdownMenuItem(
+                          value: r,
+                          child: Text(stayReasonLabel(l10n, r)),
+                        ),
+                    ],
+                    onChanged: (v) => _change(() => _stayReason = v),
+                  ),
+                  TextFormField(
+                    key: const Key('address-employment'),
+                    controller: _employment,
+                    decoration: InputDecoration(
+                      labelText: l10n.addressEmploymentLocation,
+                    ),
+                  ),
+                  DateField(
+                    fieldKey: const Key('address-expected-return'),
+                    label: l10n.addressExpectedReturn,
+                    value: _expectedReturn,
+                    emptyText: l10n.notSet,
+                    firstDate: DateUtils.dateOnly(DateTime.now()),
+                    lastDate: DateTime(DateTime.now().year + 20),
+                    initialDate: DateUtils.dateOnly(DateTime.now()),
+                    onChanged: (v) => _change(() => _expectedReturn = v),
+                  ),
+                ],
+                if (!_isCorrect)
+                  DateField(
+                    fieldKey: const Key('address-from'),
+                    label: _isChange ? l10n.addressMovedOn : l10n.addressFrom,
+                    value: _from,
+                    emptyText: l10n.notSet,
+                    canClear: false,
+                    firstDate: _isChange ? _existing!.validFrom : null,
+                    onChanged: (v) => _change(() => _from = v ?? _from),
+                  ),
+                if (_isChange)
+                  TextFormField(
+                    key: const Key('address-reason'),
+                    controller: _reason,
+                    maxLines: 2,
+                    decoration: InputDecoration(
+                      labelText: l10n.reason,
+                      hintText: l10n.addressChangeReasonHint,
+                    ),
+                  ),
               ],
-              if (!_isCorrect)
-                ListTile(
-                  key: const Key('address-from'),
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    _isChange ? l10n.addressMovedOn : l10n.addressFrom,
-                  ),
-                  subtitle: Text(date.format(_from)),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.event_outlined),
-                    onPressed: () => _pickDate(future: false),
-                  ),
-                ),
-              if (_isChange)
-                TextField(
-                  key: const Key('address-reason'),
-                  controller: _reason,
-                  maxLines: 2,
-                  decoration: InputDecoration(
-                    labelText: l10n.reason,
-                    hintText: l10n.addressChangeReasonHint,
-                  ),
-                ),
-            ],
+            ),
           ),
         ),
       ),

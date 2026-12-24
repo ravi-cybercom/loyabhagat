@@ -4,7 +4,7 @@
 import '../geo/geo_models.dart' show localName;
 
 DateTime? _dateOrNull(Object? v) =>
-    v == null ? null : DateTime.parse(v as String);
+    v == null ? null : DateTime.parse(v as String).toLocal();
 
 String _iso(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-'

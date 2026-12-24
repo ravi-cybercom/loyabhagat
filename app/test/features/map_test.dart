@@ -200,7 +200,7 @@ void main() {
     expect(inCard('Temporarily away'), findsOneWidget);
     expect(inCard('Sevak'), findsOneWidget);
     expect(inCard('Why: Work'), findsOneWidget);
-    expect(inCard('+919800000001'), findsNWidgets(2));
+    expect(inCard('+91 98000 00001'), findsNWidgets(2));
     expect(find.byKey(const Key('map-card-navigate')), findsOneWidget);
     expect(find.byKey(const Key('map-card-call')), findsOneWidget);
     expect(find.byKey(const Key('map-card-whatsapp')), findsOneWidget);

@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/devotee/devotee_providers.dart';
@@ -10,19 +9,7 @@ import '../../shared/async_view.dart';
 import '../devotees/devotee_dialogs.dart';
 import 'lifecycle_dialogs.dart';
 import 'lifecycle_labels.dart';
-import '../../app/theme.dart';
-
-class _Header extends StatelessWidget {
-  const _Header(this.title);
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-    child: Text(title, style: AppTheme.sectionStyle(context)),
-  );
-}
+import '../../shared/ui.dart';
 
 /// Runs a change, refreshes the profile and says how it went.
 Future<void> _run(
@@ -44,8 +31,9 @@ Future<void> _run(
   }
 }
 
-String _approx(AppLocalizations l10n, DateTime d, bool approximate) {
-  final text = DateFormat.yMMMd().format(d);
+String _approx(BuildContext context, DateTime d, bool approximate) {
+  final l10n = AppLocalizations.of(context);
+  final text = dateFormatOf(context).format(d);
   return approximate ? l10n.devoteeApproximate(text) : text;
 }
 
@@ -109,26 +97,33 @@ class LifeStatusSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final info = ref.watch(lifeStatusProvider(devoteeId)).value;
-    if (info == null) return const SizedBox.shrink();
+    return SectionLoader(
+      value: ref.watch(lifeStatusProvider(devoteeId)),
+      title: l10n.lifeStatusTitle,
+      onRetry: () => ref.invalidate(lifeStatusProvider(devoteeId)),
+      builder: (info) => _section(context, ref, info),
+    );
+  }
+
+  Widget _section(BuildContext context, WidgetRef ref, LifeStatusInfo info) {
+    final l10n = AppLocalizations.of(context);
     if (!info.isDeceased && !info.canMarkDeceased && info.history.isEmpty) {
       return const SizedBox.shrink();
     }
-    final date = DateFormat.yMMMd();
+    final date = dateFormatOf(context);
     final death = info.death;
 
-    return Column(
+    return SectionCard(
       key: const Key('life-status-section'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      title: l10n.lifeStatusTitle,
       children: [
-        _Header(l10n.lifeStatusTitle),
         if (death != null)
           ListTile(
             key: const Key('life-death'),
             leading: const Icon(Icons.local_florist_outlined),
             title: Text(
               l10n.lifeDiedOn(
-                _approx(l10n, death.dateOfDeath, death.isApproximate),
+                _approx(context, death.dateOfDeath, death.isApproximate),
               ),
             ),
             subtitle: Text(
@@ -145,29 +140,20 @@ class LifeStatusSection extends ConsumerWidget {
             isThreeLine: death.location != null || death.notes != null,
           ),
         if (info.canMarkDeceased)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: OutlinedButton.icon(
-                key: const Key('life-mark-deceased'),
-                icon: const Icon(Icons.local_florist_outlined),
-                label: Text(l10n.lifeMarkDeceased),
-                onPressed: () => _markDeceased(context, ref),
-              ),
-            ),
+          ListTile(
+            key: const Key('life-mark-deceased'),
+            leading: const Icon(Icons.local_florist_outlined),
+            title: Text(l10n.lifeMarkDeceased),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _markDeceased(context, ref),
           ),
         if (info.canRestore)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                key: const Key('life-restore'),
-                onPressed: () => _restore(context, ref),
-                child: Text(l10n.lifeRestore),
-              ),
-            ),
+          ListTile(
+            key: const Key('life-restore'),
+            leading: const Icon(Icons.undo),
+            title: Text(l10n.lifeRestore),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _restore(context, ref),
           ),
         if (info.history.isNotEmpty)
           ExpansionTile(
@@ -176,11 +162,10 @@ class LifeStatusSection extends ConsumerWidget {
             children: [
               for (final h in info.history)
                 ListTile(
-                  dense: true,
                   title: Text(
                     h.isDeceased && h.dateOfDeath != null
                         ? l10n.lifeHistoryDeceased(
-                            _approx(l10n, h.dateOfDeath!, h.isApproximate),
+                            _approx(context, h.dateOfDeath!, h.isApproximate),
                           )
                         : l10n.lifeHistoryAlive,
                   ),
@@ -289,73 +274,81 @@ class AdminSectionView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final s = ref.watch(adminSectionProvider(devoteeId)).value;
-    if (s == null || s.isEmpty) return const SizedBox.shrink();
-    final date = DateFormat.yMMMd();
+    return SectionLoader(
+      value: ref.watch(adminSectionProvider(devoteeId)),
+      title: l10n.adminSectionTitle,
+      onRetry: () => ref.invalidate(adminSectionProvider(devoteeId)),
+      builder: (s) => _section(context, ref, s),
+    );
+  }
+
+  Widget _section(BuildContext context, WidgetRef ref, AdminSection s) {
+    final l10n = AppLocalizations.of(context);
+    if (s.isEmpty) return const SizedBox.shrink();
+    final date = dateFormatOf(context);
     final a = s.association;
-    final theme = Theme.of(context);
 
     return Column(
       key: const Key('admin-section'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Header(l10n.adminSectionTitle),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Text(l10n.adminSectionHint, style: theme.textTheme.bodySmall),
+        SectionCard(
+          title: l10n.adminSectionTitle,
+          hint: l10n.adminSectionHint,
+          children: [
+            if (a != null) ...[
+              ActionTile(
+                key: const Key('association-status'),
+                leading: const Icon(Icons.verified_user_outlined),
+                title: Text(associationLabel(l10n, a.status)),
+                subtitle: Text(
+                  [
+                    l10n.associationStatus,
+                    if (a.since != null)
+                      l10n.devoteeSince(date.format(a.since!.toLocal())),
+                  ].join(', '),
+                ),
+                action: s.canSetAssociation
+                    ? TextButton(
+                        key: const Key('association-change'),
+                        onPressed: () => _changeStatus(context, ref, a.status),
+                        child: Text(l10n.associationChange),
+                      )
+                    : null,
+              ),
+              if (a.history.isNotEmpty)
+                ExpansionTile(
+                  key: const Key('association-history'),
+                  title: Text(l10n.associationHistory),
+                  children: [
+                    for (final h in a.history)
+                      ListTile(
+                        title: Text(
+                          h.previousStatus == null
+                              ? associationLabel(l10n, h.newStatus)
+                              : '${associationLabel(l10n, h.previousStatus!)} → '
+                                    '${associationLabel(l10n, h.newStatus)}',
+                        ),
+                        subtitle: Text(
+                          [
+                            h.reason,
+                            if (h.adminNotes != null) h.adminNotes!,
+                            [
+                              date.format(h.changedAt.toLocal()),
+                              if (h.changedBy != null) h.changedBy!,
+                            ].join(', '),
+                          ].join('\n'),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ],
         ),
-        if (a != null) ...[
-          ListTile(
-            key: const Key('association-status'),
-            leading: const Icon(Icons.verified_user_outlined),
-            title: Text(l10n.associationStatus),
-            subtitle: Text(
-              [
-                associationLabel(l10n, a.status),
-                if (a.since != null)
-                  l10n.devoteeSince(date.format(a.since!.toLocal())),
-              ].join(', '),
-            ),
-            trailing: s.canSetAssociation
-                ? TextButton(
-                    key: const Key('association-change'),
-                    onPressed: () => _changeStatus(context, ref, a.status),
-                    child: Text(l10n.associationChange),
-                  )
-                : null,
-          ),
-          if (a.history.isNotEmpty)
-            ExpansionTile(
-              key: const Key('association-history'),
-              title: Text(l10n.associationHistory),
-              children: [
-                for (final h in a.history)
-                  ListTile(
-                    dense: true,
-                    title: Text(
-                      h.previousStatus == null
-                          ? associationLabel(l10n, h.newStatus)
-                          : '${associationLabel(l10n, h.previousStatus!)} → '
-                                '${associationLabel(l10n, h.newStatus)}',
-                    ),
-                    subtitle: Text(
-                      [
-                        h.reason,
-                        if (h.adminNotes != null) h.adminNotes!,
-                        [
-                          date.format(h.changedAt.toLocal()),
-                          if (h.changedBy != null) h.changedBy!,
-                        ].join(', '),
-                      ].join('\n'),
-                    ),
-                  ),
-              ],
-            ),
-        ],
-        if (s.notes != null) ...[
-          ListTile(
-            title: Text(l10n.adminNotesTitle),
-            trailing: s.canWriteNote
+        if (s.notes != null)
+          SectionCard(
+            title: l10n.adminNotesTitle,
+            action: s.canWriteNote
                 ? TextButton.icon(
                     key: const Key('admin-note-add'),
                     icon: const Icon(Icons.add),
@@ -364,37 +357,36 @@ class AdminSectionView extends ConsumerWidget {
                         _addNote(context, ref, s.canWriteAdminOnly),
                   )
                 : null,
+            children: [
+              if (s.notes!.isEmpty) EmptyRow(l10n.adminNoteNone),
+              for (final n in s.notes!)
+                ListTile(
+                  key: Key('admin-note-${n.id}'),
+                  leading: Icon(
+                    n.visibility == NoteVisibility.adminOnly
+                        ? Icons.lock_outline
+                        : Icons.group_outlined,
+                  ),
+                  title: Text(n.note),
+                  subtitle: Text(
+                    [
+                      noteTypeLabel(l10n, n.type),
+                      visibilityLabel(l10n, n.visibility),
+                      date.format(n.createdAt.toLocal()),
+                      if (n.createdBy != null) n.createdBy!,
+                    ].join(', '),
+                  ),
+                  trailing: n.canRemove
+                      ? IconButton(
+                          key: Key('admin-note-remove-${n.id}'),
+                          tooltip: l10n.adminNoteRemove,
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => _removeNote(context, ref, n),
+                        )
+                      : null,
+                ),
+            ],
           ),
-          if (s.notes!.isEmpty)
-            ListTile(dense: true, title: Text(l10n.adminNoteNone)),
-          for (final n in s.notes!)
-            ListTile(
-              key: Key('admin-note-${n.id}'),
-              dense: true,
-              leading: Icon(
-                n.visibility == NoteVisibility.adminOnly
-                    ? Icons.lock_outline
-                    : Icons.group_outlined,
-              ),
-              title: Text(n.note),
-              subtitle: Text(
-                [
-                  noteTypeLabel(l10n, n.type),
-                  visibilityLabel(l10n, n.visibility),
-                  date.format(n.createdAt.toLocal()),
-                  if (n.createdBy != null) n.createdBy!,
-                ].join(', '),
-              ),
-              trailing: n.canRemove
-                  ? IconButton(
-                      key: Key('admin-note-remove-${n.id}'),
-                      tooltip: l10n.adminNoteRemove,
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _removeNote(context, ref, n),
-                    )
-                  : null,
-            ),
-        ],
       ],
     );
   }

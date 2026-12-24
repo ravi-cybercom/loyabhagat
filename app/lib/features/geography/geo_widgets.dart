@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/geo/geo_models.dart';
 import '../../core/geo/geo_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../shared/ui.dart';
 
 String levelLabel(AppLocalizations l10n, GeoLevel level) => switch (level) {
   GeoLevel.country => l10n.geoLevelCountry,
@@ -61,25 +62,31 @@ class _GeoPickerDialogState extends ConsumerState<GeoPickerDialog> {
   Future<void> _search(String text) async {
     final q = text.trim();
     if (q.length < 2) {
-      setState(() => _hits = const []);
+      setState(() {
+        _hits = const [];
+        _error = null;
+        _searching = false;
+      });
       return;
     }
     setState(() => _searching = true);
+    List<GeoHit> hits = const [];
+    String? error;
     try {
-      final hits = await ref.read(geoRepositoryProvider).search(q);
-      if (!mounted || _query.text.trim() != q) return;
-      setState(() {
-        _hits = [
-          for (final h in hits)
-            if (h.id != widget.excludeId) h,
-        ];
-        _error = null;
-      });
+      hits = [
+        for (final h in await ref.read(geoRepositoryProvider).search(q))
+          if (h.id != widget.excludeId) h,
+      ];
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
-    } finally {
-      if (mounted) setState(() => _searching = false);
+      error = '$e';
     }
+    // A newer search is on its way; its answer is the one to show.
+    if (!mounted || _query.text.trim() != q) return;
+    setState(() {
+      _hits = hits;
+      _error = error;
+      _searching = false;
+    });
   }
 
   @override
@@ -89,48 +96,36 @@ class _GeoPickerDialogState extends ConsumerState<GeoPickerDialog> {
     final tooShort = _query.text.trim().length < 2;
     return AlertDialog(
       title: Text(widget.title ?? l10n.geoSearch),
-      content: SizedBox(
-        width: 420,
-        height: 360,
-        child: Column(
-          children: [
-            TextField(
-              key: const Key('geo-search'),
-              controller: _query,
-              autofocus: true,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: l10n.geoSearchHint,
-              ),
-              onChanged: _onChanged,
-            ),
-            if (_searching) const LinearProgressIndicator(),
-            const SizedBox(height: 8),
-            Expanded(
-              child: _error != null
-                  ? Center(child: Text(_error!))
-                  : _hits.isEmpty
-                  ? Center(
-                      child: Text(
-                        tooShort || _searching ? '' : l10n.geoNoMatch,
-                      ),
-                    )
-                  : ListView(
-                      children: [
-                        for (final h in _hits)
-                          ListTile(
-                            key: Key('geo-hit-${h.id}'),
-                            title: Text(
-                              gu ? (h.fullNameGu ?? h.fullName) : h.fullName,
-                            ),
-                            subtitle: Text(levelLabel(l10n, h.level)),
-                            onTap: () => Navigator.pop(context, h),
-                          ),
-                      ],
-                    ),
-            ),
-          ],
+      content: PickerBody(
+        field: TextField(
+          key: const Key('geo-search'),
+          controller: _query,
+          autofocus: true,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: l10n.geoSearchHint,
+          ),
+          onChanged: _onChanged,
         ),
+        loading: _searching,
+        message:
+            _error ??
+            (tooShort
+                ? l10n.pickerHint
+                : _hits.isEmpty && !_searching
+                ? l10n.geoNoMatch
+                : null),
+        children: [
+          for (final h in _hits)
+            ListTile(
+              key: Key('geo-hit-${h.id}'),
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.place_outlined),
+              title: Text(gu ? (h.fullNameGu ?? h.fullName) : h.fullName),
+              subtitle: Text(levelLabel(l10n, h.level)),
+              onTap: () => Navigator.pop(context, h),
+            ),
+        ],
       ),
       actions: [
         TextButton(

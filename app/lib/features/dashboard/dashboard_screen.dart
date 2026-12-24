@@ -16,6 +16,8 @@ import '../devotees/devotee_filter_screen.dart';
 import '../lifecycle/lifecycle_labels.dart';
 import 'dashboard_charts.dart';
 import '../../app/theme.dart';
+import '../../shared/ui.dart';
+import '../../shared/async_view.dart';
 
 /// Opens the devotee list behind a count (DASH-03).
 void openDrill(BuildContext context, DevoteeFilters filters, String title) =>
@@ -99,19 +101,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
               ],
               error: (e, _) => [
-                Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    children: [
-                      Text('$e', textAlign: TextAlign.center),
-                      const SizedBox(height: 8),
-                      FilledButton.tonal(
-                        key: const Key('dash-retry'),
-                        onPressed: () =>
-                            ref.invalidate(dashboardStatsProvider(key)),
-                        child: Text(l10n.retry),
-                      ),
-                    ],
+                EmptyState(
+                  icon: Icons.cloud_off_outlined,
+                  text: '$e',
+                  action: FilledButton.tonal(
+                    key: const Key('dash-retry'),
+                    onPressed: () =>
+                        ref.invalidate(dashboardStatsProvider(key)),
+                    child: Text(l10n.retry),
                   ),
                 ),
               ],
@@ -327,6 +324,8 @@ class _Section extends StatelessWidget {
                               child: SizedBox(
                                 height: 6,
                                 child: Row(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
                                   children: [
                                     if (a > 0)
                                       Expanded(
@@ -468,15 +467,11 @@ class DashboardReportScreen extends ConsumerWidget {
     final stats = ref.watch(dashboardStatsProvider(dashboardKey(filters)));
     return Scaffold(
       appBar: AppBar(title: Text(chartTitle(l10n, chart))),
-      body: stats.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text('$e', textAlign: TextAlign.center),
-          ),
-        ),
-        data: (s) => ListView(
+      body: AsyncView(
+        value: stats,
+        onRetry: () =>
+            ref.invalidate(dashboardStatsProvider(dashboardKey(filters))),
+        builder: (s) => ListView(
           key: const Key('dash-report'),
           padding: const EdgeInsets.all(16),
           children: [
@@ -486,7 +481,7 @@ class DashboardReportScreen extends ConsumerWidget {
                 child: Text(l10n.dashCityLimit),
               ),
             if (!chartAvailable(chart, s))
-              Text(l10n.dashNothing)
+              EmptyRow(l10n.dashNothing)
             else
               BarList(
                 chart: chart,

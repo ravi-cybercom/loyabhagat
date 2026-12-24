@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -17,6 +16,7 @@ import '../../shared/async_view.dart';
 import '../devotees/devotee_dialogs.dart';
 import '../geography/geo_widgets.dart' show languageOf;
 import 'family_widgets.dart';
+import '../../shared/ui.dart';
 
 /// The family list (FAM-01): search, a branch filter and "New family".
 class FamiliesScreen extends ConsumerStatefulWidget {
@@ -28,12 +28,18 @@ class FamiliesScreen extends ConsumerStatefulWidget {
 
 class _FamiliesScreenState extends ConsumerState<FamiliesScreen> {
   Timer? _debounce;
+  final _search = TextEditingController();
   String _query = '';
   String? _branchId;
+  int _pages = 1;
+
+  /// What the list shows while a longer one, or a new search, loads.
+  FamilyPage? _shown;
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _search.dispose();
     super.dispose();
   }
 
@@ -41,7 +47,10 @@ class _FamiliesScreenState extends ConsumerState<FamiliesScreen> {
     _debounce?.cancel();
     _debounce = Timer(
       const Duration(milliseconds: 300),
-      () => setState(() => _query = v.trim()),
+      () => setState(() {
+        _query = v.trim();
+        _pages = 1;
+      }),
     );
   }
 
@@ -51,7 +60,9 @@ class _FamiliesScreenState extends ConsumerState<FamiliesScreen> {
       builder: (_) => const FamilyFormDialog(),
     );
     if (id == null || !mounted) return;
-    ref.invalidate(familyListProvider);
+    ref
+      ..invalidate(familyListProvider)
+      ..invalidate(familyPagesProvider);
     showMessage(context, AppLocalizations.of(context).familyCreated);
     unawaited(context.push('/families/$id'));
   }
@@ -63,8 +74,12 @@ class _FamiliesScreenState extends ConsumerState<FamiliesScreen> {
     final canManage = ref
         .watch(permissionsProvider)
         .has(Permission.familyManage);
-    final key = (query: _query, branchId: _branchId);
-    final list = ref.watch(familyListProvider(key));
+    final key = (query: _query, branchId: _branchId, pages: _pages);
+    final loaded = ref.watch(familyPagesProvider(key));
+    if (loaded.hasValue) _shown = loaded.value;
+    final list = loaded.isLoading && _shown != null
+        ? AsyncData(_shown!)
+        : loaded;
     final branches = ref.watch(myBranchesProvider).value ?? const [];
 
     return Scaffold(
@@ -80,19 +95,17 @@ class _FamiliesScreenState extends ConsumerState<FamiliesScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: SearchField(
               key: const Key('families-search'),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: l10n.familiesSearch,
-              ),
+              controller: _search,
+              hint: l10n.familiesSearch,
               onChanged: _onQuery,
             ),
           ),
           if (branches.length > 1)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: DropdownButtonFormField<String?>(
                 key: const Key('families-branch'),
                 initialValue: _branchId,
@@ -106,58 +119,88 @@ class _FamiliesScreenState extends ConsumerState<FamiliesScreen> {
                       child: Text(localName(b.name, b.nameGu, lang)),
                     ),
                 ],
-                onChanged: (v) => setState(() => _branchId = v),
+                onChanged: (v) => setState(() {
+                  _branchId = v;
+                  _pages = 1;
+                }),
               ),
             ),
           Expanded(
             child: AsyncView(
               value: list,
-              onRetry: () => ref.invalidate(familyListProvider(key)),
+              onRetry: () => ref.invalidate(familyPagesProvider(key)),
               builder: (page) {
                 if (page.items.isEmpty) {
-                  return Center(
-                    child: Text(
-                      _query.isEmpty && _branchId == null
-                          ? l10n.familiesEmpty
-                          : l10n.familiesNoMatch,
-                    ),
+                  final all = _query.isEmpty && _branchId == null;
+                  return EmptyState(
+                    icon: all ? Icons.family_restroom : Icons.search_off,
+                    text: all ? l10n.familiesEmpty : l10n.familiesNoMatch,
                   );
                 }
-                return ListView(
-                  padding: const EdgeInsets.only(bottom: 88),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: Text(l10n.familiesCount(page.total)),
-                    ),
-                    for (final f in page.items)
-                      ListTile(
-                        key: Key('family-${f.id}'),
-                        leading: CircleAvatar(
-                          backgroundColor: AppColors.of(context).raised,
-                          foregroundColor: AppColors.of(context).text2,
-                          child: const Icon(Icons.family_restroom),
-                        ),
-                        title: Text(f.displayName(lang)),
-                        subtitle: Text(
-                          [
-                            f.code,
-                            if (f.branchName != null)
-                              localName(f.branchName!, f.branchNameGu, lang),
-                            l10n.familyMembersCount(f.memberCount),
-                            if (f.headName != null)
-                              l10n.familyHeadLine(f.headName!),
-                          ].join(', '),
-                        ),
-                        onTap: () => context.push('/families/${f.id}'),
-                      ),
-                  ],
+                return RefreshIndicator(
+                  onRefresh: () => ref.refresh(familyPagesProvider(key).future),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.only(bottom: 96),
+                    itemCount: page.items.length + 2,
+                    itemBuilder: (context, i) {
+                      if (i == 0) {
+                        return ListCount(l10n.familiesCount(page.total));
+                      }
+                      if (i == page.items.length + 1) {
+                        return page.items.length >= page.total
+                            ? const SizedBox.shrink()
+                            : LoadMoreButton(
+                                key: const Key('families-more'),
+                                busy: loaded.isLoading,
+                                onPressed: () => setState(() => _pages++),
+                              );
+                      }
+                      return _FamilyTile(family: page.items[i - 1]);
+                    },
+                  ),
                 );
               },
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _FamilyTile extends StatelessWidget {
+  const _FamilyTile({required this.family});
+
+  final FamilySummary family;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final lang = languageOf(context);
+    final f = family;
+    return ListTile(
+      key: Key('family-${f.id}'),
+      leading: const IconDisc(Icons.family_restroom),
+      title: Text(f.displayName(lang)),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [
+              f.code,
+              if (f.branchName != null)
+                localName(f.branchName!, f.branchNameGu, lang),
+            ].join(', '),
+          ),
+          Text(
+            [
+              l10n.familyMembersCount(f.memberCount),
+              if (f.headName != null) l10n.familyHeadLine(f.headName!),
+            ].join(', '),
+          ),
+        ],
+      ),
+      onTap: () => context.push('/families/${f.id}'),
     );
   }
 }
@@ -191,6 +234,7 @@ class _FamilyDetailScreenState extends ConsumerState<FamilyDetailScreen> {
     ref
       ..invalidate(familyDetailProvider)
       ..invalidate(familyListProvider)
+      ..invalidate(familyPagesProvider)
       ..invalidate(devoteeFamilyProvider);
   }
 
@@ -284,7 +328,7 @@ class _FamilyDetailScreenState extends ConsumerState<FamilyDetailScreen> {
     final f = detail.value;
     return Scaffold(
       appBar: AppBar(
-        title: Text(f?.code ?? l10n.navFamilies),
+        title: Text(l10n.navFamilies),
         actions: [
           if (f != null && f.canManage)
             IconButton(
@@ -344,7 +388,7 @@ class _FamilyBody extends StatelessWidget {
     final lang = languageOf(context);
     final theme = Theme.of(context);
     final f = family;
-    final date = DateFormat.yMMMd();
+    final date = dateFormatOf(context);
     final seenFrom = f.members
         .where((m) => m.person.id == f.forDevoteeId)
         .firstOrNull;
@@ -352,27 +396,50 @@ class _FamilyBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.only(bottom: 88),
       children: [
-        ListTile(
-          title: Text(f.displayName(lang), style: theme.textTheme.titleLarge),
-          subtitle: Text(
-            [
-              if (f.nameGu != null) lang == 'gu' ? f.name : f.nameGu!,
-              if (f.branchName != null)
-                localName(f.branchName!, f.branchNameGu, lang),
-              if (f.head != null)
-                l10n.familyHeadLine(f.head!.person.name(lang)),
-            ].join(', '),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const IconDisc(Icons.family_restroom, size: 56),
+              const SizedBox(width: AppSpace.page),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      f.displayName(lang),
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    if (f.nameGu != null)
+                      Text(lang == 'gu' ? f.name : f.nameGu!),
+                    Text(
+                      [
+                        f.code,
+                        if (f.branchName != null)
+                          localName(f.branchName!, f.branchNameGu, lang),
+                      ].join(', '),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    if (f.head != null)
+                      Text(
+                        l10n.familyHeadLine(f.head!.person.name(lang)),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
         if (f.notes != null)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Text(f.notes!),
           ),
-        FamilyHeader(l10n.familyMembers),
         if (f.members.length > 1)
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
             child: DropdownButtonFormField<String?>(
               key: const Key('family-seen-from'),
               initialValue: seenFrom?.person.id,
@@ -392,70 +459,82 @@ class _FamilyBody extends StatelessWidget {
               onChanged: onSeenFrom,
             ),
           ),
-        if (f.members.isEmpty)
-          ListTile(dense: true, title: Text(l10n.familyNoMembers)),
-        for (final m in f.members)
-          FamilyPersonTile(
-            key: Key('family-member-${m.person.id}'),
-            person: m.person,
-            relation: _relation(l10n, lang, m.relation),
-            lines: [
-              membershipTypeLabel(l10n, m.membershipType),
-              if (m.person.id == f.headDevoteeId) l10n.familyIsHead,
-              if (m.isPrimary) l10n.familyPrimary,
-              if (m.person.currentAddress != null)
-                l10n.familyCurrentAddress(m.person.currentAddress!.text(lang)),
-              if (m.person.previousAddress != null)
-                l10n.familyPreviousAddress(
-                  m.person.previousAddress!.text(lang),
-                ),
-            ],
-            trailing: onMemberAction == null
-                ? null
-                : PopupMenuButton<String>(
-                    key: Key('family-member-menu-${m.person.id}'),
-                    onSelected: (v) => onMemberAction!(m, v),
-                    itemBuilder: (_) => [
-                      if (m.person.id != f.headDevoteeId)
-                        PopupMenuItem(
-                          key: const Key('family-member-head'),
-                          value: 'head',
-                          child: Text(l10n.familySetHead),
-                        ),
-                      if (!m.isPrimary && m.person.inScope)
-                        PopupMenuItem(
-                          key: const Key('family-member-primary'),
-                          value: 'primary',
-                          child: Text(l10n.familyMakePrimary),
-                        ),
-                      PopupMenuItem(
-                        key: const Key('family-member-leave'),
-                        value: 'leave',
-                        child: Text(l10n.familyEndMember),
-                      ),
-                    ],
-                  ),
-          ),
-        if (f.history.isNotEmpty)
-          ExpansionTile(
-            key: const Key('family-history'),
-            title: Text(l10n.familyPastMembers(f.history.length)),
-            children: [
-              for (final m in f.history)
-                FamilyPersonTile(
-                  person: m.person,
-                  lines: [
-                    membershipTypeLabel(l10n, m.membershipType),
-                    if (m.validTo != null)
-                      m.validFrom == null
-                          ? date.format(m.validTo!)
-                          : l10n.devoteeFromTo(
-                              date.format(m.validFrom!),
-                              date.format(m.validTo!),
+        SectionCard(
+          title: l10n.familyMembers,
+          children: [
+            if (f.members.isEmpty) EmptyRow(l10n.familyNoMembers),
+            for (final m in f.members)
+              FamilyPersonTile(
+                key: Key('family-member-${m.person.id}'),
+                person: m.person,
+                relation: _relation(l10n, lang, m.relation),
+                lines: [
+                  if (m.person.currentAddress != null)
+                    l10n.familyCurrentAddress(
+                      m.person.currentAddress!.text(lang),
+                    ),
+                  if (m.person.previousAddress != null)
+                    l10n.familyPreviousAddress(
+                      m.person.previousAddress!.text(lang),
+                    ),
+                ],
+                pills: [
+                  if (m.person.id == f.headDevoteeId)
+                    StatusPill(l10n.familyIsHead, tone: PillTone.accent),
+                  StatusPill(membershipTypeLabel(l10n, m.membershipType)),
+                  if (m.isPrimary) StatusPill(l10n.familyPrimary),
+                ],
+                trailing: onMemberAction == null
+                    ? null
+                    : PopupMenuButton<String>(
+                        key: Key('family-member-menu-${m.person.id}'),
+                        onSelected: (v) => onMemberAction!(m, v),
+                        itemBuilder: (_) => [
+                          if (m.person.id != f.headDevoteeId)
+                            PopupMenuItem(
+                              key: const Key('family-member-head'),
+                              value: 'head',
+                              child: Text(l10n.familySetHead),
                             ),
-                    if (m.endReason != null) l10n.familyLeft(m.endReason!),
-                  ],
-                ),
+                          if (!m.isPrimary && m.person.inScope)
+                            PopupMenuItem(
+                              key: const Key('family-member-primary'),
+                              value: 'primary',
+                              child: Text(l10n.familyMakePrimary),
+                            ),
+                          PopupMenuItem(
+                            key: const Key('family-member-leave'),
+                            value: 'leave',
+                            child: Text(l10n.familyEndMember),
+                          ),
+                        ],
+                      ),
+              ),
+          ],
+        ),
+        if (f.history.isNotEmpty)
+          SectionCard(
+            children: [
+              ExpansionTile(
+                key: const Key('family-history'),
+                title: Text(l10n.familyPastMembers(f.history.length)),
+                children: [
+                  for (final m in f.history)
+                    FamilyPersonTile(
+                      person: m.person,
+                      lines: [
+                        if (m.validTo != null)
+                          m.validFrom == null
+                              ? date.format(m.validTo!)
+                              : l10n.devoteeFromTo(
+                                  date.format(m.validFrom!),
+                                  date.format(m.validTo!),
+                                ),
+                        if (m.endReason != null) l10n.familyLeft(m.endReason!),
+                      ],
+                    ),
+                ],
+              ),
             ],
           ),
       ],

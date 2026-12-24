@@ -45,7 +45,7 @@ Charts kept to: gender, age groups, branch-wise, city-wise, category, seva, Sant
 | DEV-01 | Devotee list + search | Admin, RA, Editor | Paged; search by name, surname, father's name, mobile, WhatsApp, ID, family, branch, city, area; deceased hidden by default |
 | DEV-02 | Advanced filters | Admin, RA, Editor | Combinable filters, saved filter sets |
 | DEV-03 | Devotee profile | Admin, RA, Editor; Devotee (self, limited) | Tabs: Overview, Contacts, Addresses, Family, Sant & Seva, Admin (permitted roles only), History. Clear **Deceased** badge |
-| DEV-04 | Add / edit devotee (stepper) | Admin, RA, Editor | Steps: Personal → Contacts → Addresses → Organization (branch, category, Sant, seva, joined date, joined through) → Photo → Review. Draft saved per step |
+| DEV-04 | Add / edit devotee (stepper) | Admin, RA, Editor | Steps: Personal → Contacts → Addresses → Organization (branch, category, Sant, seva, joined date, joined through) → Photo → Review. Draft saved per step. *As built*: one page; with family.manage, a new devotee's father, mother, brothers, sisters and other relatives can be entered on it (new people or existing devotees), and everyone is saved in one new or existing family |
 | DEV-05 | Photo capture / crop | Admin, RA, Editor, Devotee (self) | Compression and thumbnail on device |
 | DEV-06 | Contacts editor | Admin, RA, Editor | Multiple numbers, WhatsApp flag, primary, verification |
 | DEV-07 | Branch change | Admin, RA, Editor (in scope) | Closes old assignment, reason required |
@@ -148,8 +148,11 @@ Set 18 Dec 2026, following the design guide Vivek shared (charles-skills, design
 - **Font:** Mukta Vaani (Ek Type, SIL Open Font License, bundled in `app/assets/fonts/` and listed on the licences page). One family for English and Gujarati, with tabular figures for every count, code and phone number.
 - **Type:** five sizes only: 12, 14, 16, 20 and 28, set by role in the text theme. Section headings are 16 medium in the text colour, not the accent.
 - **Colour:** one warm neutral ramp (page, card, raised, text, secondary text, muted, two hairlines) and one saffron accent, in light and dark. Text meets 4.5:1 contrast on its surface. Map pin colours share one lightness so no address type looks more important.
-- **Shape:** radius 6 for tags and chips, 10 for controls, 14 for cards, 20 for dialogs and sheets. Cards have no shadow, only a hairline.
+- **Shape:** radius 8 for tags, 12 for controls, 18 for cards, 24 for dialogs and sheets. Cards have no shadow, only a hairline.
 - **Touch:** buttons and rows are at least 48 high; inputs are 16px text.
+- **Shared parts:** `app/lib/shared/ui.dart` holds what every screen is built from. Records and settings are `SectionCard`s of rows; forms use `PickerField` and `DateField` beside the text fields, with `FormActionBar` keeping the main button and any error in reach at the bottom; statuses are `StatusPill`s; people have a `PersonAvatar`; empty lists use `EmptyState`.
+- **Unsaved work:** a form with changes asks before it is left, by back or by another tab (`UnsavedGuard`).
+- **Large text:** at 1.2 times and above, side-by-side facts and buttons stack. `polish_test.dart` checks nine screens at 320 px wide, in Gujarati, at twice the text size.
 - **States:** a loading spinner appears only after 300 ms, so quick loads don't flicker.
 - **Lists of facts:** joined with commas, not middle dots.
 

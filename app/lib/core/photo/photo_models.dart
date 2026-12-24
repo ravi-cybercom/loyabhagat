@@ -21,7 +21,7 @@ class DevoteePhoto {
     thumbPath: j['thumb_path'] as String,
     uploadedAt: j['uploaded_at'] == null
         ? null
-        : DateTime.parse(j['uploaded_at'] as String),
+        : DateTime.parse(j['uploaded_at'] as String).toLocal(),
   );
 
   final String id;

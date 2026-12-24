@@ -44,6 +44,9 @@ const _gateRoutes = {
   Gate.error: '/session-error',
 };
 
+/// Whether [location] is one of the screens shown while not signed in and ready.
+bool isGateLocation(String location) => _gateRoutes.values.contains(location);
+
 /// Screens that need one of these permissions, apart from the bottom tabs.
 const _protectedScreens = {
   '/menu/users': [Permission.userManage],
@@ -87,7 +90,7 @@ String? redirectFor({
     return location == target ? null : target;
   }
   // Ready: leave the sign-in screens.
-  if (_gateRoutes.values.contains(location)) return '/home';
+  if (isGateLocation(location)) return '/home';
 
   for (final entry in _protectedScreens.entries) {
     if (location.startsWith(entry.key) && !permissions.hasAny(entry.value)) {

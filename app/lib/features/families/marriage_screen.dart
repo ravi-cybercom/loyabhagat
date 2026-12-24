@@ -13,6 +13,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart' show languageOf;
 import 'family_widgets.dart';
+import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 /// Records a marriage (FAM-05) for the devotee whose profile it was opened
 /// from. In one step it adds husband and wife, can move the moving spouse
@@ -67,6 +69,9 @@ class _MarriageFormState extends ConsumerState<_MarriageForm> {
   bool _busy = false;
   String? _error;
 
+  /// Something has been entered and not saved.
+  bool _unsaved = false;
+
   _Spouse get _me => (
     id: widget.devotee.id,
     name: widget.devotee.fullName,
@@ -94,6 +99,11 @@ class _MarriageFormState extends ConsumerState<_MarriageForm> {
     super.dispose();
   }
 
+  void _change(VoidCallback change) => setState(() {
+    change();
+    _unsaved = true;
+  });
+
   Future<void> _pickSpouse() async {
     final l10n = AppLocalizations.of(context);
     final picked = await pickDevotee(
@@ -101,8 +111,8 @@ class _MarriageFormState extends ConsumerState<_MarriageForm> {
       title: l10n.marriagePickSpouse,
       excludeId: widget.devotee.id,
     );
-    if (picked == null) return;
-    setState(() {
+    if (picked == null || !mounted) return;
+    _change(() {
       _other = (id: picked.id, name: picked.fullName, gender: picked.gender);
       _familyId = null;
       _error = picked.gender == _me.gender ? l10n.marriageSameGender : null;
@@ -168,8 +178,13 @@ class _MarriageFormState extends ConsumerState<_MarriageForm> {
         ..invalidate(devoteeFamilyProvider)
         ..invalidate(familyDetailProvider)
         ..invalidate(familyListProvider)
+        ..invalidate(familyPagesProvider)
         ..invalidate(devoteeDetailProvider);
       if (!mounted) return;
+      setState(() {
+        _unsaved = false;
+        _busy = false;
+      });
       showMessage(context, l10n.marriageDone);
       await _offerAddressChange(mover);
       if (mounted) context.pop(true);
@@ -247,169 +262,168 @@ class _MarriageFormState extends ConsumerState<_MarriageForm> {
       _familyId = primary.familyId;
     }
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.marriageTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
-        children: [
-          ListTile(
-            key: const Key('marriage-spouse'),
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.person_search_outlined),
-            title: Text(_other?.name ?? l10n.marriagePickSpouse),
-            subtitle: Text(l10n.marriageSpouse),
-            onTap: _busy ? null : _pickSpouse,
-          ),
-          if (pair != null) ...[
-            Text(l10n.marriageBride(pair.bride.name)),
-            Text(l10n.marriageGroom(pair.groom.name)),
-          ],
-          DateField(
-            fieldKey: const Key('marriage-date'),
-            label: l10n.marriageDate,
-            value: _date,
-            emptyText: l10n.marriageDateUnknown,
-            onChanged: (v) => setState(() => _date = v),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l10n.marriageWhoMoves,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          RadioGroup<bool>(
-            groupValue: _brideMoves,
-            onChanged: (v) => setState(() {
-              _brideMoves = v ?? true;
-              _familyId = null;
-            }),
-            child: Column(
+    return UnsavedGuard(
+      unsaved: _unsaved && !_busy,
+      child: Scaffold(
+        appBar: AppBar(title: Text(l10n.marriageTitle)),
+        bottomNavigationBar: FormActionBar(
+          buttonKey: const Key('marriage-save'),
+          label: l10n.marriageSave,
+          busy: _busy,
+          error: _error,
+          errorKey: const Key('marriage-error'),
+          onPressed: _save,
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpace.field,
               children: [
-                RadioListTile<bool>(
-                  key: const Key('marriage-bride-moves'),
-                  contentPadding: EdgeInsets.zero,
-                  value: true,
-                  title: Text(l10n.marriageBrideMoves),
+                PickerField(
+                  key: const Key('marriage-spouse'),
+                  label: l10n.marriageSpouse,
+                  value: _other?.name,
+                  emptyText: l10n.marriagePickSpouse,
+                  icon: Icons.person_search_outlined,
+                  onTap: _busy ? null : _pickSpouse,
                 ),
-                RadioListTile<bool>(
-                  key: const Key('marriage-groom-moves'),
-                  contentPadding: EdgeInsets.zero,
-                  value: false,
-                  title: Text(l10n.marriageGroomMoves),
-                ),
-              ],
-            ),
-          ),
-          Text(
-            l10n.marriageFamily,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          RadioGroup<MarriageFamilyMode>(
-            groupValue: _mode,
-            onChanged: (v) => setState(() => _mode = v ?? _mode),
-            child: Column(
-              children: [
-                for (final (mode, label) in [
-                  (MarriageFamilyMode.join, l10n.marriageJoin),
-                  (MarriageFamilyMode.newFamily, l10n.marriageNew),
-                  (MarriageFamilyMode.none, l10n.marriageNone),
-                ])
-                  RadioListTile<MarriageFamilyMode>(
-                    key: Key('marriage-mode-${mode.code}'),
-                    contentPadding: EdgeInsets.zero,
-                    value: mode,
-                    title: Text(label),
-                  ),
-              ],
-            ),
-          ),
-          if (_mode == MarriageFamilyMode.join && stayer != null)
-            if (joinable.isEmpty)
-              Text(
-                stayerFamilies?.isLoading ?? false
-                    ? ''
-                    : l10n.marriageNoFamilies(stayer.name),
-              )
-            else
-              DropdownButtonFormField<String>(
-                key: const Key('marriage-family'),
-                initialValue: _familyId,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: l10n.marriageJoinWhich),
-                items: [
-                  for (final m in joinable)
-                    DropdownMenuItem(
-                      value: m.familyId,
-                      child: Text('${m.name(lang)} (${m.familyCode})'),
-                    ),
+                if (pair != null) ...[
+                  Text(l10n.marriageBride(pair.bride.name)),
+                  Text(l10n.marriageGroom(pair.groom.name)),
                 ],
-                onChanged: (v) => setState(() => _familyId = v),
-              ),
-          if (_mode == MarriageFamilyMode.newFamily) ...[
-            TextField(
-              key: const Key('marriage-new-name'),
-              controller: _newName,
-              decoration: InputDecoration(labelText: l10n.familyName),
-            ),
-            TextField(
-              key: const Key('marriage-new-name-gu'),
-              controller: _newNameGu,
-              decoration: InputDecoration(labelText: l10n.familyNameGu),
-            ),
-            DropdownButtonFormField<String>(
-              key: const Key('marriage-new-branch'),
-              initialValue: _newFamilyBranchId,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.familyBranch),
-              items: [
-                for (final b in branches)
-                  DropdownMenuItem(
-                    value: b.id,
-                    child: Text(localName(b.name, b.nameGu, lang)),
+                DateField(
+                  fieldKey: const Key('marriage-date'),
+                  label: l10n.marriageDate,
+                  value: _date,
+                  emptyText: l10n.marriageDateUnknown,
+                  onChanged: (v) => _change(() => _date = v),
+                ),
+                Text(
+                  l10n.marriageWhoMoves,
+                  style: AppTheme.sectionStyle(context),
+                ),
+                RadioGroup<bool>(
+                  groupValue: _brideMoves,
+                  onChanged: (v) => _change(() {
+                    _brideMoves = v ?? true;
+                    _familyId = null;
+                  }),
+                  child: Column(
+                    children: [
+                      RadioListTile<bool>(
+                        key: const Key('marriage-bride-moves'),
+                        contentPadding: EdgeInsets.zero,
+                        value: true,
+                        title: Text(l10n.marriageBrideMoves),
+                      ),
+                      RadioListTile<bool>(
+                        key: const Key('marriage-groom-moves'),
+                        contentPadding: EdgeInsets.zero,
+                        value: false,
+                        title: Text(l10n.marriageGroomMoves),
+                      ),
+                    ],
                   ),
+                ),
+                Text(
+                  l10n.marriageFamily,
+                  style: AppTheme.sectionStyle(context),
+                ),
+                RadioGroup<MarriageFamilyMode>(
+                  groupValue: _mode,
+                  onChanged: (v) => _change(() => _mode = v ?? _mode),
+                  child: Column(
+                    children: [
+                      for (final (mode, label) in [
+                        (MarriageFamilyMode.join, l10n.marriageJoin),
+                        (MarriageFamilyMode.newFamily, l10n.marriageNew),
+                        (MarriageFamilyMode.none, l10n.marriageNone),
+                      ])
+                        RadioListTile<MarriageFamilyMode>(
+                          key: Key('marriage-mode-${mode.code}'),
+                          contentPadding: EdgeInsets.zero,
+                          value: mode,
+                          title: Text(label),
+                        ),
+                    ],
+                  ),
+                ),
+                if (_mode == MarriageFamilyMode.join && stayer != null)
+                  if (joinable.isEmpty)
+                    Text(
+                      stayerFamilies?.isLoading ?? false
+                          ? ''
+                          : l10n.marriageNoFamilies(stayer.name),
+                    )
+                  else
+                    DropdownButtonFormField<String>(
+                      key: const Key('marriage-family'),
+                      initialValue: _familyId,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: l10n.marriageJoinWhich,
+                      ),
+                      items: [
+                        for (final m in joinable)
+                          DropdownMenuItem(
+                            value: m.familyId,
+                            child: Text('${m.name(lang)} (${m.familyCode})'),
+                          ),
+                      ],
+                      onChanged: (v) => _change(() => _familyId = v),
+                    ),
+                if (_mode == MarriageFamilyMode.newFamily) ...[
+                  TextField(
+                    key: const Key('marriage-new-name'),
+                    controller: _newName,
+                    decoration: InputDecoration(labelText: l10n.familyName),
+                  ),
+                  TextField(
+                    key: const Key('marriage-new-name-gu'),
+                    controller: _newNameGu,
+                    decoration: InputDecoration(labelText: l10n.familyNameGu),
+                  ),
+                  DropdownButtonFormField<String>(
+                    key: const Key('marriage-new-branch'),
+                    initialValue: _newFamilyBranchId,
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: l10n.familyBranch),
+                    items: [
+                      for (final b in branches)
+                        DropdownMenuItem(
+                          value: b.id,
+                          child: Text(localName(b.name, b.nameGu, lang)),
+                        ),
+                    ],
+                    onChanged: (v) => _change(() => _newFamilyBranchId = v),
+                  ),
+                ],
+                if (_mode != MarriageFamilyMode.none)
+                  Text(
+                    l10n.marriageKeepsBirthFamily,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                DropdownButtonFormField<String?>(
+                  key: const Key('marriage-branch'),
+                  initialValue: _newBranchId,
+                  isExpanded: true,
+                  decoration: InputDecoration(labelText: l10n.marriageBranch),
+                  items: [
+                    DropdownMenuItem(child: Text(l10n.marriageSameBranch)),
+                    for (final b in branches)
+                      DropdownMenuItem(
+                        value: b.id,
+                        child: Text(localName(b.name, b.nameGu, lang)),
+                      ),
+                  ],
+                  onChanged: (v) => _change(() => _newBranchId = v),
+                ),
               ],
-              onChanged: (v) => setState(() => _newFamilyBranchId = v),
             ),
           ],
-          if (_mode != MarriageFamilyMode.none)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
-                l10n.marriageKeepsBirthFamily,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-          const SizedBox(height: 8),
-          DropdownButtonFormField<String?>(
-            key: const Key('marriage-branch'),
-            initialValue: _newBranchId,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l10n.marriageBranch),
-            items: [
-              DropdownMenuItem(child: Text(l10n.marriageSameBranch)),
-              for (final b in branches)
-                DropdownMenuItem(
-                  value: b.id,
-                  child: Text(localName(b.name, b.nameGu, lang)),
-                ),
-            ],
-            onChanged: (v) => setState(() => _newBranchId = v),
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                _error!,
-                key: const Key('marriage-error'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ),
-          const SizedBox(height: 16),
-          FilledButton(
-            key: const Key('marriage-save'),
-            onPressed: _busy ? null : _save,
-            child: Text(l10n.marriageSave),
-          ),
-        ],
+        ),
       ),
     );
   }

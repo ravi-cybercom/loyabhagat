@@ -57,9 +57,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(permissionsProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
 
-  // The page the browser was opened on, kept while the session loads so a
-  // refresh returns to it instead of Home.
+  // The page the browser was opened on. The session is still loading then, so
+  // keep the page and go to it once the user is known; without this a refresh
+  // or a saved link always ends on Home. Signing out forgets it.
   Uri? opened;
+  var starting = true;
 
   return GoRouter(
     initialLocation: '/home',
@@ -74,14 +76,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         permissions: permissions,
         tabAllowed: (l) => tabAllowedFor(permissions, l),
       );
-      if (gate == Gate.signedOut) {
+      final atGate = isGateLocation(state.matchedLocation);
+      if (gate == Gate.ready) {
+        starting = false;
+        // The session and the permissions each trigger this redirect, so keep
+        // the page for the second one too.
+        if (atGate && opened != null) return '$opened';
+      } else if (starting && !atGate) {
+        opened ??= state.uri;
+      } else if (!starting && gate == Gate.signedOut) {
         opened = null;
-      } else if (gate == Gate.loading && target != null) {
-        opened = state.uri;
-      } else if (gate == Gate.ready && target != null && opened != null) {
-        final back = '$opened';
-        opened = null;
-        return back;
       }
       return target;
     },
