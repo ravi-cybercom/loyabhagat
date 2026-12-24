@@ -47,3 +47,8 @@ on a shared computer.
 `scripts/build-web.sh` writes the site to `app/build/web`. It also copies in
 the map library, in the version the map plugin asks for, so the page runs no
 code from other servers. Map pictures still come from OpenFreeMap and EOX.
+
+Do not build the site with `ESRI_API_KEY` (the sharper satellite photos of the
+phone app, docs/06): anyone could read the key from the site. The site uses
+the photos that need no key. For sharp photos here, make a second key that
+Esri accepts only from the site's address.
