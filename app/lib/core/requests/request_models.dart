@@ -32,7 +32,8 @@ enum RequestType {
       values.where((s) => s.code == c).firstOrNull ?? RequestType.profileUpdate;
 }
 
-DateTime? _date(Object? v) => v == null ? null : DateTime.parse(v as String);
+DateTime? _date(Object? v) =>
+    v == null ? null : DateTime.parse(v as String).toLocal();
 
 Map<String, dynamic> _map(Object? v) =>
     v is Map<String, dynamic> ? v : const <String, dynamic>{};
@@ -86,7 +87,7 @@ class SentRequest {
     type: RequestType.fromCode(j['request_type'] as String?),
     status: RequestStatus.fromCode(j['status'] as String?),
     proposed: _map(j['proposed']),
-    submittedAt: DateTime.parse(j['submitted_at'] as String),
+    submittedAt: DateTime.parse(j['submitted_at'] as String).toLocal(),
     reviewNote: j['review_note'] as String?,
     reviewedAt: _date(j['reviewed_at']),
     geoUnitId: j['geo_unit_id'] as String?,
@@ -232,7 +233,7 @@ class RegistrationRow {
     id: j['id'] as String,
     fullName: j['full_name'] as String,
     status: RequestStatus.fromCode(j['status'] as String?),
-    submittedAt: DateTime.parse(j['submitted_at'] as String),
+    submittedAt: DateTime.parse(j['submitted_at'] as String).toLocal(),
     gender: j['gender'] as String?,
     age: j['age'] as int?,
     place: j['place'] as String?,
@@ -394,7 +395,7 @@ class ChangeRequestRow {
     fullNameGu: j['full_name_gu'] as String?,
     branchName: j['branch_name'] as String?,
     status: RequestStatus.fromCode(j['status'] as String?),
-    submittedAt: DateTime.parse(j['submitted_at'] as String),
+    submittedAt: DateTime.parse(j['submitted_at'] as String).toLocal(),
   );
 
   final String id;
