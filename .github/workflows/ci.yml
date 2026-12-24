@@ -42,6 +42,8 @@ jobs:
         run: flutter analyze
       - name: Test
         run: flutter test
+      - name: Build the website
+        run: ../scripts/build-web.sh
       - name: Build a signed release APK
         # A throwaway key made here proves the release signing setup works
         # (M15). The real upload key is never in the repository or in CI.

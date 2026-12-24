@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'app/web_setup.dart';
+import 'core/auth/auth_providers.dart';
 import 'core/config/env.dart';
 
 Future<void> main() async {
@@ -16,6 +17,7 @@ Future<void> main() async {
     final text = await rootBundle.loadString('assets/fonts/OFL.txt');
     yield LicenseEntryWithLineBreaks(['Mukta Vaani'], text);
   });
+  final openedAt = kIsWeb ? Uri.base : null;
   final env = AppEnv.fromDefines();
 
   if (!env.isConfigured) {
@@ -27,5 +29,10 @@ Future<void> main() async {
     url: env.supabaseUrl,
     publishableKey: env.supabasePublishableKey,
   );
-  runApp(const ProviderScope(child: LoyaBhagatApp()));
+  runApp(
+    ProviderScope(
+      overrides: [openedAtProvider.overrideWithValue(openedAt)],
+      child: const LoyaBhagatApp(),
+    ),
+  );
 }

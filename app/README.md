@@ -20,6 +20,8 @@ To use the hosted Supabase project instead of a local one, copy `env/prod.exampl
 
 Android builds need JDK 21 (the MapLibre map plugin compiles with it); Android Studio's bundled JDK is fine. The map uses OpenFreeMap's free tiles with no key; another style can be set with `--dart-define=MAP_STYLE_URL=...`.
 
+To try the website on your computer: `flutter run -d chrome --web-port 8080 --dart-define-from-file=env/prod.json`. `scripts/build-web.sh` makes the build that GitHub Pages publishes ([docs/09-website.md](../docs/09-website.md)).
+
 Without a config file the app opens a "not configured" screen instead of crashing.
 
 Only public values go in `env/*.json` (Supabase URL and publishable key). Never put a service-role key or other secret in the app.

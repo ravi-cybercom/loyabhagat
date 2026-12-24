@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:loya_bhagat/app/menu_tools.dart';
 import 'package:loya_bhagat/app/route_extra.dart';
+import 'package:loya_bhagat/core/auth/auth_providers.dart';
 import 'package:loya_bhagat/core/auth/auth_repository.dart';
 import 'package:loya_bhagat/core/auth/permissions.dart';
 import 'package:loya_bhagat/core/auth/supabase_auth_repository.dart';
@@ -108,6 +110,26 @@ void main() {
     expect(back.filters.toJson(), drill.filters.toJson());
     expect(back.filters.placeName, 'Anand');
     expect(codec.decode(codec.encode('something else')), isNull);
+  });
+
+  test('a sign-in link that failed is reported', () {
+    bool failed(String? url) {
+      final container = ProviderContainer(
+        overrides: [
+          openedAtProvider.overrideWithValue(
+            url == null ? null : Uri.parse(url),
+          ),
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+        ],
+      );
+      addTearDown(container.dispose);
+      return container.read(signInLinkFailedProvider);
+    }
+
+    expect(failed(null), isFalse);
+    expect(failed('https://x.org/a/'), isFalse);
+    expect(failed('https://x.org/a/?code=1'), isFalse);
+    expect(failed('https://x.org/a/?error=access_denied'), isTrue);
   });
 
   test('sign-in returns to the site without the current page', () {

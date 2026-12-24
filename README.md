@@ -9,11 +9,12 @@ Devotee management app for the Swaminarayan Sampraday: devotees, families, branc
 | Path | Contents |
 |---|---|
 | `docs/` | Approved planning documents (see below) |
-| `app/` | Flutter Android app ([app/README.md](app/README.md)) |
+| `app/` | Flutter app for Android and the website ([app/README.md](app/README.md)) |
 | `supabase/migrations/` | Database migrations, applied in filename order |
 | `supabase/tests/database/` | pgTAP tests for tables, permissions and security rules |
 | `supabase/functions/` | Server functions (Deno), e.g. `admin-users` for invites and turning accounts off |
 | `scripts/` | Developer scripts |
+| `.github/workflows/pages.yml` | Publishes the website to GitHub Pages, once Pages is turned on |
 | `.github/workflows/ci.yml` | CI: app format/analyze/test, signed release build, database and security tests, server function tests, secret check |
 
 ## Planning documents
@@ -28,6 +29,7 @@ Devotee management app for the Swaminarayan Sampraday: devotees, families, branc
 | [06 · Deployment runbook](docs/06-deployment-runbook.md) | Production project, Android release and signing, backups, restore, rollback, release checks |
 | [07 · Privacy policy (draft)](docs/07-privacy-policy.md) | Draft privacy policy for review |
 | [08 · Play Store listing (draft)](docs/08-play-store-listing.md) | Listing text, Data safety answers, account deletion answers |
+| [09 · Website](docs/09-website.md) | Turning the website on, sign-in for it, and what differs from the phone app |
 | [site/delete-account.html](site/delete-account.html) | Public page for deletion requests, to host with the privacy policy |
 
 ## Local development

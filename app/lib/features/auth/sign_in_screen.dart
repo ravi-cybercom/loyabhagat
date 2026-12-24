@@ -112,6 +112,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                   if (_error != null) ...[
                     FormError(_error!, key: const Key('sign-in-error')),
                     const SizedBox(height: 16),
+                  ] else if (sentTo == null &&
+                      ref.watch(signInLinkFailedProvider)) ...[
+                    FormError(
+                      l10n.signInLinkFailed,
+                      key: const Key('sign-in-link-failed'),
+                    ),
+                    const SizedBox(height: 16),
                   ],
                   if (sentTo == null) ...[
                     FilledButton.icon(

@@ -23,6 +23,7 @@
     }
   },
   "codeLabel": "6-digit code",
+  "signInLinkFailed": "This sign-in link did not work. It may have expired, been used already, or been asked for in another browser. Ask for a new one below.",
   "signInCodeSentWeb": "We sent an email to {email}. Open the link in it in this same browser to sign in. If the email has a 6-digit code instead, enter it below.",
   "@signInCodeSentWeb": {
     "placeholders": {

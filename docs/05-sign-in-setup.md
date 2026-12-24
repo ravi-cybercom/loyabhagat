@@ -53,6 +53,9 @@ dashboard or in environment variables only.
    - Authentication → URL Configuration → Redirect URLs: add
      `org.loyabhagat.app://login-callback`. Google sign-in and the email link return to the app
      through this link (registered in `app/android/app/src/main/AndroidManifest.xml`).
+   - For the website, also add its address,
+     `https://ravi-cybercom.github.io/loyabhagat/` (see
+     [09 · Website](09-website.md)).
 4. **Authenticator app (TOTP)**: on by default on every project, free.
 5. **Server function**: deploy the user-management function once, and after
    each change:
