@@ -11,29 +11,55 @@ const mapStyleUrl = String.fromEnvironment(
   defaultValue: 'https://tiles.openfreemap.org/styles/liberty',
 );
 
-/// Satellite photos: EOxCloudless, made from the EU's Sentinel-2 images. No
-/// key and no billing, free for non-commercial use with credit
-/// (CC BY-NC-SA 4.0). One pixel is about 10 metres, so it shows villages,
-/// roads and fields but not single houses. A sharper source can be set at
-/// build time; set all three values together.
-const satelliteTilesUrl = String.fromEnvironment(
-  'SATELLITE_TILES_URL',
-  defaultValue: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg',
-);
+/// Where satellite photos come from.
+class SatellitePhotos {
+  const SatellitePhotos({
+    required this.tiles,
+    required this.maxZoom,
+    required this.credits,
+  });
 
-/// The closest zoom the photos have detail for. The map enlarges them past
-/// this instead of downloading more.
-const satelliteMaxZoom = int.fromEnvironment(
-  'SATELLITE_MAX_ZOOM',
-  defaultValue: 14,
-);
+  final String tiles;
 
-const satelliteCredits = String.fromEnvironment(
-  'SATELLITE_CREDITS',
-  defaultValue:
-      'EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH (Contains '
-      'modified Copernicus Sentinel data 2025)',
-);
+  /// The closest zoom the photos have detail for. The map enlarges them past
+  /// this instead of downloading more.
+  final int maxZoom;
+  final String credits;
+
+  /// Whether a single house can be made out.
+  bool get showsHouses => maxZoom >= 17;
+}
+
+/// Esri World Imagery when there is a key, which shows single houses.
+/// Without one, EOxCloudless: photos from the EU's Sentinel-2, free without
+/// an account for non-commercial use with credit (CC BY-NC-SA 4.0), but at
+/// about 10 metres a pixel they show villages and roads, not houses.
+SatellitePhotos satellitePhotos(String esriKey) {
+  final key = esriKey.trim();
+  if (key.isEmpty) {
+    return const SatellitePhotos(
+      tiles: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg',
+      maxZoom: 14,
+      credits:
+          'EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH (Contains '
+          'modified Copernicus Sentinel data 2025)',
+    );
+  }
+  return SatellitePhotos(
+    tiles:
+        'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/'
+        'MapServer/tile/{z}/{y}/{x}?token=${Uri.encodeQueryComponent(key)}',
+    // Esri has closer photos of some cities only.
+    maxZoom: 18,
+    credits:
+        'Powered by Esri · Esri, Vantor, Earthstar Geographics, and the GIS '
+        'User Community',
+  );
+}
+
+/// The photos this build uses. The key comes from the free ArcGIS Location
+/// Platform account (docs/06-deployment-runbook.md) and lasts at most a year.
+final satellite = satellitePhotos(const String.fromEnvironment('ESRI_API_KEY'));
 
 /// Required by the OpenStreetMap, OpenMapTiles and OpenFreeMap licences.
 const mapAttribution =
@@ -43,7 +69,7 @@ const mapAttribution =
 /// OpenStreetMap too.
 String mapCredits(MapBase base) => switch (base) {
   MapBase.street => mapAttribution,
-  MapBase.satellite => '$satelliteCredits · $mapAttribution',
+  MapBase.satellite => '${satellite.credits} · $mapAttribution',
 };
 
 /// The font for text the app draws on the map. The map server has only the
@@ -63,10 +89,10 @@ final _satelliteStyle = jsonEncode({
   'sources': {
     'satellite': {
       'type': 'raster',
-      'tiles': [satelliteTilesUrl],
+      'tiles': [satellite.tiles],
       'tileSize': 256,
-      'maxzoom': satelliteMaxZoom,
-      'attribution': satelliteCredits,
+      'maxzoom': satellite.maxZoom,
+      'attribution': satellite.credits,
     },
     'names': {'type': 'vector', 'url': 'https://tiles.openfreemap.org/planet'},
   },

@@ -19,9 +19,9 @@ class MapBaseNotifier extends Notifier<MapBase> {
 }
 
 /// Whether the satellite photos are sharp enough to place a pin on a house.
-/// The free ones are not: up close they are only a blur.
+/// Those that need no key are not: up close they are only a blur.
 final satelliteShowsHousesProvider = Provider<bool>(
-  (ref) => satelliteMaxZoom >= 17,
+  (ref) => satellite.showsHouses,
 );
 
 /// "Street map | Satellite", drawn on top of the map.

@@ -96,8 +96,8 @@ approves a registration.
   [Mumbai, India].
 - [Email sending service] delivers sign-in codes.
 - Google, if you choose to sign in with Google.
-- OpenFreeMap supplies the map images, and EOX IT Services (Austria) the
-  satellite photos when you switch to them. Your phone asks them for the map
+- OpenFreeMap supplies the map images, and Esri (USA) or EOX IT
+  Services (Austria) the satellite photos when you switch to them. Your phone asks them for the map
   tiles of the area on screen, as with any web map; devotee data is not sent
   to them.
 
