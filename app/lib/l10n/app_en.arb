@@ -1457,5 +1457,53 @@
   "delFinish": "Finish removal",
   "delProfileErase": "Erase personal details",
   "delProfileEraseMessage": "Use this only for a deletion request that came by email or post. Give the request's reference as the reason.",
-  "delErased": "The personal details have been erased"
+  "delErased": "The personal details have been erased",
+  "relativesHelp": "Add the father, mother, brother, sister or other relatives here. Everyone is saved in one family.",
+  "relativeOther": "Other relative",
+  "relativeRelation": "Relationship to this devotee",
+  "relativeNew": "New person",
+  "relativeExisting": "Already a devotee",
+  "relativeMobile": "Mobile (optional)",
+  "relativeNotRecorded": "New devotee",
+  "relativeNoFamilyYet": "No family yet",
+  "relativeStaysIn": "Stays in {family}",
+  "@relativeStaysIn": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "relativeSpouseGender": "A husband or wife does not match this devotee's gender. Change or remove them.",
+  "relativeGenderMismatch": "{name} cannot have this relationship. Choose another.",
+  "@relativeGenderMismatch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relativeGenderRequired": "Choose whether they are male or female.",
+  "relativeTwice": "{name} is already in the list.",
+  "@relativeTwice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "familySaveIn": "Family",
+  "familySaveNew": "New family",
+  "familyOtherExisting": "Choose another family",
+  "familyChooseExisting": "Add to an existing family",
+  "familyLinkRelatives": "Also link the relatives to each other",
+  "familyLinkRelativesHelp": "For example, the father and mother as husband and wife, and as parents of the brothers and sisters.",
+  "devoteeSavedInFamily": "Saved in {family}",
+  "@devoteeSavedInFamily": {
+    "placeholders": {
+      "family": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -1,7 +1,9 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../devotee/devotee_models.dart' show DevoteeDraft;
 import '../errors/app_exception.dart';
 import 'family_models.dart';
+import 'family_plan.dart';
 import 'family_repository.dart';
 
 class SupabaseFamilyRepository implements FamilyRepository {
@@ -185,6 +187,18 @@ class SupabaseFamilyRepository implements FamilyRepository {
   @override
   Future<void> setPrimary(String membershipId) =>
       _rpc<dynamic>('family_set_primary', {'p_membership_id': membershipId});
+
+  @override
+  Future<String> createDevoteeWithFamily(
+    DevoteeDraft draft,
+    FamilyPlan plan,
+  ) async {
+    final json = await _rpc<Map<String, dynamic>>(
+      'devotee_create_with_family',
+      {'p': draft.toJson(), 'p_family': plan.toJson()},
+    );
+    return json['id'] as String;
+  }
 
   @override
   Future<String?> recordMarriage(MarriageRequest r) async {

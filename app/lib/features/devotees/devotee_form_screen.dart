@@ -3,11 +3,15 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/auth/auth_providers.dart';
+import '../../core/auth/permissions.dart';
 import '../../core/devotee/devotee_models.dart';
 import '../../core/devotee/devotee_providers.dart';
+import '../../core/family/family_providers.dart';
 import '../../core/geo/geo_models.dart' show localName;
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
+import '../families/relatives_editor.dart';
 import '../geography/geo_widgets.dart';
 import 'devotee_dialogs.dart';
 import 'devotee_labels.dart';
@@ -97,6 +101,8 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
   late final List<_ContactRow> _contacts = _start.contacts.isEmpty
       ? [_ContactRow(primary: true)]
       : [for (final c in _start.contacts) _ContactRow.from(c)];
+  late final _family = FamilyEntry(surname: _surname, surnameGu: _surnameGu);
+  final _scroll = ScrollController();
   String? _branchId;
   bool _busy = false;
   String? _error;
@@ -106,6 +112,9 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
 
   @override
   void dispose() {
+    // Before the surname field it listens to.
+    _family.dispose();
+    _scroll.dispose();
     for (final c in [
       _first,
       _middle,
@@ -163,17 +172,44 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
     return isValidEmail(raw) ? null : l10n.errorInvalidEmail;
   }
 
+  /// Shows [message] at the top of the form, and goes there: the Save button
+  /// can be pressed from anywhere further down.
+  void _fail(String message) {
+    setState(() => _error = message);
+    if (_scroll.hasClients) {
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  /// Adding relatives needs the family permissions as well.
+  bool get _canAddFamily {
+    final p = ref.watch(permissionsProvider);
+    return _isNew &&
+        p.has(Permission.familyRead) &&
+        p.has(Permission.familyManage);
+  }
+
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     setState(() => _genderMissing = _gender == null);
     final fieldsOk = _formKey.currentState!.validate();
     final contacts = _contactList();
     if (!fieldsOk || _gender == null || contacts == null) {
-      setState(() => _error = l10n.devoteeFixErrors);
+      _fail(l10n.devoteeFixErrors);
       return;
     }
     if (_isNew && _branchId == null) {
-      setState(() => _error = l10n.devoteeBranchRequired);
+      _fail(l10n.devoteeBranchRequired);
+      return;
+    }
+    if (_family.relatives.any(
+      (r) => r.type.kind == 'spouse' && r.type.fromGender == _gender,
+    )) {
+      _fail(l10n.relativeSpouseGender);
       return;
     }
     final draft = DevoteeDraft(
@@ -206,9 +242,20 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
     final repo = ref.read(devoteeRepositoryProvider);
     try {
       if (_isNew) {
-        final id = await repo.create(draft);
+        final plan = _family.plan(_gender);
+        final id = plan == null
+            ? await repo.create(draft)
+            : await ref
+                  .read(familyRepositoryProvider)
+                  .createDevoteeWithFamily(draft, plan);
         if (!mounted) return;
-        showMessage(context, l10n.saved);
+        if (plan == null) {
+          showMessage(context, l10n.saved);
+        } else {
+          ref.invalidate(familyListProvider);
+          final name = _family.familyName(_gender, languageOf(context));
+          showMessage(context, l10n.devoteeSavedInFamily(name));
+        }
         context.pushReplacement('/devotees/$id');
       } else {
         await repo.update(widget.existing!.id, draft);
@@ -217,7 +264,7 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
         context.pop(true);
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) _fail('$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -275,6 +322,7 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
         key: _formKey,
         child: SingleChildScrollView(
           key: const Key('devotee-form-scroll'),
+          controller: _scroll,
           padding: const EdgeInsets.fromLTRB(
             AppSpace.page,
             AppSpace.sm,
@@ -419,6 +467,14 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
                 _Heading(l10n.devoteeBranch),
                 _branchPicker(l10n),
               ],
+              if (_canAddFamily) ...[
+                _Heading(l10n.devoteeFamilyTitle),
+                RelativesEditor(
+                  entry: _family,
+                  gender: _gender,
+                  fatherName: _father,
+                ),
+              ],
               _Heading(l10n.devoteeJoining),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -545,7 +601,9 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
               ],
             ),
             if (mobile)
-              Row(
+              // Wraps on a narrow phone or with large text.
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Checkbox(
                     key: Key('contact-whatsapp-$index'),
