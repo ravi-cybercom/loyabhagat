@@ -20,30 +20,39 @@ import '../../shared/ui.dart';
 import '../../core/devotee/devotee_models.dart';
 
 /// Home for someone signed in who is not a devotee or staff member yet:
+/// Asks before something already sent is withdrawn.
+Future<bool> confirmWithdraw(BuildContext context, String question) async {
+  final l10n = AppLocalizations.of(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(question),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const Key('reg-withdraw-confirm'),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l10n.regWithdraw),
+        ),
+      ],
+    ),
+  );
+  return ok ?? false;
+}
+
 /// the registration status (REG-02), or the way to start one.
 class RegistrationHome extends ConsumerWidget {
   const RegistrationHome({super.key});
 
   Future<void> _withdraw(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.regWithdrawConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            key: const Key('reg-withdraw-confirm'),
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.regWithdraw),
-          ),
-        ],
-      ),
-    );
-    if (!(ok ?? false) || !context.mounted) return;
+    if (!await confirmWithdraw(context, l10n.regWithdrawConfirm) ||
+        !context.mounted) {
+      return;
+    }
     try {
       await ref.read(requestRepositoryProvider).withdrawRegistration();
       ref.invalidate(myRegistrationProvider);

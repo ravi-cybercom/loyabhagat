@@ -220,6 +220,12 @@ Widget _matchTile(
 }) {
   final l10n = AppLocalizations.of(context);
   final lang = languageOf(context);
+  final details = [
+    ?m.fatherName,
+    ?genderLabel(l10n, m.gender),
+    if (m.age != null) l10n.devoteeAgeYears(m.age!),
+    if (m.mobile != null) formatPhone(m.mobile!),
+  ].join(', ');
   return ListTile(
     key: Key('match-${m.id}'),
     leading: leading,
@@ -229,14 +235,7 @@ Widget _matchTile(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         RegisterLine(code: m.devoteeCode, details: m.branchName ?? ''),
-        Text(
-          [
-            ?m.fatherName,
-            ?genderLabel(l10n, m.gender),
-            if (m.age != null) l10n.devoteeAgeYears(m.age!),
-            if (m.mobile != null) formatPhone(m.mobile!),
-          ].join(', '),
-        ),
+        if (details.isNotEmpty) Text(details),
         PillRow([
           for (final r in m.reasons)
             StatusPill(matchReasonLabel(l10n, r), tone: PillTone.warning),

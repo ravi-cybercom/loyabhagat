@@ -297,7 +297,7 @@ class AdminSectionView extends ConsumerWidget {
           hint: l10n.adminSectionHint,
           children: [
             if (a != null) ...[
-              ListTile(
+              ActionTile(
                 key: const Key('association-status'),
                 leading: const Icon(Icons.verified_user_outlined),
                 title: Text(associationLabel(l10n, a.status)),
@@ -308,7 +308,7 @@ class AdminSectionView extends ConsumerWidget {
                       l10n.devoteeSince(date.format(a.since!.toLocal())),
                   ].join(', '),
                 ),
-                trailing: s.canSetAssociation
+                action: s.canSetAssociation
                     ? TextButton(
                         key: const Key('association-change'),
                         onPressed: () => _changeStatus(context, ref, a.status),

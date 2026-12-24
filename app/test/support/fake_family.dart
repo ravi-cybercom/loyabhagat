@@ -311,7 +311,10 @@ class FakeFamilyRepository implements FamilyRepository {
             headName: f.headId == null ? null : people[f.headId]?.fullName,
           ),
     ];
-    return FamilyPage(items: hits, total: hits.length);
+    return FamilyPage(
+      items: hits.skip(offset).take(limit).toList(),
+      total: hits.length,
+    );
   }
 
   Relation? _relation(String other, String? to) {

@@ -487,6 +487,7 @@ class _RequestCard extends StatelessWidget {
               Wrap(
                 spacing: 8,
                 runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   FilledButton(
                     key: Key('del-erase-${r.id}'),

@@ -157,7 +157,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Editor'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('dashboard'));
+    await tester.tap(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('perm-dashboard.view')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('perm-dashboard.view')));
     await tester.pumpAndSettle();

@@ -31,6 +31,7 @@ Future<void> _scrollTo(WidgetTester tester, Finder target) async {
     200,
     scrollable: find.byType(Scrollable).first,
   );
+  await tester.pumpAndSettle();
   unawaited(Scrollable.ensureVisible(tester.element(target), alignment: 0.5));
   await tester.pumpAndSettle();
 }
@@ -130,7 +131,7 @@ void main() {
     await _tapKey(tester, 'family-save');
 
     expect(family.calls, contains('createFamily:Desai family:b2'));
-    expect(find.text('FAM-00001'), findsOneWidget);
+    expect(find.textContaining('FAM-00001'), findsOneWidget);
     expect(find.text('No members yet.'), findsOneWidget);
   });
 

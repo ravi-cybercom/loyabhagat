@@ -62,17 +62,20 @@ class SectionCard extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 40),
               child: Padding(
                 padding: const EdgeInsets.only(left: AppSpace.xs),
-                child: Row(
+                child: OverflowBar(
+                  alignment: title == null
+                      ? MainAxisAlignment.end
+                      : MainAxisAlignment.spaceBetween,
+                  spacing: AppSpace.sm,
                   children: [
-                    Expanded(
-                      child: Semantics(
+                    if (title != null)
+                      Semantics(
                         header: true,
                         child: Text(
                           title ?? '',
                           style: AppTheme.sectionStyle(context),
                         ),
                       ),
-                    ),
                     ?action,
                   ],
                 ),
@@ -418,14 +421,20 @@ class FormActionBar extends StatelessWidget {
                 ),
                 if (secondary.isNotEmpty) ...[
                   const SizedBox(height: AppSpace.sm),
-                  Row(
-                    children: [
-                      for (final (i, w) in secondary.indexed) ...[
-                        if (i > 0) const SizedBox(width: AppSpace.sm),
-                        Expanded(child: w),
+                  if (largeText(context))
+                    for (final (i, w) in secondary.indexed) ...[
+                      if (i > 0) const SizedBox(height: AppSpace.sm),
+                      w,
+                    ]
+                  else
+                    Row(
+                      children: [
+                        for (final (i, w) in secondary.indexed) ...[
+                          if (i > 0) const SizedBox(width: AppSpace.sm),
+                          Expanded(child: w),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
                 ],
               ],
             ),
@@ -826,4 +835,50 @@ class LoadMoreButton extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Text set so large that things side by side no longer fit.
+bool largeText(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(10) > 12;
+
+/// A row with a worded button at its end. With large text the button moves
+/// under the row, so it never squeezes the words beside it.
+class ActionTile extends StatelessWidget {
+  const ActionTile({
+    required this.title,
+    this.leading,
+    this.subtitle,
+    this.action,
+    super.key,
+  });
+
+  final Widget title;
+  final Widget? leading;
+  final Widget? subtitle;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final below = action != null && largeText(context);
+    final tile = ListTile(
+      leading: leading,
+      title: title,
+      subtitle: subtitle,
+      trailing: below ? null : action,
+    );
+    if (!below) return tile;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        tile,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpace.sm, 0, AppSpace.sm, 8),
+          child: Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: action,
+          ),
+        ),
+      ],
+    );
+  }
 }

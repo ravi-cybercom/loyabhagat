@@ -22,6 +22,7 @@ class RegisterNumber extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Text(
           code,
+          softWrap: false,
           style: Theme.of(context).textTheme.labelMedium!.copyWith(
             color: c.text2,
             fontFeatures: AppType.figures,
@@ -46,7 +47,8 @@ class RegisterLine extends StatelessWidget {
       children: [
         WidgetSpan(
           alignment: PlaceholderAlignment.middle,
-          child: RegisterNumber(code),
+          // The text scale already applies to the whole span.
+          child: MediaQuery.withNoTextScaling(child: RegisterNumber(code)),
         ),
         if (details.isNotEmpty) TextSpan(text: '  $details'),
       ],

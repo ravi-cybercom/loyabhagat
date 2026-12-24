@@ -404,7 +404,7 @@ class _FormState extends ConsumerState<_Form> {
                     Text(l10n.addressOwnershipRequired, style: errorStyle),
                 ],
                 Card(
-                  child: ListTile(
+                  child: ActionTile(
                     key: const Key('address-pin'),
                     leading: Icon(
                       hasPin ? Icons.location_on : Icons.location_off_outlined,
@@ -417,7 +417,7 @@ class _FormState extends ConsumerState<_Form> {
                           ? l10n.addressPinSet
                           : l10n.addressNotPinned,
                     ),
-                    trailing: Wrap(
+                    action: Wrap(
                       children: [
                         if (hasPin)
                           IconButton(

@@ -256,16 +256,22 @@ abstract final class AppTheme {
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
           minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          ),
           textStyle: WidgetStatePropertyAll(text.labelLarge),
           shape: const WidgetStatePropertyAll(control),
           side: WidgetStatePropertyAll(BorderSide(color: c.hairlineStrong)),
           backgroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? c.raised : c.card,
+            (s) =>
+                s.contains(WidgetState.selected) ? c.accentContainer : c.card,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
-            (s) => s.contains(WidgetState.selected) ? c.text : c.text2,
+            (s) => s.contains(WidgetState.selected)
+                ? c.onAccentContainer
+                : c.text2,
           ),
-          iconColor: WidgetStatePropertyAll(c.accent),
+          iconColor: WidgetStatePropertyAll(c.onAccentContainer),
         ),
       ),
       switchTheme: SwitchThemeData(
@@ -299,6 +305,7 @@ abstract final class AppTheme {
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(AppRadius.panel)),
         ),
+        constraints: const BoxConstraints(minWidth: 400, maxWidth: 560),
         titleTextStyle: text.titleLarge,
         contentTextStyle: text.bodyLarge!.copyWith(color: c.text2),
         insetPadding: const EdgeInsets.symmetric(

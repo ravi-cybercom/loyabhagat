@@ -31,6 +31,7 @@ Future<void> _show(WidgetTester tester, String key) async {
       )
       .first;
   await tester.scrollUntilVisible(_key(key), 200, scrollable: form);
+  await tester.pumpAndSettle();
   unawaited(
     Scrollable.ensureVisible(tester.element(_key(key)), alignment: 0.5),
   );

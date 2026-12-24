@@ -57,19 +57,20 @@ class RelationshipTypesScreen extends ConsumerWidget {
             for (final t in list)
               ListTile(
                 key: Key('relationship-type-${t.code}'),
+                leading: const IconDisc(Icons.diversity_3_outlined),
                 title: Text(t.label(lang)),
                 subtitle: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      [
-                        if (lang != 'gu' && t.labelGu != null) t.labelGu!,
+                    for (final line in [
+                      if (lang != 'gu' && t.labelGu != null) t.labelGu!,
+                      if (t.inverseMaleId != null || t.inverseFemaleId != null)
                         l10n.relationshipTypeReverses(
                           name(t.inverseMaleId),
                           name(t.inverseFemaleId),
                         ),
-                      ].join(', '),
-                    ),
+                    ])
+                      Text(line),
                     PillRow([
                       if (!t.isActive) StatusPill(l10n.relationshipTypeOff),
                     ]),

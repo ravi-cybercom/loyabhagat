@@ -181,7 +181,10 @@ class _MarriageFormState extends ConsumerState<_MarriageForm> {
         ..invalidate(familyPagesProvider)
         ..invalidate(devoteeDetailProvider);
       if (!mounted) return;
-      _unsaved = false;
+      setState(() {
+        _unsaved = false;
+        _busy = false;
+      });
       showMessage(context, l10n.marriageDone);
       await _offerAddressChange(mover);
       if (mounted) context.pop(true);

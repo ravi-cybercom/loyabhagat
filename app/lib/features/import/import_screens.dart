@@ -1184,25 +1184,32 @@ class _SummaryState extends ConsumerState<_Summary> {
           style: theme.textTheme.titleLarge,
         ),
         const SizedBox(height: 12),
-        ListTile(
-          key: const Key('summary-imported'),
-          leading: const Icon(Icons.check_circle_outline),
-          title: Text(l10n.impSummaryImported(c.imported)),
-        ),
-        ListTile(
-          key: const Key('summary-invalid'),
-          leading: const Icon(Icons.error_outline),
-          title: Text(l10n.impSummaryInvalid(c.invalid)),
-        ),
-        ListTile(
-          key: const Key('summary-skipped'),
-          leading: const Icon(Icons.content_copy),
-          title: Text(l10n.impSummarySkipped(c.skipped)),
-        ),
-        ListTile(
-          key: const Key('summary-failed'),
-          leading: const Icon(Icons.report_outlined),
-          title: Text(l10n.impSummaryFailed(c.failed)),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              ListTile(
+                key: const Key('summary-imported'),
+                leading: const Icon(Icons.check_circle_outline),
+                title: Text(l10n.impSummaryImported(c.imported)),
+              ),
+              ListTile(
+                key: const Key('summary-invalid'),
+                leading: const Icon(Icons.error_outline),
+                title: Text(l10n.impSummaryInvalid(c.invalid)),
+              ),
+              ListTile(
+                key: const Key('summary-skipped'),
+                leading: const Icon(Icons.content_copy),
+                title: Text(l10n.impSummarySkipped(c.skipped)),
+              ),
+              ListTile(
+                key: const Key('summary-failed'),
+                leading: const Icon(Icons.report_outlined),
+                title: Text(l10n.impSummaryFailed(c.failed)),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         if (notSaved > 0) ...[

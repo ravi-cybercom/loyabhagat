@@ -168,6 +168,10 @@ class _SentRequestTile extends ConsumerWidget {
 
   Future<void> _withdraw(BuildContext context, WidgetRef ref) async {
     final l10n = AppLocalizations.of(context);
+    if (!await confirmWithdraw(context, l10n.requestWithdrawConfirm) ||
+        !context.mounted) {
+      return;
+    }
     try {
       await ref.read(requestRepositoryProvider).withdrawChange(request.id);
       ref
@@ -337,11 +341,12 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
                 .firstOrNull?['value']
             as String?;
     _mobile = TextEditingController(
-      text:
-          fixed('mobile') ??
-          _current('mobile', primary: true) ??
-          _current('mobile') ??
-          '',
+      text: formatPhone(
+        fixed('mobile') ??
+            _current('mobile', primary: true) ??
+            _current('mobile') ??
+            '',
+      ),
     );
     _email = TextEditingController(
       text: fixed('email') ?? _current('email') ?? '',
@@ -383,7 +388,9 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
       final asked = _controllers[f]!.text.trim();
       if (asked != now) changes[f] = asked;
     }
-    final mobile = _mobile.text.trim();
+    // Shown with spaces, sent the way it is stored.
+    final typed = _mobile.text.trim();
+    final mobile = normalizePhone(typed) ?? typed;
     final email = _email.text.trim();
     final nowMobile = _current('mobile', primary: true) ?? _current('mobile');
     final nowEmail = _current('email');

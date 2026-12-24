@@ -103,7 +103,7 @@ class CategorySection extends ConsumerWidget {
       key: const Key('category-section'),
       title: l10n.categoryTitle,
       children: [
-        ListTile(
+        ActionTile(
           key: const Key('category-current'),
           leading: const Icon(Icons.label_outline),
           title: Text(
@@ -114,7 +114,7 @@ class CategorySection extends ConsumerWidget {
           subtitle: current == null
               ? null
               : Text(_range(context, current.validFrom, null)),
-          trailing: info.canChange
+          action: info.canChange
               ? TextButton(
                   key: const Key('category-change'),
                   onPressed: () => _change(context, ref, info),
