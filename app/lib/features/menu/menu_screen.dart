@@ -178,6 +178,12 @@ class MenuScreen extends ConsumerWidget {
         l10n.menuGroupAccount,
         [
           _Entry(
+            key: const Key('menu-change-password'),
+            icon: Icons.lock_outline,
+            title: l10n.passwordChange,
+            onTap: () => context.go('/menu/change-password'),
+          ),
+          _Entry(
             key: const Key('menu-delete-account'),
             icon: Icons.no_accounts_outlined,
             title: l10n.delMenu,

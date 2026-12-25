@@ -72,6 +72,7 @@ void main() {
               value.startsWith('menu-') &&
                   !{
                     'menu-areas',
+                    'menu-change-password',
                     'menu-delete-account',
                     'menu-sign-out',
                   }.contains(value),

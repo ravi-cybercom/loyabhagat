@@ -11,6 +11,7 @@ import '../features/admin/user_detail_screen.dart';
 import '../features/admin/users_screen.dart';
 import '../features/audit/audit_screens.dart';
 import '../features/auth/mfa_screen.dart';
+import '../features/auth/set_password_screen.dart';
 import '../features/branches/branches_screen.dart';
 import '../features/dashboard/dashboard_charts.dart';
 import '../features/dashboard/dashboard_screen.dart';
@@ -92,6 +93,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (c, s) => const SplashScreen()),
       GoRoute(path: '/sign-in', builder: (c, s) => const SignInScreen()),
       GoRoute(path: '/mfa', builder: (c, s) => const MfaScreen()),
+      GoRoute(
+        path: '/set-password',
+        builder: (c, s) => const SetPasswordScreen(),
+      ),
       GoRoute(
         path: '/account-disabled',
         builder: (c, s) => const AccountDisabledScreen(),
@@ -305,6 +310,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: 'activity',
                 builder: (c, s) => const ActivityLogScreen(),
+              ),
+              GoRoute(
+                path: 'change-password',
+                builder: (c, s) => const SetPasswordScreen(fromMenu: true),
               ),
               GoRoute(
                 path: 'delete-account',

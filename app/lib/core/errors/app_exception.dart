@@ -5,6 +5,9 @@
 class AppException implements Exception {
   const AppException(this.message, {this.code});
 
+  /// [code] when the server could not be reached.
+  static const offline = 'offline';
+
   final String message;
 
   /// Postgres error code or HTTP status, when known (for example `42501`).

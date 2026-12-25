@@ -59,21 +59,44 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<UserProfile?> fetchProfile() async => profile;
 
-  @override
-  Future<void> signInWithGoogle() async => calls.add('google');
+  /// Whether a new account is signed in at once (email check turned off).
+  bool confirmsEmail = false;
 
   @override
-  Future<void> sendEmailCode(String email) async => calls.add('send:$email');
+  Future<void> logIn({required String email, required String password}) async {
+    calls.add('login:$email:$password');
+    if (verifyError != null) throw verifyError!;
+    emit(AuthSnapshot(signedIn: true, accessToken: 'login', email: email));
+  }
 
   @override
-  Future<void> verifyEmailCode({
+  Future<bool> createAccount({
     required String email,
-    required String code,
+    required String password,
   }) async {
-    calls.add('verify:$email:$code');
+    calls.add('create:$email:$password');
+    if (verifyError != null) throw verifyError!;
+    if (confirmsEmail) return false;
+    emit(AuthSnapshot(signedIn: true, accessToken: 'new', email: email));
+    return true;
+  }
+
+  @override
+  Future<void> sendPasswordLink(String email) async {
+    calls.add('link:$email');
+    if (verifyError != null) throw verifyError!;
+  }
+
+  @override
+  Future<void> setPassword(String password) async {
+    calls.add('password:$password');
     if (verifyError != null) throw verifyError!;
     emit(
-      AuthSnapshot(signedIn: true, accessToken: 'after-$code', email: email),
+      AuthSnapshot(
+        signedIn: true,
+        accessToken: _current.accessToken,
+        email: _current.email,
+      ),
     );
   }
 

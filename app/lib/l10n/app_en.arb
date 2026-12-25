@@ -8,13 +8,48 @@
   "navMenu": "Menu",
   "configMissingTitle": "App is not configured",
   "configMissingBody": "This build has no backend settings. Build it with --dart-define-from-file=env/dev.json (see app/README.md).",
-  "signInSubtitle": "Sign in to continue",
-  "signInWithGoogle": "Continue with Google",
-  "signInOr": "or",
+  "signInSubtitle": "Log in to continue",
   "signInEmailLabel": "Email",
-  "signInSendCode": "Email me a sign-in link",
-  "signInCodeSent": "We sent an email to {email}. Open it on this phone and tap the link to sign in. If the email has a 6-digit code instead, enter it below.",
-  "@signInCodeSent": {
+  "signInPasswordLabel": "Password",
+  "logIn": "Log in",
+  "createAccount": "Create account",
+  "createAccountSubtitle": "Create your account",
+  "signInNoAccount": "New here? Create account",
+  "signInHaveAccount": "Already have an account? Log in",
+  "forgotPassword": "Forgot password?",
+  "forgotPasswordTitle": "Set a new password",
+  "forgotPasswordHelp": "We email you a link, just this once. Open it on this device and choose your password. After that you log in with your email and password.",
+  "forgotPasswordSend": "Send link",
+  "backToLogIn": "Back to log in",
+  "passwordShow": "Show password",
+  "passwordHide": "Hide password",
+  "passwordHint": "At least 8 characters",
+  "passwordNew": "New password",
+  "passwordRepeat": "Type it again",
+  "passwordSave": "Save password",
+  "passwordSaved": "Password saved",
+  "passwordChoose": "Choose the password you will log in with from now on.",
+  "passwordChange": "Change password",
+  "errorPasswordRequired": "Enter your password.",
+  "errorPasswordShort": "Use at least 8 characters.",
+  "errorPasswordMismatch": "The two passwords are not the same.",
+  "errorWrongLogin": "The email or password is not right. If you have not set a password yet, tap “Forgot password?”.",
+  "errorAccountExists": "This email already has an account. Log in, or tap “Forgot password?” to set a password.",
+  "errorEmailNotConfirmed": "Open the email we sent you and tap its link once, then log in.",
+  "errorTooManyEmails": "Too many emails were sent. Wait an hour, then try again.",
+  "errorTooManyTries": "Too many tries. Wait a few minutes, then try again.",
+  "errorSamePassword": "This is already your password. Choose a different one.",
+  "errorNoConnection": "Check your internet connection and try again.",
+  "passwordLinkSent": "We sent an email to {email}. Open it on this device, tap the link and choose your password.",
+  "@passwordLinkSent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmEmailSent": "We sent an email to {email}. Tap its link once to finish, then log in with your password.",
+  "@confirmEmailSent": {
     "placeholders": {
       "email": {
         "type": "String"
@@ -22,18 +57,7 @@
     }
   },
   "codeLabel": "6-digit code",
-  "signInLinkFailed": "This sign-in link did not work. It may have expired, been used already, or been asked for in another browser. Ask for a new one below.",
-  "signInCodeSentWeb": "We sent an email to {email}. Open the link in it in this same browser to sign in. If the email has a 6-digit code instead, enter it below.",
-  "@signInCodeSentWeb": {
-    "placeholders": {
-      "email": {
-        "type": "String"
-      }
-    }
-  },
-  "signInVerify": "Sign in",
-  "signInResend": "Send the email again",
-  "signInUseOtherEmail": "Use a different email",
+  "signInLinkFailed": "This link did not work. It may have expired, been used already, or been asked for in another browser. Log in with your password, or tap “Forgot password?” for a new link.",
   "errorInvalidEmail": "Enter a valid email address.",
   "errorInvalidCode": "Enter the 6-digit code.",
   "mfaTitle": "Two-step verification",
@@ -85,7 +109,7 @@
   "inviteTitle": "Add user",
   "inviteName": "Name (optional)",
   "inviteSubmit": "Add",
-  "inviteDone": "{email} can now sign in with Google or an email code.",
+  "inviteDone": "{email} is added. They tap “Forgot password?” on the login screen to set their password.",
   "@inviteDone": {
     "placeholders": {
       "email": {

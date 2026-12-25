@@ -55,7 +55,7 @@ void showMessage(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// Six-digit code check used by email sign-in and the authenticator.
+/// Six-digit code check used by the authenticator.
 bool isSixDigitCode(String value) => RegExp(r'^\d{6}$').hasMatch(value.trim());
 
 final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');

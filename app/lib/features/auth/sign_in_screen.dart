@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,10 +6,13 @@ import '../../core/auth/auth_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../../shared/ui.dart';
+import 'password_field.dart';
 import 'status_screens.dart';
 
-/// Sign in with Google, or by email: a link that opens the app, or a 6-digit
-/// code when the email template sends one.
+enum _Mode { logIn, create, forgot }
+
+/// Log in with email and password, create an account, or ask for a link to
+/// set a new password.
 class SignInScreen extends ConsumerStatefulWidget {
   const SignInScreen({super.key});
 
@@ -20,70 +22,84 @@ class SignInScreen extends ConsumerStatefulWidget {
 
 class _SignInScreenState extends ConsumerState<SignInScreen> {
   final _email = TextEditingController();
-  final _code = TextEditingController();
-  String? _codeSentTo;
+  final _password = TextEditingController();
+  _Mode _mode = _Mode.logIn;
   bool _busy = false;
   String? _error;
+
+  /// Good news to show above the form, such as "we sent an email".
+  String? _notice;
 
   @override
   void dispose() {
     _email.dispose();
-    _code.dispose();
+    _password.dispose();
     super.dispose();
   }
 
-  Future<void> _run(Future<void> Function() action) async {
+  void _show(_Mode mode, {String? notice}) => setState(() {
+    _mode = mode;
+    _error = null;
+    _notice = notice;
+    _password.clear();
+  });
+
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
+    final email = _email.text.trim().toLowerCase();
+    final password = _password.text;
+    final problem = switch (_mode) {
+      _ when !isValidEmail(email) => l10n.errorInvalidEmail,
+      _Mode.logIn when password.isEmpty => l10n.errorPasswordRequired,
+      _Mode.create when password.length < minPasswordLength =>
+        l10n.errorPasswordShort,
+      _ => null,
+    };
     setState(() {
-      _busy = true;
-      _error = null;
+      _error = problem;
+      _notice = null;
+      _busy = problem == null;
     });
+    if (problem != null) return;
+
+    final repo = ref.read(authRepositoryProvider);
     try {
-      await action();
+      switch (_mode) {
+        // Once signed in, the router leaves this screen.
+        case _Mode.logIn:
+          await repo.logIn(email: email, password: password);
+          TextInput.finishAutofillContext();
+        case _Mode.create:
+          final signedIn = await repo.createAccount(
+            email: email,
+            password: password,
+          );
+          TextInput.finishAutofillContext();
+          if (!signedIn && mounted) {
+            _show(_Mode.logIn, notice: l10n.confirmEmailSent(email));
+          }
+        case _Mode.forgot:
+          await repo.sendPasswordLink(email);
+          if (mounted) {
+            _show(_Mode.logIn, notice: l10n.passwordLinkSent(email));
+          }
+      }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = authErrorText(l10n, e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  Future<void> _sendCode() async {
-    final l10n = AppLocalizations.of(context);
-    final email = _email.text.trim().toLowerCase();
-    if (!isValidEmail(email)) {
-      setState(() => _error = l10n.errorInvalidEmail);
-      return;
-    }
-    await _run(() async {
-      await ref.read(authRepositoryProvider).sendEmailCode(email);
-      if (mounted) {
-        setState(() {
-          _codeSentTo = email;
-          _code.clear();
-        });
-      }
-    });
-  }
-
-  Future<void> _verify() async {
-    final l10n = AppLocalizations.of(context);
-    final email = _codeSentTo;
-    if (email == null) return;
-    if (!isSixDigitCode(_code.text)) {
-      setState(() => _error = l10n.errorInvalidCode);
-      return;
-    }
-    await _run(
-      () => ref
-          .read(authRepositoryProvider)
-          .verifyEmailCode(email: email, code: _code.text.trim()),
-    );
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final sentTo = _codeSentTo;
+    final (subtitle, button) = switch (_mode) {
+      _Mode.logIn => (l10n.signInSubtitle, l10n.logIn),
+      _Mode.create => (l10n.createAccountSubtitle, l10n.createAccount),
+      _Mode.forgot => (l10n.forgotPasswordTitle, l10n.forgotPasswordSend),
+    };
 
     return Scaffold(
       body: SafeArea(
@@ -92,123 +108,113 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Center(child: BrandMark()),
-                  const SizedBox(height: 16),
-                  Text(
-                    l10n.appTitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.signInSubtitle,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                  const SizedBox(height: 32),
-                  if (_error != null) ...[
-                    FormError(_error!, key: const Key('sign-in-error')),
+              child: AutofillGroup(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(child: BrandMark()),
                     const SizedBox(height: 16),
-                  ] else if (sentTo == null &&
-                      ref.watch(signInLinkFailedProvider)) ...[
-                    FormError(
-                      l10n.signInLinkFailed,
-                      key: const Key('sign-in-link-failed'),
+                    Text(
+                      l10n.appTitle,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineMedium,
                     ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (sentTo == null) ...[
-                    FilledButton.icon(
-                      key: const Key('google'),
-                      onPressed: _busy
-                          ? null
-                          : () => _run(
-                              ref.read(authRepositoryProvider).signInWithGoogle,
-                            ),
-                      icon: const Icon(Icons.account_circle_outlined),
-                      label: Text(l10n.signInWithGoogle),
+                    const SizedBox(height: 8),
+                    Text(
+                      subtitle,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyLarge,
                     ),
-                    const SizedBox(height: 24),
-                    Row(
-                      children: [
-                        const Expanded(child: Divider()),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Text(
-                            l10n.signInOr,
-                            style: theme.textTheme.bodySmall,
-                          ),
+                    const SizedBox(height: 32),
+                    if (_error != null) ...[
+                      FormError(_error!, key: const Key('sign-in-error')),
+                      const SizedBox(height: 16),
+                    ] else if (_notice != null) ...[
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _notice!,
+                          key: const Key('sign-in-notice'),
+                          style: theme.textTheme.bodyLarge,
                         ),
-                        const Expanded(child: Divider()),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
+                      ),
+                      const SizedBox(height: 24),
+                    ] else if (_mode == _Mode.logIn &&
+                        ref.watch(signInLinkFailedProvider)) ...[
+                      FormError(
+                        l10n.signInLinkFailed,
+                        key: const Key('sign-in-link-failed'),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    if (_mode == _Mode.forgot) ...[
+                      Text(l10n.forgotPasswordHelp),
+                      const SizedBox(height: 16),
+                    ],
                     TextField(
                       key: const Key('email'),
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      textInputAction: TextInputAction.send,
-                      onSubmitted: (_) => _busy ? null : _sendCode(),
+                      autocorrect: false,
+                      autofillHints: const [
+                        AutofillHints.username,
+                        AutofillHints.email,
+                      ],
+                      textInputAction: _mode == _Mode.forgot
+                          ? TextInputAction.send
+                          : TextInputAction.next,
+                      onSubmitted: _mode == _Mode.forgot && !_busy
+                          ? (_) => _submit()
+                          : null,
                       decoration: InputDecoration(
                         labelText: l10n.signInEmailLabel,
                       ),
                     ),
                     const SizedBox(height: 16),
-                    OutlinedButton(
-                      key: const Key('send-code'),
-                      onPressed: _busy ? null : _sendCode,
-                      child: _busy
-                          ? const ButtonSpinner()
-                          : Text(l10n.signInSendCode),
-                    ),
-                  ] else ...[
-                    Text(
-                      kIsWeb
-                          ? l10n.signInCodeSentWeb(sentTo)
-                          : l10n.signInCodeSent(sentTo),
-                    ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      key: const Key('code'),
-                      controller: _code,
-                      keyboardType: TextInputType.number,
-                      autofillHints: const [AutofillHints.oneTimeCode],
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(6),
-                      ],
-                      textInputAction: TextInputAction.done,
-                      onSubmitted: (_) => _busy ? null : _verify(),
-                      decoration: InputDecoration(labelText: l10n.codeLabel),
-                    ),
-                    const SizedBox(height: 16),
+                    if (_mode != _Mode.forgot) ...[
+                      PasswordField(
+                        key: const Key('password'),
+                        controller: _password,
+                        label: l10n.signInPasswordLabel,
+                        helper: _mode == _Mode.create
+                            ? l10n.passwordHint
+                            : null,
+                        isNew: _mode == _Mode.create,
+                        onSubmitted: _busy ? null : _submit,
+                      ),
+                      if (_mode == _Mode.logIn)
+                        Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: TextButton(
+                            key: const Key('forgot-password'),
+                            onPressed: _busy ? null : () => _show(_Mode.forgot),
+                            child: Text(l10n.forgotPassword),
+                          ),
+                        )
+                      else
+                        const SizedBox(height: 16),
+                    ],
                     FilledButton(
-                      key: const Key('verify'),
-                      onPressed: _busy ? null : _verify,
-                      child: _busy
-                          ? const ButtonSpinner()
-                          : Text(l10n.signInVerify),
+                      key: const Key('submit'),
+                      onPressed: _busy ? null : _submit,
+                      child: _busy ? const ButtonSpinner() : Text(button),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 16),
                     TextButton(
-                      onPressed: _busy ? null : _sendCode,
-                      child: Text(l10n.signInResend),
-                    ),
-                    TextButton(
+                      key: const Key('switch-mode'),
                       onPressed: _busy
                           ? null
-                          : () => setState(() {
-                              _codeSentTo = null;
-                              _error = null;
-                            }),
-                      child: Text(l10n.signInUseOtherEmail),
+                          : () => _show(
+                              _mode == _Mode.logIn ? _Mode.create : _Mode.logIn,
+                            ),
+                      child: Text(switch (_mode) {
+                        _Mode.logIn => l10n.signInNoAccount,
+                        _Mode.create => l10n.signInHaveAccount,
+                        _Mode.forgot => l10n.backToLogIn,
+                      }),
                     ),
                   ],
-                ],
+                ),
               ),
             ),
           ),

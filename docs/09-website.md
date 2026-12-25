@@ -14,7 +14,7 @@ Its address on GitHub Pages is `https://ravi-cybercom.github.io/loyabhagat/`.
    higher); on the free plan the repository has to be public.
 2. **Sign-in address:** Supabase → Authentication → URL Configuration →
    Redirect URLs: add `https://ravi-cybercom.github.io/loyabhagat/`. Without
-   it, sign-in links do not come back to the website.
+   it, "Forgot password?" links do not come back to the website.
 3. **Server function and tables:** run **Actions → Deploy Supabase**. The
    server function must be the version that answers browsers
    (`admin-users/cors.ts`); with an older one, adding or switching off users,
@@ -36,7 +36,7 @@ on a shared computer.
 
 | On the website | Why |
 |---|---|
-| The emailed sign-in link must be opened in the same browser that asked for it | It is tied to that browser for safety |
+| The "Forgot password?" link must be opened in the same browser that asked for it | It is tied to that browser for safety |
 | First-time two-step setup shows a QR code | The authenticator app is on the phone, not the computer |
 | "Navigate" on the map opens openstreetmap.org | Browsers cannot open the phone's map app |
 | "Take photo" may open a file chooser on a computer | It depends on the browser |

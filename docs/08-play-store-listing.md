@@ -53,8 +53,7 @@ English:
 > - Every change is kept in an activity log.
 >
 > **Privacy first**
-> - Sign in with Google or a one-time email code. There are no passwords to
->   remember or leak.
+> - Sign in with your email and password.
 > - Administrators must use two-step verification.
 > - Photographs are stored privately, and access is checked on the server
 >   for every request.
@@ -84,7 +83,7 @@ Gujarati:
 > - દરેક ફેરફાર પ્રવૃત્તિ નોંધમાં રહે છે.
 >
 > **ગોપનીયતા પહેલાં**
-> - Google અથવા ઈમેલ પર આવતા એક વખતના કોડથી પ્રવેશ કરો; કોઈ પાસવર્ડ નથી.
+> - તમારા ઈમેલ અને પાસવર્ડથી પ્રવેશ કરો.
 > - વ્યવસ્થાપકો માટે બે-પગલાંની ચકાસણી ફરજિયાત છે.
 > - ફોટા ખાનગી રીતે રાખવામાં આવે છે અને દરેક વિનંતી વખતે સર્વર પર
 >   પરવાનગી તપાસાય છે.
@@ -115,12 +114,12 @@ Gujarati:
 
 **App access for reviewers.** Google's reviewers must be able to sign in.
 Without an approved account they only reach the registration screen. The
-simplest way is a dedicated reviewer Google account, for example
+simplest way is a dedicated reviewer account, for example
 [reviewer address], approved in the app with the Viewer role and a sample
 region that holds only made-up devotees. Put that account and these steps in
 Play Console under App access:
 
-> Sign in with Google using the account given. The account has read-only
+> Log in with the email and password given. The account has read-only
 > access to a demo region with sample data.
 
 ### Content rating questionnaire (IARC)
@@ -137,7 +136,7 @@ location sharing.
 The form asks what data leaves the phone. The answers below match what the
 app does today (checked against the code on 18 December 2026). Data handled
 by service providers on the sansthan's behalf (Supabase, the email service,
-Google sign-in, OpenFreeMap, Esri, EOX) does not count as "shared" in Google's terms.
+OpenFreeMap, Esri, EOX) does not count as "shared" in Google's terms.
 
 **Overview answers**
 

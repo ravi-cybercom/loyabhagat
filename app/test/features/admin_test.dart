@@ -59,7 +59,7 @@ void main() {
     await tester.tap(find.byKey(const Key('invite-submit')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['invite:new@example.org:editor']);
-    expect(find.textContaining('can now sign in'), findsOneWidget);
+    expect(find.textContaining('is added'), findsOneWidget);
   });
 
   testWidgets('change roles and turn an account off', (tester) async {

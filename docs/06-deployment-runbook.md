@@ -32,7 +32,7 @@ the sansthan's name, so a person from the sansthan does them.
      ```
 4. Re-run the workflow (or `supabase db push`) after every new migration.
 5. Set up sign-in exactly as in [05 · Sign-in setup](05-sign-in-setup.md):
-   email codes (with an SMTP service for real users), Google, the app
+   email and password (with an SMTP service for real users), the app
    redirect URL, and the first admin with `core.bootstrap_admin`.
 6. Check the storage buckets exist and are **private**: `devotee-photos`,
    `sant-photos`, `imports` (Storage in the dashboard). The migrations create
