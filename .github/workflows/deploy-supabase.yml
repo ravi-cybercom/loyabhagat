@@ -17,6 +17,10 @@ on:
         description: Only list the migrations that would be applied
         type: boolean
         default: false
+      deploy_function:
+        description: Also deploy the admin-users server function
+        type: boolean
+        default: true
 
 concurrency:
   group: deploy-supabase
@@ -60,7 +64,7 @@ jobs:
         if: ${{ !inputs.dry_run }}
         run: supabase db push --remote --password "$SUPABASE_DB_PASSWORD"
       - name: Deploy the admin-users function
-        if: ${{ !inputs.dry_run }}
+        if: ${{ !inputs.dry_run && inputs.deploy_function }}
         run: supabase functions deploy admin-users
       - name: List applied migrations
         run: supabase migration list --remote --password "$SUPABASE_DB_PASSWORD"
