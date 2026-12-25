@@ -4,131 +4,47 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../core/devotee/devotee_models.dart';
 import '../../core/family/family_models.dart';
-import '../../core/family/family_plan.dart';
 import '../../core/family/family_providers.dart';
+import '../../core/family/relative_draft.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../geography/geo_widgets.dart' show languageOf;
-import 'devotee_family_section.dart' show FamilyPickerDialog;
 import 'family_widgets.dart';
 import '../../shared/ui.dart';
 
-/// What the add-devotee form has collected about the family. The form owns
-/// it; [RelativesEditor] shows and changes it.
-class FamilyEntry extends ChangeNotifier {
-  FamilyEntry({required this.surname, required this.surnameGu}) {
-    surname.addListener(_followSurname);
-    _followSurname();
-  }
-
-  /// The form's own surname fields: a new family is named after them.
-  final TextEditingController surname;
-  final TextEditingController surnameGu;
-
-  final newName = TextEditingController();
+/// The relatives entered on the add-devotee form. The form owns it;
+/// [RelativesEditor] shows and changes it.
+class RelativesEntry extends ChangeNotifier {
   final relatives = <RelativeDraft>[];
-  bool linkRelatives = true;
-  String membershipType = 'birth';
 
-  /// A family searched for by hand, offered beside the relatives' own.
-  FamilySummary? searched;
+  /// Whether the user wants the relatives linked to each other as well.
+  bool link = true;
 
-  /// The user's own choice; null follows the relatives. [_newFamily] starts
-  /// a new one.
-  String? _choice;
-  bool _nameEdited = false;
-  static const _newFamily = '';
-
-  void _followSurname() {
-    if (_nameEdited) return;
-    final s = surname.text.trim();
-    // Stored in the English name field, so not translated.
-    newName.text = s.isEmpty ? '' : '$s family';
-  }
-
-  void nameEdited() => _nameEdited = true;
+  bool get linkTogether => link && canLinkTogether(relatives);
 
   void update(VoidCallback change) {
     change();
     notifyListeners();
   }
-
-  /// The families on offer, by id.
-  Map<String, String> options(String lang) => {
-    for (final r in relatives)
-      for (final m in r.families) m.familyId: m.name(lang),
-    if (searched != null) searched!.id: searched!.displayName(lang),
-  };
-
-  void choose(String id) => update(() => _choice = id);
-
-  void chooseSearched(FamilySummary f) => update(() {
-    searched = f;
-    _choice = f.id;
-  });
-
-  void clearSearched() => update(() {
-    if (_choice == searched?.id) _choice = null;
-    searched = null;
-  });
-
-  /// The family to join, or [_newFamily].
-  String selected(String? gender) {
-    final c = _choice;
-    if (c == _newFamily || (c != null && options('en').containsKey(c))) {
-      return c!;
-    }
-    return suggestedFamily(relatives, gender)?.familyId ??
-        searched?.id ??
-        _newFamily;
-  }
-
-  /// The name of the family everyone is saved in.
-  String familyName(String? gender, String lang) {
-    final id = selected(gender);
-    return options(lang)[id] ?? newName.text.trim();
-  }
-
-  bool isNew(String? gender) => selected(gender) == _newFamily;
-
-  /// The plan to save, or null when no family was entered.
-  FamilyPlan? plan(String? gender) {
-    if (relatives.isEmpty && searched == null) return null;
-    final id = selected(gender);
-    final gu = surnameGu.text.trim();
-    return FamilyPlan(
-      familyId: id == _newFamily ? null : id,
-      newFamilyName: id == _newFamily ? newName.text.trim() : null,
-      newFamilyNameGu: id == _newFamily && !_nameEdited && gu.isNotEmpty
-          ? '$gu પરિવાર'
-          : null,
-      membershipType: relatives.isEmpty ? membershipType : null,
-      linkRelatives: linkRelatives && canLinkTogether(relatives),
-      relatives: List.of(relatives),
-    );
-  }
-
-  @override
-  void dispose() {
-    surname.removeListener(_followSurname);
-    newName.dispose();
-    super.dispose();
-  }
 }
 
-/// The family part of the add-devotee form: buttons for the close relatives,
-/// the people entered so far, and the family everyone is saved in.
+/// The relatives part of the add-devotee form: buttons for the close
+/// relatives, and the people entered so far.
 class RelativesEditor extends ConsumerWidget {
   const RelativesEditor({
     required this.entry,
     required this.gender,
+    required this.surname,
     required this.fatherName,
     super.key,
   });
 
-  final FamilyEntry entry;
+  final RelativesEntry entry;
 
   /// The new devotee's gender, once chosen.
   final String? gender;
+
+  /// The form's surname field: a new relative starts with the same one.
+  final TextEditingController surname;
 
   /// The form's father's name field, to start a new father from.
   final TextEditingController fatherName;
@@ -144,7 +60,7 @@ class RelativesEditor extends ConsumerWidget {
         typeCode: code,
         initial: existing,
         devoteeGender: gender,
-        surname: entry.surname.text.trim(),
+        surname: surname.text.trim(),
         fatherName: fatherName.text.trim(),
         takenIds: {
           for (final r in entry.relatives)
@@ -164,14 +80,6 @@ class RelativesEditor extends ConsumerWidget {
     if (saved.type.code == 'father' && fatherName.text.trim().isEmpty) {
       fatherName.text = saved.name;
     }
-  }
-
-  Future<void> _search(BuildContext context) async {
-    final f = await showDialog<FamilySummary>(
-      context: context,
-      builder: (_) => const FamilyPickerDialog(),
-    );
-    if (f != null) entry.chooseSearched(f);
   }
 
   @override
@@ -208,45 +116,15 @@ class RelativesEditor extends ConsumerWidget {
             AsyncValue(:final error?) => Text('$error'),
             _ => const LinearProgressIndicator(),
           },
-          if (entry.relatives.isNotEmpty)
-            ..._familyChoice(context, l10n, lang)
-          else if (entry.searched case final f?) ...[
-            Card(
-              child: ListTile(
-                key: const Key('family-chosen'),
-                leading: const Icon(Icons.family_restroom_outlined),
-                title: Text(f.displayName(lang)),
-                subtitle: Text(f.code),
-                trailing: IconButton(
-                  tooltip: l10n.remove,
-                  icon: const Icon(Icons.close),
-                  onPressed: entry.clearSearched,
-                ),
-              ),
-            ),
-            DropdownButtonFormField<String>(
-              key: const Key('family-belongs'),
-              initialValue: entry.membershipType,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l10n.familyMembershipType),
-              items: [
-                for (final t in ['birth', 'marriage', 'adoption', 'other'])
-                  DropdownMenuItem(
-                    value: t,
-                    child: Text(membershipTypeLabel(l10n, t)),
-                  ),
-              ],
-              onChanged: (v) => entry.update(() => entry.membershipType = v!),
-            ),
-          ] else
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                key: const Key('family-choose-existing'),
-                icon: const Icon(Icons.family_restroom_outlined),
-                label: Text(l10n.familyChooseExisting),
-                onPressed: () => _search(context),
-              ),
+          if (canLinkTogether(entry.relatives))
+            CheckboxListTile(
+              key: const Key('link-relatives'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: entry.link,
+              title: Text(l10n.familyLinkRelatives),
+              subtitle: Text(l10n.familyLinkRelativesHelp),
+              onChanged: (v) => entry.update(() => entry.link = v!),
             ),
         ],
       ),
@@ -260,15 +138,7 @@ class RelativesEditor extends ConsumerWidget {
     int i,
     RelativeDraft r,
   ) {
-    final own = r.mainFamily;
-    final target = entry.selected(gender);
-    final status = r.existing == null
-        ? l10n.relativeNotRecorded
-        : own == null
-        ? r.existing!.code
-        : r.families.any((m) => m.familyId == target)
-        ? '${r.existing!.code}, ${own.name(lang)}'
-        : l10n.relativeStaysIn(own.name(lang));
+    final status = r.existing?.code ?? l10n.relativeNotRecorded;
     return ListTile(
       key: Key('relative-row-$i'),
       leading: PersonAvatar(name: r.name),
@@ -326,66 +196,6 @@ class RelativesEditor extends ConsumerWidget {
       ],
     );
   }
-
-  List<Widget> _familyChoice(
-    BuildContext context,
-    AppLocalizations l10n,
-    String lang,
-  ) => [
-    InputDecorator(
-      decoration: InputDecoration(labelText: l10n.familySaveIn),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          key: const Key('family-choice'),
-          value: entry.selected(gender),
-          isExpanded: true,
-          isDense: true,
-          items: [
-            DropdownMenuItem(
-              value: FamilyEntry._newFamily,
-              child: Text(l10n.familySaveNew),
-            ),
-            for (final o in entry.options(lang).entries)
-              DropdownMenuItem(value: o.key, child: Text(o.value)),
-          ],
-          onChanged: (v) => entry.choose(v!),
-        ),
-      ),
-    ),
-    if (entry.isNew(gender))
-      TextFormField(
-        key: const Key('new-family-name'),
-        controller: entry.newName,
-        textCapitalization: TextCapitalization.words,
-        maxLength: 120,
-        decoration: InputDecoration(
-          labelText: l10n.familyName,
-          counterText: '',
-        ),
-        validator: (v) =>
-            (v ?? '').trim().isEmpty ? l10n.familyNameRequired : null,
-        onChanged: (_) => entry.nameEdited(),
-      ),
-    Align(
-      alignment: Alignment.centerLeft,
-      child: TextButton.icon(
-        key: const Key('family-choose-other'),
-        icon: const Icon(Icons.search),
-        label: Text(l10n.familyOtherExisting),
-        onPressed: () => _search(context),
-      ),
-    ),
-    if (canLinkTogether(entry.relatives))
-      CheckboxListTile(
-        key: const Key('family-link-relatives'),
-        contentPadding: EdgeInsets.zero,
-        controlAffinity: ListTileControlAffinity.leading,
-        value: entry.linkRelatives,
-        title: Text(l10n.familyLinkRelatives),
-        subtitle: Text(l10n.familyLinkRelativesHelp),
-        onChanged: (v) => entry.update(() => entry.linkRelatives = v!),
-      ),
-  ];
 }
 
 /// Enters one relative of a devotee who is being added: a new person, or
@@ -434,7 +244,6 @@ class _RelativeEntryDialogState extends ConsumerState<RelativeEntryDialog> {
   );
   late String? _gender = _start?.gender;
   late DateTime? _dob = _start?.dateOfBirth;
-  bool _busy = false;
   String? _error;
 
   /// "Ramesh Patel" typed as the father's name starts the father off.
@@ -450,7 +259,7 @@ class _RelativeEntryDialogState extends ConsumerState<RelativeEntryDialog> {
     super.dispose();
   }
 
-  Future<void> _save(List<RelationshipType> types) async {
+  void _save(List<RelationshipType> types) {
     final l10n = AppLocalizations.of(context);
     final fieldsOk = _formKey.currentState!.validate();
     final type = types.where((t) => t.code == _code).firstOrNull;
@@ -503,28 +312,7 @@ class _RelativeEntryDialogState extends ConsumerState<RelativeEntryDialog> {
       setState(() => _error = l10n.relativeGenderMismatch(who.fullName));
       return;
     }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final family = await ref
-          .read(familyRepositoryProvider)
-          .devoteeFamily(who.id);
-      if (!mounted) return;
-      Navigator.pop(
-        context,
-        RelativeDraft.existing(
-          type,
-          who,
-          families: family.currentFamilies.toList(),
-        ),
-      );
-    } catch (e) {
-      if (mounted) setState(() => _error = '$e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    Navigator.pop(context, RelativeDraft.existing(type, who));
   }
 
   @override
@@ -668,7 +456,6 @@ class _RelativeEntryDialogState extends ConsumerState<RelativeEntryDialog> {
                     onChanged: (v) => setState(() => _dob = v),
                   ),
                 ],
-                if (_busy) const LinearProgressIndicator(),
                 if (_error != null)
                   FormError(_error!, key: const Key('relative-entry-error')),
               ],
@@ -678,12 +465,12 @@ class _RelativeEntryDialogState extends ConsumerState<RelativeEntryDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context),
+          onPressed: () => Navigator.pop(context),
           child: Text(l10n.cancel),
         ),
         FilledButton(
           key: const Key('relative-entry-save'),
-          onPressed: _busy ? null : () => _save(types),
+          onPressed: () => _save(types),
           child: Text(widget.initial == null ? l10n.add : l10n.save),
         ),
       ],

@@ -35,8 +35,8 @@ const bloodGroupCodes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 const _unset = Object();
 
 /// Every filter the devotee list can apply. Values inside one filter are
-/// alternatives; different filters must all hold. [placeName] and
-/// [familyName] are for showing only and are never sent.
+/// alternatives; different filters must all hold. [placeName] is
+/// for showing only and is never sent.
 class DevoteeFilters {
   const DevoteeFilters({
     this.query = '',
@@ -56,8 +56,6 @@ class DevoteeFilters {
     this.sevaTypeIds = const {},
     this.categoryIds = const {},
     this.association = const {},
-    this.familyId,
-    this.familyName,
     this.ownership = const {},
     this.outsideHomeCity,
   });
@@ -83,7 +81,6 @@ class DevoteeFilters {
       sevaTypeIds: set('seva_type_ids'),
       categoryIds: set('category_ids'),
       association: set('association'),
-      familyId: j['family_id'] as String?,
       ownership: set('ownership'),
       outsideHomeCity: j['outside_home_city'] as bool?,
     );
@@ -106,8 +103,6 @@ class DevoteeFilters {
   final Set<String> sevaTypeIds;
   final Set<String> categoryIds;
   final Set<String> association;
-  final String? familyId;
-  final String? familyName;
 
   /// Home ownership of the current residential address (M13).
   final Set<String> ownership;
@@ -140,7 +135,6 @@ class DevoteeFilters {
       if (sevaTypeIds.isNotEmpty) 'seva_type_ids': sorted(sevaTypeIds),
       if (categoryIds.isNotEmpty) 'category_ids': sorted(categoryIds),
       if (association.isNotEmpty) 'association': sorted(association),
-      'family_id': ?familyId,
       if (!forMap && ownership.isNotEmpty) 'ownership': sorted(ownership),
       if (!forMap) 'outside_home_city': ?outsideHomeCity,
     };
@@ -162,7 +156,6 @@ class DevoteeFilters {
     sevaTypeIds.isNotEmpty,
     categoryIds.isNotEmpty,
     association.isNotEmpty,
-    familyId != null,
     ownership.isNotEmpty,
     outsideHomeCity != null,
   ].where((x) => x).length;
@@ -190,8 +183,6 @@ class DevoteeFilters {
     Set<String>? sevaTypeIds,
     Set<String>? categoryIds,
     Set<String>? association,
-    Object? familyId = _unset,
-    Object? familyName = _unset,
     Set<String>? ownership,
     Object? outsideHomeCity = _unset,
   }) => DevoteeFilters(
@@ -216,10 +207,6 @@ class DevoteeFilters {
     sevaTypeIds: sevaTypeIds ?? this.sevaTypeIds,
     categoryIds: categoryIds ?? this.categoryIds,
     association: association ?? this.association,
-    familyId: identical(familyId, _unset) ? this.familyId : familyId as String?,
-    familyName: identical(familyName, _unset)
-        ? this.familyName
-        : familyName as String?,
     ownership: ownership ?? this.ownership,
     outsideHomeCity: identical(outsideHomeCity, _unset)
         ? this.outsideHomeCity

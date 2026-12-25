@@ -86,9 +86,6 @@ MyProfile _profile() => MyProfile.fromJson({
       'full_address': '12 Shanti Nagar',
     },
   ],
-  'families': [
-    {'id': 'f1', 'family_code': 'FAM-00001', 'name': 'Patel family'},
-  ],
 });
 
 MatchRow _match(String id, String name, {List<String> reasons = const []}) =>
@@ -377,9 +374,6 @@ void main() {
               'relationship': {'code': 'father', 'label_en': 'Father'},
             },
           ],
-          'families': [
-            {'id': 'f1', 'family_code': 'FAM-00001', 'name': 'Patel family'},
-          ],
           'pending_links': [
             {
               'id': 'cr-9',
@@ -430,7 +424,7 @@ void main() {
     ) async {
       final requests = FakeRequestRepository(
         profile: _profile(),
-        family: const MyFamily(relatives: [], families: [], pendingLinks: []),
+        family: const MyFamily(relatives: [], pendingLinks: []),
       );
       await pumpSignedIn(
         tester,

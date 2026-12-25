@@ -104,7 +104,7 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
   late final List<_ContactRow> _contacts = _start.contacts.isEmpty
       ? [_ContactRow(primary: true)]
       : [for (final c in _start.contacts) _ContactRow.from(c)];
-  late final _family = FamilyEntry(surname: _surname, surnameGu: _surnameGu)
+  late final _relatives = RelativesEntry()
     ..addListener(() {
       if (mounted && !_unsaved) setState(() => _unsaved = true);
     });
@@ -121,8 +121,7 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
 
   @override
   void dispose() {
-    // Before the surname field it listens to.
-    _family.dispose();
+    _relatives.dispose();
     for (final c in [
       _first,
       _middle,
@@ -186,7 +185,7 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
   }
 
   /// Adding relatives needs the family permissions as well.
-  bool get _canAddFamily {
+  bool get _canAddRelatives {
     final p = ref.watch(permissionsProvider);
     return _isNew &&
         p.has(Permission.familyRead) &&
@@ -213,7 +212,7 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
       setState(() => _error = l10n.devoteeBranchRequired);
       return;
     }
-    if (_family.relatives.any(
+    if (_relatives.relatives.any(
       (r) => r.type.kind == 'spouse' && r.type.fromGender == _gender,
     )) {
       setState(() => _error = l10n.relativeSpouseGender);
@@ -249,23 +248,19 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
     final repo = ref.read(devoteeRepositoryProvider);
     try {
       if (_isNew) {
-        final plan = _family.plan(_gender);
-        final id = plan == null
+        final relatives = _relatives.relatives;
+        final id = relatives.isEmpty
             ? await repo.create(draft)
             : await ref
                   .read(familyRepositoryProvider)
-                  .createDevoteeWithFamily(draft, plan);
+                  .createDevoteeWithRelatives(
+                    draft,
+                    relatives,
+                    linkTogether: _relatives.linkTogether,
+                  );
         if (!mounted) return;
         _unsaved = false;
-        if (plan == null) {
-          showMessage(context, l10n.saved);
-        } else {
-          ref
-            ..invalidate(familyListProvider)
-            ..invalidate(familyPagesProvider);
-          final name = _family.familyName(_gender, languageOf(context));
-          showMessage(context, l10n.devoteeSavedInFamily(name));
-        }
+        showMessage(context, l10n.saved);
         context.pushReplacement('/devotees/$id');
       } else {
         await repo.update(widget.existing!.id, draft);
@@ -463,11 +458,12 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
                   _Heading(l10n.devoteeBranch),
                   _branchPicker(l10n),
                 ],
-                if (_canAddFamily) ...[
-                  _Heading(l10n.devoteeFamilyTitle),
+                if (_canAddRelatives) ...[
+                  _Heading(l10n.devoteeRelatives),
                   RelativesEditor(
-                    entry: _family,
+                    entry: _relatives,
                     gender: _gender,
+                    surname: _surname,
                     fatherName: _father,
                   ),
                 ],

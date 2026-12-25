@@ -25,7 +25,7 @@ import '../../shared/ui.dart';
 import '../../shared/async_view.dart';
 
 /// Devotees tab (DEV-01): search within the user's areas by name, code,
-/// phone, email or family, with the filters of DEV-02 and saved filters.
+/// phone or email, with the filters of DEV-02 and saved filters.
 ///
 /// The dashboard (DASH-03) opens it with [initialFilters] and a [title] that
 /// says which count was tapped.
@@ -464,12 +464,6 @@ class _Filters extends ConsumerWidget {
           'outside',
           f.outsideHomeCity! ? l10n.searchOutsideYes : l10n.searchOutsideNo,
           f.copyWith(outsideHomeCity: null),
-        ),
-      if (f.familyId != null)
-        (
-          'family',
-          f.familyName ?? l10n.searchFamily,
-          f.copyWith(familyId: null, familyName: null),
         ),
     ];
 

@@ -36,27 +36,15 @@ Future<void> _scrollTo(WidgetTester tester, Finder target) async {
   await tester.pumpAndSettle();
 }
 
-/// The Patel family: Ramesh (head), Kokila and their daughter Priya, and
-/// Mohan (Ramesh's father) who lives outside the user's areas.
+/// Ramesh, his wife Kokila, their daughter Priya, and Mohan (Ramesh's father)
+/// who lives outside the user's areas.
 FakeFamilyRepository _patels({bool canManage = true}) {
   final f = FakeFamilyRepository()..canManage = canManage;
   f
-    ..person('1', 'Ramesh Patel', address: '12 Shanti Nagar')
+    ..person('1', 'Ramesh Patel')
     ..person('2', 'Kokila Patel', gender: 'female')
-    ..person(
-      '3',
-      'Priya Patel',
-      gender: 'female',
-      address: '4 Station Road',
-      previousAddress: '12 Shanti Nagar',
-    )
+    ..person('3', 'Priya Patel', gender: 'female')
     ..person('4', 'Mohan Patel', inScope: false, branch: 'London Branch')
-    ..addFamily(
-      'Patel family',
-      id: 'f1',
-      headId: '1',
-      members: ['1', '2', '3', '4'],
-    )
     ..relate('2', 'wife', '1')
     ..relate('3', 'daughter', '1')
     ..relate('4', 'father', '1')
@@ -91,151 +79,7 @@ Future<void> _openProfile(
 }
 
 void main() {
-  testWidgets('lists families and searches them', (tester) async {
-    final family = _patels()..addFamily('Shah family', id: 'f2');
-    await pumpSignedIn(tester, _reader, family: family);
-    await tester.tap(find.text('Families'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Patel family'), findsOneWidget);
-    expect(find.text('Shah family'), findsOneWidget);
-    expect(find.textContaining('Head: Ramesh Patel'), findsOneWidget);
-    // Readers cannot add families.
-    expect(find.byKey(const Key('family-add')), findsNothing);
-
-    await tester.enterText(find.byKey(const Key('families-search')), 'shah');
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
-    expect(find.text('Patel family'), findsNothing);
-    expect(find.text('Shah family'), findsOneWidget);
-  });
-
-  testWidgets('an editor adds a family and lands on it', (tester) async {
-    final family = FakeFamilyRepository()..canManage = true;
-    await pumpSignedIn(tester, _editor, family: family);
-    await tester.tap(find.text('Families'));
-    await tester.pumpAndSettle();
-    expect(find.text('No families yet.'), findsOneWidget);
-
-    await _tapKey(tester, 'family-add');
-    await _tapKey(tester, 'family-save');
-    expect(find.text('Enter a family name'), findsOneWidget);
-
-    await tester.enterText(
-      find.byKey(const Key('family-name')),
-      'Desai family',
-    );
-    await _tapKey(tester, 'family-branch');
-    await tester.tap(find.text('Surat').last);
-    await tester.pumpAndSettle();
-    await _tapKey(tester, 'family-save');
-
-    expect(family.calls, contains('createFamily:Desai family:b2'));
-    expect(find.textContaining('FAM-00001'), findsOneWidget);
-    expect(find.text('No members yet.'), findsOneWidget);
-  });
-
-  testWidgets('a family shows relations, addresses and who is outside', (
-    tester,
-  ) async {
-    final family = _patels(canManage: false);
-    await pumpSignedIn(tester, _reader, family: family);
-    await tester.tap(find.text('Families'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Patel family'));
-    await tester.pumpAndSettle();
-
-    final priya = find.byKey(const Key('family-member-3'));
-    expect(
-      find.descendant(of: priya, matching: find.textContaining('Daughter')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: priya,
-        matching: find.textContaining('Lives at 4 Station Road'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: priya,
-        matching: find.textContaining('Earlier: 12 Shanti Nagar'),
-      ),
-      findsOneWidget,
-    );
-    final ramesh = find.byKey(const Key('family-member-1'));
-    expect(
-      find.descendant(of: ramesh, matching: find.textContaining('This person')),
-      findsOneWidget,
-    );
-
-    // Mohan is outside the user's areas: no address, and no profile opens.
-    final mohan = find.byKey(const Key('family-member-4'));
-    expect(
-      find.descendant(
-        of: mohan,
-        matching: find.textContaining('Outside your areas'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: mohan, matching: find.textContaining('Lives at')),
-      findsNothing,
-    );
-    expect(
-      tester
-          .widget<ListTile>(
-            find.descendant(of: mohan, matching: find.byType(ListTile)),
-          )
-          .onTap,
-      isNull,
-    );
-    // A reader gets no member menu and no add button.
-    expect(find.byKey(const Key('family-member-menu-1')), findsNothing);
-    expect(find.byKey(const Key('family-add-member')), findsNothing);
-  });
-
-  testWidgets('a member leaves the family and stays in its history', (
-    tester,
-  ) async {
-    final family = _patels();
-    await pumpSignedIn(tester, _editor, family: family);
-    await tester.tap(find.text('Families'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Patel family'));
-    await tester.pumpAndSettle();
-
-    await _tapKey(tester, 'family-member-menu-2');
-    await _tapKey(tester, 'family-member-leave');
-    await _tapKey(tester, 'reason-submit');
-    expect(find.text('Please give a reason.'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('reason')), 'Moved out');
-    await _tapKey(tester, 'reason-submit');
-
-    expect(family.calls.where((c) => c.startsWith('endMembership:')), [
-      'endMembership:${family.memberships[1].id}:Moved out',
-    ]);
-    expect(find.byKey(const Key('family-member-2')), findsNothing);
-    await _scrollTo(tester, find.byKey(const Key('family-history')));
-    await _tapKey(tester, 'family-history');
-    expect(find.textContaining('Left: Moved out'), findsOneWidget);
-  });
-
-  testWidgets('a different member can become the head', (tester) async {
-    final family = _patels();
-    await pumpSignedIn(tester, _editor, family: family);
-    await tester.tap(find.text('Families'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Patel family'));
-    await tester.pumpAndSettle();
-
-    await _tapKey(tester, 'family-member-menu-2');
-    await _tapKey(tester, 'family-member-head');
-    expect(family.calls, contains('updateFamily:f1:Patel family:2'));
-  });
-
-  testWidgets('the profile shows families, relatives and worked-out ones', (
+  testWidgets('the profile shows relatives, entered and worked out', (
     tester,
   ) async {
     final family = _patels(canManage: false);
@@ -251,10 +95,9 @@ void main() {
 
     final section = find.byKey(const Key('devotee-family-section'));
     await _scrollTo(tester, section);
-    expect(
-      find.descendant(of: section, matching: find.text('Patel family')),
-      findsOneWidget,
-    );
+    // Relatives only: no named families anywhere.
+    expect(find.text('Families'), findsNothing);
+    expect(find.text('Patel family'), findsNothing);
     expect(
       find.descendant(
         of: find.byKey(const Key('devotee-relative-3')),
@@ -354,12 +197,8 @@ void main() {
     );
   });
 
-  testWidgets('records a marriage: the bride joins the groom\'s family', (
-    tester,
-  ) async {
-    final family = _patels()
-      ..person('5', 'Amit Shah')
-      ..addFamily('Shah family', id: 'f2', headId: '5', members: ['5']);
+  testWidgets('records a marriage and the bride\'s new branch', (tester) async {
+    final family = _patels()..person('5', 'Amit Shah');
     final addresses = FakeAddressRepository()
       ..seed(
         '3',
@@ -398,10 +237,6 @@ void main() {
 
     expect(find.text('Bride: Priya Patel'), findsOneWidget);
     expect(find.text('Groom: Amit Shah'), findsOneWidget);
-    // The groom's main family is offered to join.
-    await _scrollTo(tester, find.byKey(const Key('marriage-family')));
-    expect(find.text('Shah family (FAM-00002)'), findsOneWidget);
-
     await _scrollTo(tester, find.byKey(const Key('marriage-branch')));
     await _tapKey(tester, 'marriage-branch');
     await tester.tap(find.text('Surat').last);
@@ -409,23 +244,13 @@ void main() {
     await _scrollTo(tester, find.byKey(const Key('marriage-save')));
     await _tapKey(tester, 'marriage-save');
 
-    expect(family.calls, contains('marriage:3:5:bride:join:f2:b2'));
+    expect(family.calls, contains('marriage:3:5:bride:b2'));
     // Then it offers to change Priya's home address.
     expect(find.text('Update Priya Patel\'s home address?'), findsOneWidget);
     await _tapKey(tester, 'marriage-address-later');
 
-    // Back on her profile: the Shah family is now her main family, and
-    // the Patel family stays.
-    final section = find.byKey(const Key('devotee-family-section'));
-    await _scrollTo(tester, section);
-    expect(
-      find.descendant(of: section, matching: find.text('Shah family')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: section, matching: find.text('Patel family')),
-      findsOneWidget,
-    );
+    // Back on her profile, with her husband.
+    await _scrollTo(tester, find.byKey(const Key('devotee-relative-5')));
     expect(find.byKey(const Key('devotee-relative-5')), findsOneWidget);
   });
 
@@ -473,12 +298,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     await _tapKey(tester, 'devotee-pick-5');
-    await _scrollTo(tester, find.byKey(const Key('marriage-mode-none')));
-    await _tapKey(tester, 'marriage-mode-none');
     await _scrollTo(tester, find.byKey(const Key('marriage-save')));
     await _tapKey(tester, 'marriage-save');
 
-    expect(family.calls, contains('marriage:3:5:bride:none::'));
+    expect(family.calls, contains('marriage:3:5:bride:'));
     await _tapKey(tester, 'marriage-address-now');
     // The address form opens with the reason filled in.
     expect(find.text('Marriage'), findsWidgets);
@@ -553,13 +376,7 @@ void main() {
   });
 
   test('a marriage request names the moving spouse', () {
-    const r = MarriageRequest(
-      brideId: 'b',
-      groomId: 'g',
-      brideMoves: false,
-      familyMode: MarriageFamilyMode.none,
-    );
+    const r = MarriageRequest(brideId: 'b', groomId: 'g', brideMoves: false);
     expect(r.moverId, 'g');
-    expect(MarriageFamilyMode.newFamily.code, 'new');
   });
 }

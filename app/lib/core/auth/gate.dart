@@ -89,6 +89,8 @@ String? redirectFor({
   if (target != null) {
     return location == target ? null : target;
   }
+  // The Families tab is gone; an old bookmark on the website still opens.
+  if (location.startsWith('/families')) return '/home';
   // Ready: leave the sign-in screens.
   if (isGateLocation(location)) return '/home';
 

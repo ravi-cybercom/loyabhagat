@@ -19,12 +19,11 @@ Map<String, Object?> _filters(DevoteeFilters f) => {
   'filters': f.toJson(),
   // Names are shown on the filter chips but are not part of toJson.
   'place': ?f.placeName,
-  'family': ?f.familyName,
 };
 
 DevoteeFilters _toFilters(Map<Object?, Object?> j) =>
     DevoteeFilters.fromJson(Map<String, dynamic>.from(j['filters']! as Map))
-        .copyWith(placeName: j['place'], familyName: j['family']);
+        .copyWith(placeName: j['place']);
 
 class _Encoder extends Converter<Object?, Object?> {
   const _Encoder();

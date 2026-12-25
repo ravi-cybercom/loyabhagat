@@ -156,7 +156,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             s.female,
             f.copyWith(gender: 'female'),
           ),
-          stat('families', l10n.dashFamilies, s.families),
           stat('branches', l10n.dashBranches, s.branches),
           stat('cities', l10n.dashCities, s.cities),
           stat('countries', l10n.dashCountries, s.countries),

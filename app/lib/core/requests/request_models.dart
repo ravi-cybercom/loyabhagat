@@ -465,11 +465,7 @@ class ChangeRequestDetail {
 
 /// The signed-in devotee's own record (devotee Home).
 class MyProfile {
-  const MyProfile({
-    required this.devotee,
-    required this.addresses,
-    required this.families,
-  });
+  const MyProfile({required this.devotee, required this.addresses});
 
   factory MyProfile.fromJson(Map<String, dynamic> j) => MyProfile(
     devotee: _map(j['devotee']),
@@ -477,16 +473,11 @@ class MyProfile {
       for (final a in j['addresses'] as List? ?? const [])
         a as Map<String, dynamic>,
     ],
-    families: [
-      for (final f in j['families'] as List? ?? const [])
-        MyFamilyGroup.fromJson(f as Map<String, dynamic>),
-    ],
   );
 
   /// As devotee_get returns it, without staff notes.
   final Map<String, dynamic> devotee;
   final List<Map<String, dynamic>> addresses;
-  final List<MyFamilyGroup> families;
 
   String get fullName => devotee['full_name'] as String? ?? '';
   String? get fullNameGu => devotee['full_name_gu'] as String?;
@@ -496,32 +487,6 @@ class MyProfile {
   Map<String, dynamic>? get home => addresses
       .where((a) => a['address_type'] == 'current_residential')
       .firstOrNull;
-}
-
-class MyFamilyGroup {
-  const MyFamilyGroup({
-    required this.id,
-    required this.code,
-    required this.name,
-    required this.isPrimary,
-    this.nameGu,
-  });
-
-  factory MyFamilyGroup.fromJson(Map<String, dynamic> j) => MyFamilyGroup(
-    id: j['id'] as String,
-    code: j['family_code'] as String,
-    name: j['name'] as String,
-    nameGu: j['name_gu'] as String?,
-    isPrimary: j['is_primary'] as bool? ?? false,
-  );
-
-  final String id;
-  final String code;
-  final String name;
-  final String? nameGu;
-  final bool isPrimary;
-
-  String label(String lang) => localName(name, nameGu, lang);
 }
 
 /// A family member a devotee may see: no phone, address or photo.
@@ -564,20 +529,12 @@ class Relative {
 }
 
 class MyFamily {
-  const MyFamily({
-    required this.relatives,
-    required this.families,
-    required this.pendingLinks,
-  });
+  const MyFamily({required this.relatives, required this.pendingLinks});
 
   factory MyFamily.fromJson(Map<String, dynamic> j) => MyFamily(
     relatives: [
       for (final r in j['relatives'] as List? ?? const [])
         Relative.fromJson(r as Map<String, dynamic>),
-    ],
-    families: [
-      for (final f in j['families'] as List? ?? const [])
-        MyFamilyGroup.fromJson(f as Map<String, dynamic>),
     ],
     pendingLinks: [
       for (final p in j['pending_links'] as List? ?? const [])
@@ -586,7 +543,6 @@ class MyFamily {
   );
 
   final List<Relative> relatives;
-  final List<MyFamilyGroup> families;
   final List<SentRequest> pendingLinks;
 }
 

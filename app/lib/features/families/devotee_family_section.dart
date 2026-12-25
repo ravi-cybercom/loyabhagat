@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/devotee/devotee_models.dart';
 import '../../core/family/family_models.dart';
 import '../../core/family/family_providers.dart';
-import '../../core/geo/geo_models.dart' show localName;
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart' show languageOf;
@@ -15,8 +14,8 @@ import 'family_widgets.dart';
 import '../../shared/ui.dart';
 import '../../app/theme.dart';
 
-/// The family part of a devotee's profile: their families, their relatives
-/// (entered and worked out) and what has ended. Hidden for users without
+/// The relatives part of a devotee's profile: entered, worked out, and what
+/// has ended. Hidden for users without
 /// family access.
 class DevoteeFamilySection extends ConsumerWidget {
   const DevoteeFamilySection({
@@ -30,11 +29,7 @@ class DevoteeFamilySection extends ConsumerWidget {
   final String devoteeName;
   final bool isAlive;
 
-  void _refresh(WidgetRef ref) => ref
-    ..invalidate(devoteeFamilyProvider)
-    ..invalidate(familyDetailProvider)
-    ..invalidate(familyListProvider)
-    ..invalidate(familyPagesProvider);
+  void _refresh(WidgetRef ref) => ref.invalidate(devoteeFamilyProvider);
 
   Future<void> _action(
     BuildContext context,
@@ -52,32 +47,6 @@ class DevoteeFamilySection extends ConsumerWidget {
           _refresh(ref);
           showMessage(context, l10n.relativeAdded);
         }
-      case 'family':
-        final family = await showDialog<FamilySummary>(
-          context: context,
-          builder: (_) => const FamilyPickerDialog(),
-        );
-        if (family == null || !context.mounted) return;
-        final choice = await showDialog<MembershipChoice>(
-          context: context,
-          builder: (_) => MembershipChoiceDialog(
-            name: family.displayName(languageOf(context)),
-          ),
-        );
-        if (choice == null || !context.mounted) return;
-        await runFamilyAction(
-          context,
-          () => ref
-              .read(familyRepositoryProvider)
-              .addMember(
-                family.id,
-                devoteeId,
-                membershipType: choice.type,
-                makePrimary: choice.makePrimary ? true : null,
-              ),
-          () => _refresh(ref),
-          l10n.saved,
-        );
       case 'marriage':
         final done = await context.push<bool>('/devotees/$devoteeId/marriage');
         if (done == true) _refresh(ref);
@@ -107,7 +76,7 @@ class DevoteeFamilySection extends ConsumerWidget {
     final info = loaded.value;
     if (info == null && loaded.hasError) {
       return SectionCard(
-        title: l10n.devoteeFamilyTitle,
+        title: l10n.devoteeRelatives,
         children: [
           ErrorRow(
             '${loaded.error}',
@@ -120,8 +89,6 @@ class DevoteeFamilySection extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final date = dateFormatOf(context);
-    final current = info.currentFamilies.toList();
-    final past = info.pastFamilies.toList();
 
     String range(DateTime? from, DateTime? to) => [
       if (from != null && to != null)
@@ -137,7 +104,7 @@ class DevoteeFamilySection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionCard(
-          title: l10n.devoteeFamilyTitle,
+          title: l10n.devoteeRelatives,
           action: info.canManage
               ? PopupMenuButton<String>(
                   key: const Key('devotee-family-actions'),
@@ -153,11 +120,6 @@ class DevoteeFamilySection extends ConsumerWidget {
                       value: 'relative',
                       child: Text(l10n.devoteeAddRelative),
                     ),
-                    PopupMenuItem(
-                      key: const Key('devotee-add-to-family'),
-                      value: 'family',
-                      child: Text(l10n.devoteeAddToFamily),
-                    ),
                     if (isAlive && info.spouse == null)
                       PopupMenuItem(
                         key: const Key('devotee-record-marriage'),
@@ -168,96 +130,43 @@ class DevoteeFamilySection extends ConsumerWidget {
                 )
               : null,
           children: [
-            if (current.isEmpty) EmptyRow(l10n.devoteeNoFamily),
-            for (final m in current)
-              ListTile(
-                key: Key('devotee-membership-${m.familyId}'),
-                leading: const Icon(Icons.family_restroom),
-                title: Text(m.name(lang)),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      [
-                        m.familyCode,
-                        if (m.branchName != null)
-                          localName(m.branchName!, m.branchNameGu, lang),
-                      ].join(', '),
-                    ),
-                    PillRow([
-                      StatusPill(membershipTypeLabel(l10n, m.membershipType)),
-                      if (m.isPrimary)
-                        StatusPill(l10n.familyPrimary, tone: PillTone.accent),
-                      if (!m.inScope) StatusPill(l10n.familyOutsideArea),
-                    ]),
-                  ],
-                ),
-                trailing: m.inScope ? const Icon(Icons.chevron_right) : null,
-                onTap: m.inScope
-                    ? () =>
-                          context.push('/families/${m.familyId}?for=$devoteeId')
+            if (info.relationships.isEmpty && info.derived.isEmpty)
+              EmptyRow(l10n.devoteeNoRelatives),
+            for (final r in info.relationships)
+              FamilyPersonTile(
+                key: Key('devotee-relative-${r.person.id}'),
+                person: r.person,
+                relation: r.label(lang),
+                lines: [
+                  if (r.validFrom != null)
+                    l10n.devoteeSince(date.format(r.validFrom!)),
+                ],
+                trailing: info.canManage
+                    ? IconButton(
+                        key: Key('devotee-relative-end-${r.person.id}'),
+                        tooltip: l10n.relationEnd,
+                        icon: const Icon(Icons.link_off),
+                        onPressed: () => _end(context, ref, r),
+                      )
                     : null,
+              ),
+            for (final r in info.derived)
+              FamilyPersonTile(
+                key: Key('devotee-derived-${r.person.id}'),
+                person: r.person,
+                relation: r.via(lang) == null
+                    ? r.label(lang)
+                    : l10n.familyThrough(r.label(lang), r.via(lang)!),
               ),
           ],
         ),
-        if (info.relationships.isNotEmpty ||
-            info.derived.isNotEmpty ||
-            info.canManage)
-          SectionCard(
-            title: l10n.devoteeRelatives,
-            children: [
-              if (info.relationships.isEmpty && info.derived.isEmpty)
-                EmptyRow(l10n.devoteeNoRelatives),
-              for (final r in info.relationships)
-                FamilyPersonTile(
-                  key: Key('devotee-relative-${r.person.id}'),
-                  person: r.person,
-                  relation: r.label(lang),
-                  lines: [
-                    if (r.validFrom != null)
-                      l10n.devoteeSince(date.format(r.validFrom!)),
-                  ],
-                  trailing: info.canManage
-                      ? IconButton(
-                          key: Key('devotee-relative-end-${r.person.id}'),
-                          tooltip: l10n.relationEnd,
-                          icon: const Icon(Icons.link_off),
-                          onPressed: () => _end(context, ref, r),
-                        )
-                      : null,
-                ),
-              for (final r in info.derived)
-                FamilyPersonTile(
-                  key: Key('devotee-derived-${r.person.id}'),
-                  person: r.person,
-                  relation: r.via(lang) == null
-                      ? r.label(lang)
-                      : l10n.familyThrough(r.label(lang), r.via(lang)!),
-                ),
-            ],
-          ),
-        if (past.isNotEmpty || info.history.isNotEmpty)
+        if (info.history.isNotEmpty)
           SectionCard(
             children: [
               ExpansionTile(
                 key: const Key('devotee-family-history'),
-                title: Text(
-                  l10n.devoteeFamilyHistory(past.length + info.history.length),
-                ),
+                title: Text(l10n.devoteeFamilyHistory(info.history.length)),
                 children: [
-                  for (final m in past)
-                    ListTile(
-                      leading: const Icon(Icons.family_restroom),
-                      title: Text(m.name(lang)),
-                      subtitle: Text(
-                        [
-                          membershipTypeLabel(l10n, m.membershipType),
-                          range(m.validFrom, m.validTo),
-                          if (m.endReason != null)
-                            l10n.familyLeft(m.endReason!),
-                        ].where((s) => s.isNotEmpty).join(', '),
-                      ),
-                    ),
                   for (final r in info.history)
                     FamilyPersonTile(
                       person: r.person,
@@ -526,75 +435,6 @@ class _EndRelationshipDialogState extends ConsumerState<EndRelationshipDialog> {
           key: const Key('relation-end-submit'),
           onPressed: _busy ? null : _save,
           child: Text(l10n.relationEnd),
-        ),
-      ],
-    );
-  }
-}
-
-/// Searches families and returns the one picked, or null.
-class FamilyPickerDialog extends ConsumerStatefulWidget {
-  const FamilyPickerDialog({super.key});
-
-  @override
-  ConsumerState<FamilyPickerDialog> createState() => _FamilyPickerDialogState();
-}
-
-class _FamilyPickerDialogState extends ConsumerState<FamilyPickerDialog> {
-  Timer? _debounce;
-  String _query = '';
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final lang = languageOf(context);
-    final list = ref.watch(familyListProvider((query: _query, branchId: null)));
-    return AlertDialog(
-      title: Text(l10n.devoteeAddToFamily),
-      content: PickerBody(
-        field: TextField(
-          key: const Key('family-picker-search'),
-          autofocus: true,
-          decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search),
-            hintText: l10n.familiesSearch,
-          ),
-          onChanged: (v) {
-            _debounce?.cancel();
-            _debounce = Timer(
-              const Duration(milliseconds: 300),
-              () => setState(() => _query = v.trim()),
-            );
-          },
-        ),
-        loading: list.isLoading,
-        message: list.hasError
-            ? '${list.error}'
-            : list.value?.items.isEmpty ?? false
-            ? l10n.familiesNoMatch
-            : null,
-        children: [
-          for (final f in list.value?.items ?? const <FamilySummary>[])
-            ListTile(
-              key: Key('family-pick-${f.id}'),
-              contentPadding: EdgeInsets.zero,
-              leading: const IconDisc(Icons.family_restroom),
-              title: Text(f.displayName(lang)),
-              subtitle: Text(f.code),
-              onTap: () => Navigator.pop(context, f),
-            ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
         ),
       ],
     );

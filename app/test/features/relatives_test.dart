@@ -88,7 +88,7 @@ Future<void> _addKnown(
 }
 
 void main() {
-  testWidgets('saves the devotee with new relatives in one new family', (
+  testWidgets('saves the devotee with new relatives, linked together', (
     tester,
   ) async {
     final devotees = FakeDevoteeRepository();
@@ -101,17 +101,17 @@ void main() {
     // One father and one mother only; more sisters can follow.
     expect(_key('relative-add-father'), findsNothing);
     expect(_key('relative-add-sister'), findsOneWidget);
-    expect(find.text('Ramesh Patel'), findsWidgets);
-    await _show(tester, 'new-family-name');
-    expect(find.text('Patel family'), findsOneWidget);
+    // Nobody is asked for a family or its name.
+    expect(find.textContaining('family'), findsNothing);
+    expect(find.textContaining('Family'), findsNothing);
 
     await _tap(tester, 'devotee-save');
-    expect(find.text('Saved in Patel family'), findsOneWidget);
-    final plan = family.lastPlan!;
-    expect(plan.newFamilyName, 'Patel family');
-    expect(plan.linkRelatives, isTrue);
+    expect(family.lastLinkTogether, isTrue);
     expect(
-      [for (final r in plan.relatives) '${r.type.code}:${r.name}:${r.gender}'],
+      [
+        for (final r in family.lastRelatives!)
+          '${r.type.code}:${r.name}:${r.gender}',
+      ],
       [
         'father:Ramesh Patel:male',
         'mother:Kokila Patel:female',
@@ -120,68 +120,44 @@ void main() {
     );
     // The father's name on the record follows the father entered.
     expect(devotees.lastSaved!.fatherName, 'Ramesh Patel');
-    // Lands on the profile, which shows the family.
+    // Lands on the profile, which shows the relatives.
     expect(find.text('Kiran Patel'), findsWidgets);
-    expect(family.memberships.map((m) => m.familyId).toSet(), hasLength(1));
-    expect(family.memberships, hasLength(4));
+    await tester.scrollUntilVisible(
+      find.text('Priya Patel'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Ramesh Patel'), findsWidgets);
   });
 
-  testWidgets('joins the family of a relative already recorded', (
+  testWidgets('links a relative already recorded; linking can be off', (
     tester,
   ) async {
     final devotees = FakeDevoteeRepository()..add('1', 'Ramesh', 'Patel');
-    final family = FakeFamilyRepository()
-      ..person('1', 'Ramesh Patel')
-      ..addFamily('Patel Maninagar', id: 'f1', headId: '1', members: ['1']);
+    final family = FakeFamilyRepository()..person('1', 'Ramesh Patel');
     await _openForm(tester, devotees, family);
     await _addKnown(tester, 'father', '1', 'Ramesh');
-
-    await _show(tester, 'family-choice');
-    expect(find.text('Patel Maninagar'), findsOneWidget);
-    expect(_key('new-family-name'), findsNothing);
+    expect(_key('link-relatives'), findsNothing);
+    await _addNew(tester, 'sister', 'Priya');
+    await _show(tester, 'link-relatives');
+    await _tap(tester, 'link-relatives');
     await _tap(tester, 'devotee-save');
-    expect(family.lastPlan!.familyId, 'f1');
-    expect(family.lastPlan!.relatives.single.existing!.id, '1');
+    expect(family.lastRelatives!.first.existing!.id, '1');
+    expect(family.lastLinkTogether, isFalse);
   });
 
-  testWidgets('a new family can be chosen instead, and says who stays', (
-    tester,
-  ) async {
-    final devotees = FakeDevoteeRepository()..add('1', 'Ramesh', 'Patel');
-    final family = FakeFamilyRepository()
-      ..person('1', 'Ramesh Patel')
-      ..addFamily('Patel Maninagar', id: 'f1', members: ['1']);
-    await _openForm(tester, devotees, family);
-    await _addKnown(tester, 'father', '1', 'Ramesh');
-    await _show(tester, 'family-choice');
-    await _tap(tester, 'family-choice');
-    await tester.tap(find.text('New family').last);
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Stays in Patel Maninagar'), findsOneWidget);
-
-    // A name is needed.
-    await _show(tester, 'new-family-name');
-    await tester.enterText(_key('new-family-name'), '');
-    await _tap(tester, 'devotee-save');
-    expect(family.lastPlan, isNull);
-    await _show(tester, 'new-family-name');
-    await tester.enterText(_key('new-family-name'), 'Kiran household');
-    await _tap(tester, 'devotee-save');
-    expect(family.lastPlan!.newFamilyName, 'Kiran household');
-    expect(family.lastPlan!.familyId, isNull);
-  });
-
-  testWidgets('a devotee without relatives can join a family', (tester) async {
+  testWidgets('an old database gives a plain message', (tester) async {
     final devotees = FakeDevoteeRepository();
-    final family = FakeFamilyRepository()..addFamily('Shah family', id: 'f1');
+    final family = FakeFamilyRepository();
     await _openForm(tester, devotees, family);
-    await _show(tester, 'family-choose-existing');
-    await _tap(tester, 'family-choose-existing');
-    await _tap(tester, 'family-pick-f1');
-    expect(_key('family-chosen'), findsOneWidget);
+    await _addNew(tester, 'father', 'Ramesh');
+    family.failWith = const AppException(
+      'Could not find the function public.x in the schema cache',
+      code: 'PGRST202',
+    );
     await _tap(tester, 'devotee-save');
-    expect(family.lastPlan!.familyId, 'f1');
-    expect(family.lastPlan!.membershipType, 'birth');
+    expect(find.textContaining('schema cache'), findsNothing);
+    expect(find.textContaining('needs a database update'), findsOneWidget);
   });
 
   testWidgets('relatives can be changed and removed; none saves as before', (
@@ -200,7 +176,7 @@ void main() {
     expect(find.text('Nilay Patel'), findsNothing);
 
     await _tap(tester, 'devotee-save');
-    expect(family.lastPlan, isNull);
+    expect(family.lastRelatives, isNull);
     expect(devotees.calls, contains('create'));
   });
 
@@ -240,7 +216,7 @@ void main() {
     await tester.tap(find.text('Female'));
     await tester.pumpAndSettle();
     await _tap(tester, 'devotee-save');
-    expect(family.lastPlan, isNull);
+    expect(family.lastRelatives, isNull);
     // The message is on screen although Save was pressed further down.
     expect(
       find.textContaining('does not match this devotee').hitTestable(),

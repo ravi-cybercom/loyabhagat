@@ -100,11 +100,6 @@ class DevoteeHome extends ConsumerWidget {
                           : requestValueText(l10n, home, lang),
                       key: const Key('self-home'),
                     ),
-                    for (final f in p.families)
-                      _Line(
-                        Icons.family_restroom_outlined,
-                        '${f.label(lang)} (${f.code})',
-                      ),
                     if (canAsk)
                       FilledButton.tonal(
                         key: const Key('self-request-change'),
@@ -682,17 +677,6 @@ class MyFamilyScreen extends ConsumerWidget {
         builder: (f) => ListView(
           padding: const EdgeInsets.only(bottom: 88),
           children: [
-            if (f.families.isNotEmpty)
-              SectionCard(
-                children: [
-                  for (final g in f.families)
-                    ListTile(
-                      leading: const IconDisc(Icons.family_restroom_outlined),
-                      title: Text(g.label(lang)),
-                      subtitle: Text(g.code),
-                    ),
-                ],
-              ),
             SectionCard(
               title: l10n.devoteeRelatives,
               children: [

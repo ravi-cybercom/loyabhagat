@@ -23,7 +23,7 @@
 
 English (74 characters):
 
-> Devotee records for the sansthan: families, addresses, seva and branches.
+> Devotee records for the sansthan: relatives, addresses, seva and branches.
 
 Gujarati:
 
@@ -43,8 +43,8 @@ English:
 > - Use the app in English or Gujarati.
 >
 > **For sevaks and administrators**
-> - Find devotees quickly by name, family, branch, area or category.
-> - Keep families together, with relationships that stay on record after a
+> - Find devotees quickly by name, phone, branch, area or category.
+> - Link relatives to each other, with relationships that stay on record after a
 >   marriage.
 > - Record home, native and temporary addresses, and place them on a map.
 > - Note seva, Sants, education, occupation, languages and more.

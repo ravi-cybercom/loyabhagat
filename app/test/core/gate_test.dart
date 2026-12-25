@@ -170,6 +170,7 @@ void main() {
     });
     test('family screens need their permission', () {
       const read = Permission.devoteeRead;
+      expect(go(Gate.ready, '/families/f1', {read}), '/home');
       expect(go(Gate.ready, '/menu/relationships', {}), '/menu');
       expect(
         go(Gate.ready, '/menu/relationships', {

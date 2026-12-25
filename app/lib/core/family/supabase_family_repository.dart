@@ -3,8 +3,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../devotee/devotee_models.dart' show DevoteeDraft;
 import '../errors/app_exception.dart';
 import 'family_models.dart';
-import 'family_plan.dart';
 import 'family_repository.dart';
+import 'relative_draft.dart';
 
 class SupabaseFamilyRepository implements FamilyRepository {
   SupabaseFamilyRepository(this._client);
@@ -96,126 +96,27 @@ class SupabaseFamilyRepository implements FamilyRepository {
   });
 
   @override
-  Future<FamilyPage> families({
-    String? query,
-    String? branchId,
-    int limit = 50,
-    int offset = 0,
-  }) async {
-    final rows = await _rpc<List<dynamic>>('family_list', {
-      'p_query': query,
-      'p_branch_id': branchId,
-      'p_limit': limit,
-      'p_offset': offset,
-    });
-    final items = [
-      for (final r in rows) FamilySummary.fromJson(r as Map<String, dynamic>),
-    ];
-    final total = rows.isEmpty
-        ? 0
-        : ((rows.first as Map<String, dynamic>)['total_count'] as num).toInt();
-    return FamilyPage(items: items, total: total);
-  }
-
-  @override
-  Future<FamilyDetail> family(String familyId, {String? forDevoteeId}) async {
-    final json = await _rpc<Map<String, dynamic>>('family_get', {
-      'p_family_id': familyId,
-      'p_for_devotee': forDevoteeId,
-    });
-    return FamilyDetail.fromJson(json);
-  }
-
-  @override
-  Future<String> createFamily({
-    required String name,
-    String? nameGu,
-    required String branchId,
-    String? notes,
-  }) => _rpc<String>('family_create', {
-    'p_name': name,
-    'p_name_gu': nameGu,
-    'p_home_branch_id': branchId,
-    'p_notes': notes,
-  });
-
-  @override
-  Future<void> updateFamily(
-    String familyId, {
-    required String name,
-    String? nameGu,
-    required String branchId,
-    String? headDevoteeId,
-    String? notes,
-  }) => _rpc<dynamic>('family_update', {
-    'p_id': familyId,
-    'p_name': name,
-    'p_name_gu': nameGu,
-    'p_home_branch_id': branchId,
-    'p_head_devotee_id': headDevoteeId,
-    'p_notes': notes,
-  });
-
-  @override
-  Future<void> addMember(
-    String familyId,
-    String devoteeId, {
-    required String membershipType,
-    DateTime? from,
-    String? reason,
-    bool? makePrimary,
-  }) => _rpc<dynamic>('family_add_member', {
-    'p_family_id': familyId,
-    'p_devotee_id': devoteeId,
-    'p_membership_type': membershipType,
-    'p_valid_from': isoDate(from),
-    'p_reason': reason,
-    'p_make_primary': makePrimary,
-  });
-
-  @override
-  Future<void> endMembership(
-    String membershipId, {
-    required String reason,
-    DateTime? on,
-  }) => _rpc<dynamic>('family_end_membership', {
-    'p_membership_id': membershipId,
-    'p_reason': reason,
-    'p_valid_to': isoDate(on),
-  });
-
-  @override
-  Future<void> setPrimary(String membershipId) =>
-      _rpc<dynamic>('family_set_primary', {'p_membership_id': membershipId});
-
-  @override
-  Future<String> createDevoteeWithFamily(
+  Future<String> createDevoteeWithRelatives(
     DevoteeDraft draft,
-    FamilyPlan plan,
-  ) async {
-    final json = await _rpc<Map<String, dynamic>>(
-      'devotee_create_with_family',
-      {'p': draft.toJson(), 'p_family': plan.toJson()},
-    );
-    return json['id'] as String;
-  }
+    List<RelativeDraft> relatives, {
+    required bool linkTogether,
+  }) => _rpc<String>('devotee_create_with_relatives', {
+    'p': draft.toJson(),
+    'p_relatives': [for (final r in relatives) r.toJson()],
+    'p_link_together': linkTogether,
+  });
 
   @override
-  Future<String?> recordMarriage(MarriageRequest r) async {
-    final json = await _rpc<Map<String, dynamic>>('devotee_record_marriage', {
-      'p_bride': r.brideId,
-      'p_groom': r.groomId,
-      'p_marriage_date': isoDate(r.marriageDate),
-      'p_mover': r.brideMoves ? 'bride' : 'groom',
-      'p_family_mode': r.familyMode.code,
-      'p_family_id': r.familyId,
-      'p_new_family_name': r.newFamilyName,
-      'p_new_family_name_gu': r.newFamilyNameGu,
-      'p_new_family_branch_id': r.newFamilyBranchId,
-      'p_new_branch_id': r.newBranchId,
-    });
-    return json['family_id'] as String?;
-  }
+  Future<void> recordMarriage(MarriageRequest r) =>
+      _rpc<dynamic>('devotee_record_marriage', {
+        'p_bride': r.brideId,
+        'p_groom': r.groomId,
+        'p_marriage_date': isoDate(r.marriageDate),
+        'p_mover': r.brideMoves ? 'bride' : 'groom',
+        // The app keeps no named families; the server still could.
+        'p_family_mode': 'none',
+        'p_new_branch_id': r.newBranchId,
+      });
 
   Future<T> _guard<T>(Future<T> Function() run) async {
     try {

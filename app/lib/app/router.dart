@@ -18,7 +18,6 @@ import '../features/addresses/address_form_screen.dart';
 import '../features/devotees/devotee_form_screen.dart';
 import '../features/devotees/devotee_list_screen.dart';
 import '../features/devotees/devotee_profile_screen.dart';
-import '../features/families/families_screen.dart';
 import '../features/families/marriage_screen.dart';
 import '../features/families/relationship_types_screen.dart';
 import '../features/geography/geography_screen.dart';
@@ -201,19 +200,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                 ],
-              ),
-            ],
-          ),
-          GoRoute(
-            path: '/families',
-            builder: (c, s) => const FamiliesScreen(),
-            routes: [
-              GoRoute(
-                path: ':id',
-                builder: (c, s) => FamilyDetailScreen(
-                  familyId: s.pathParameters['id']!,
-                  forDevoteeId: s.uri.queryParameters['for'],
-                ),
               ),
             ],
           ),

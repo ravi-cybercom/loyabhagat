@@ -10,7 +10,7 @@ Bottom navigation, shown according to permissions:
 |---|---|---|---|
 | 1. Home | Dashboard | Dashboard (own scope) | My profile summary, pending requests |
 | 2. Devotees | All devotees | Devotees in scope | — (hidden) |
-| 3. Families | Families | Families in scope | My family |
+| 3. My family | (removed: relatives are on each profile) | (removed) | My family |
 | 4. Map | Map | Map (if granted) | — (hidden) |
 | 5. Menu | Admin menu | Limited menu | Settings, help, logout |
 
@@ -33,7 +33,7 @@ ID prefixes: AUTH, DASH, DEV, ADDR, FAM, MAP, REG, IMP, ADM, SET. "New" marks sc
 ### Dashboard
 | ID | Screen | Roles | Notes |
 |---|---|---|---|
-| DASH-01 | Dashboard | Admin, RA, Editor | Stat cards: total, male, female, families, branches, cities, countries, pending registrations; **new**: active, inactive, temporarily away, deceased, rented, owned, outside home city |
+| DASH-01 | Dashboard | Admin, RA, Editor | Stat cards: total, male, female, branches, cities, countries, pending registrations; **new**: active, inactive, temporarily away, deceased, rented, owned, outside home city |
 | DASH-02 | Dashboard filters sheet | Admin, RA, Editor | Branch, geography levels, gender, category, Sant, seva, age group, life status, association status, house ownership, address type |
 | DASH-03 | Report detail | Admin, RA, Editor | One chart full screen with its numbers; tap a bar to open the filtered devotee list |
 
@@ -45,7 +45,7 @@ Charts kept to: gender, age groups, branch-wise, city-wise, category, seva, Sant
 | DEV-01 | Devotee list + search | Admin, RA, Editor | Paged; search by name, surname, father's name, mobile, WhatsApp, ID, family, branch, city, area; deceased hidden by default |
 | DEV-02 | Advanced filters | Admin, RA, Editor | Combinable filters, saved filter sets |
 | DEV-03 | Devotee profile | Admin, RA, Editor; Devotee (self, limited) | Tabs: Overview, Contacts, Addresses, Family, Sant & Seva, Admin (permitted roles only), History. Clear **Deceased** badge |
-| DEV-04 | Add / edit devotee (stepper) | Admin, RA, Editor | Steps: Personal → Contacts → Addresses → Organization (branch, category, Sant, seva, joined date, joined through) → Photo → Review. Draft saved per step. *As built*: one page; with family.manage, a new devotee's father, mother, brothers, sisters and other relatives can be entered on it (new people or existing devotees), and everyone is saved in one new or existing family |
+| DEV-04 | Add / edit devotee (stepper) | Admin, RA, Editor | Steps: Personal → Contacts → Addresses → Organization (branch, category, Sant, seva, joined date, joined through) → Photo → Review. Draft saved per step. *As built*: one page; with family.manage, a new devotee's father, mother, brothers, sisters and other relatives can be entered on it (new people or existing devotees) and are linked to them |
 | DEV-05 | Photo capture / crop | Admin, RA, Editor, Devotee (self) | Compression and thumbnail on device |
 | DEV-06 | Contacts editor | Admin, RA, Editor | Multiple numbers, WhatsApp flag, primary, verification |
 | DEV-07 | Branch change | Admin, RA, Editor (in scope) | Closes old assignment, reason required |
@@ -65,14 +65,17 @@ Charts kept to: gender, age groups, branch-wise, city-wise, category, seva, Sant
 | ADDR-03 **New** | Map location picker | Admin, RA, Editor | Map centres on selected area; drag pin or use GPS; optional address suggestion; saves coordinates |
 | ADDR-04 **New** | Address verification | Admin, RA, Editor | Mark verified / needs correction |
 
-### Families
+### Relatives
+
+Named families were removed from the app: FAM-01 to FAM-03 no longer exist, and FAM-05 changes no family.
+
 | ID | Screen | Roles | Notes |
 |---|---|---|---|
-| FAM-01 | Family list + search | Admin, RA, Editor | |
-| FAM-02 | Family details | Admin, RA, Editor; Devotee (own family) | Members with relationship to selected person, current address and branch, previous addresses, deceased badge, "Family history" tab |
-| FAM-03 | Create / edit family | Admin, RA, Editor | |
+| FAM-01 | Family list + search | Removed | |
+| FAM-02 | Family details | Removed | Relatives show on the devotee's profile |
+| FAM-03 | Create / edit family | Removed | |
 | FAM-04 | Add relationship | Admin, RA, Editor | Pick devotee, relationship type; inverse created automatically |
-| FAM-05 | Record marriage | Admin, RA, Editor | Guided flow: spouse, date, new family, optional address and branch change |
+| FAM-05 | Record marriage | Admin, RA, Editor | Guided flow: spouse, date, optional address and branch change |
 | FAM-06 | Relationship history | Admin, RA | Ended relationships and memberships |
 | FAM-07 | Family link request | Devotee | "This person is my father" → pending verification |
 

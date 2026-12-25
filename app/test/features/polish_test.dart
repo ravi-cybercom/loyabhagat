@@ -5,11 +5,9 @@ import 'package:loya_bhagat/app/router.dart';
 import 'package:loya_bhagat/app/theme.dart';
 import 'package:loya_bhagat/core/auth/permissions.dart';
 import 'package:loya_bhagat/shared/register_number.dart';
-import 'package:loya_bhagat/shared/ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_devotees.dart';
-import '../support/fake_family.dart';
 import '../support/fake_requests.dart';
 import '../support/pump.dart';
 
@@ -84,31 +82,6 @@ void main() {
     });
   });
 
-  testWidgets('families past the first hundred can be loaded', (tester) async {
-    final family = FakeFamilyRepository();
-    for (var i = 1; i <= 105; i++) {
-      family.addFamily('Family $i');
-    }
-    await pumpSignedIn(tester, _staff, family: family);
-    await tester.tap(find.text('Families').last);
-    await tester.pumpAndSettle();
-    final list = find.byType(Scrollable).last;
-    await tester.scrollUntilVisible(
-      find.byType(LoadMoreButton),
-      800,
-      scrollable: list,
-      maxScrolls: 200,
-    );
-    await tester.tap(find.byType(LoadMoreButton));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Family 105'),
-      400,
-      scrollable: list,
-    );
-    expect(find.byType(LoadMoreButton), findsNothing);
-  });
-
   testWidgets('the men and women bar is drawn on the dashboard', (
     tester,
   ) async {
@@ -173,7 +146,6 @@ void main() {
     '/devotees',
     '/devotees/1',
     '/devotees/new',
-    '/families',
     '/menu',
     '/menu/settings',
     '/menu/registrations',

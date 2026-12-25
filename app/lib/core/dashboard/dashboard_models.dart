@@ -108,7 +108,6 @@ class DashboardStats {
     required this.male,
     required this.female,
     required this.deceased,
-    required this.families,
     required this.branches,
     required this.cities,
     required this.countries,
@@ -139,7 +138,6 @@ class DashboardStats {
       male: _int(j['male']),
       female: _int(j['female']),
       deceased: _int(j['deceased']),
-      families: _int(j['families']),
       branches: _int(j['branches']),
       cities: _int(j['cities']),
       countries: _int(j['countries']),
@@ -168,7 +166,6 @@ class DashboardStats {
   final int male;
   final int female;
   final int deceased;
-  final int families;
   final int branches;
   final int cities;
   final int countries;

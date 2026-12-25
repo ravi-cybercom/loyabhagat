@@ -32,7 +32,8 @@ class AppDestination {
 }
 
 /// Main navigation from docs/03-screen-inventory.md section 1.
-/// Devotees see Home, My family and Menu; staff see all five as permitted.
+/// Devotees see Home, My family and Menu; staff see Home, Devotees, Map and
+/// Menu as permitted.
 final List<AppDestination> allDestinations = [
   AppDestination(
     path: '/home',
@@ -46,13 +47,6 @@ final List<AppDestination> allDestinations = [
     selectedIcon: Icons.people,
     label: (l) => l.navDevotees,
     anyOf: const [Permission.devoteeRead],
-  ),
-  AppDestination(
-    path: '/families',
-    icon: Icons.family_restroom_outlined,
-    selectedIcon: Icons.family_restroom,
-    label: (l) => l.navFamilies,
-    anyOf: const [Permission.familyRead],
   ),
   AppDestination(
     path: '/my-family',
@@ -77,14 +71,12 @@ final List<AppDestination> allDestinations = [
   ),
 ];
 
-/// Tabs for a user. Staff who can read families see "Families", so the
-/// devotee-only "My family" tab is hidden for them.
+/// Tabs for a user. Staff who can read relatives see them on each devotee's
+/// profile, so the devotee-only "My family" tab is hidden for them.
 List<AppDestination> destinationsFor(PermissionSet permissions) {
-  final staffFamilies = permissions.has(Permission.familyRead);
+  final staff = permissions.has(Permission.familyRead);
   return [
     for (final d in allDestinations)
-      if (d.isVisibleFor(permissions) &&
-          !(staffFamilies && d.path == '/my-family'))
-        d,
+      if (d.isVisibleFor(permissions) && !(staff && d.path == '/my-family')) d,
   ];
 }

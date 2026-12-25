@@ -129,7 +129,7 @@ class _RelationshipTypeDialogState
     final l10n = AppLocalizations.of(context);
     final name = _name.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = l10n.familyNameRequired);
+      setState(() => _error = l10n.relationshipNameRequired);
       return;
     }
     final nameGu = _nameGu.text.trim().isEmpty ? null : _nameGu.text.trim();

@@ -1,14 +1,14 @@
 import 'package:loya_bhagat/core/devotee/devotee_models.dart';
 import 'package:loya_bhagat/core/errors/app_exception.dart';
 import 'package:loya_bhagat/core/family/family_models.dart';
-import 'package:loya_bhagat/core/family/family_plan.dart';
+import 'package:loya_bhagat/core/family/relative_draft.dart';
 import 'package:loya_bhagat/core/family/family_repository.dart';
 
 import 'fake_devotees.dart';
 
-/// In-memory FamilyRepository. People are added with [person]; families,
-/// memberships and relationships are kept as the server would, without the
-/// derived relations (set [derived] to show some).
+/// In-memory FamilyRepository. People are added with [person]; relationships
+/// are kept as the server would, without the derived relations (set [derived]
+/// to show some).
 class FakeFamilyRepository implements FamilyRepository {
   FakeFamilyRepository() {
     void t(String code, String en, String? g, String kind) => types.add(
@@ -36,14 +36,13 @@ class FakeFamilyRepository implements FamilyRepository {
   final calls = <String>[];
   final types = <RelationshipType>[];
   final people = <String, FamilyPerson>{};
-  final _families = <String, _Family>{};
-  final memberships = <_Membership>[];
   final relationships = <_Rel>[];
   final derived = <String, List<DerivedLink>>{};
   MarriageRequest? lastMarriage;
-  FamilyPlan? lastPlan;
+  List<RelativeDraft>? lastRelatives;
+  bool? lastLinkTogether;
 
-  /// Where [createDevoteeWithFamily] saves people.
+  /// Where [createDevoteeWithRelatives] saves people.
   FakeDevoteeRepository? devotees;
 
   bool canManage = false;
@@ -65,8 +64,6 @@ class FakeFamilyRepository implements FamilyRepository {
     bool inScope = true,
     String lifeStatus = 'alive',
     String? branch = 'Ahmedabad Central',
-    String? address,
-    String? previousAddress,
   }) => people[id] = FamilyPerson(
     id: id,
     code: 'LB-${id.padLeft(6, '0')}',
@@ -75,58 +72,11 @@ class FakeFamilyRepository implements FamilyRepository {
     inScope: inScope,
     lifeStatus: lifeStatus,
     branchName: branch,
-    currentAddress: address == null || !inScope
-        ? null
-        : PersonAddress(fullAddress: address, place: 'Ahmedabad'),
-    previousAddress: previousAddress == null || !inScope
-        ? null
-        : PersonAddress(fullAddress: previousAddress, place: 'Ahmedabad'),
   );
-
-  String addFamily(
-    String name, {
-    String? id,
-    String branchId = 'b1',
-    String? headId,
-    List<String> members = const [],
-  }) {
-    final fid = id ?? 'f${_next++}';
-    _families[fid] = _Family(fid, name, branchId, headId);
-    for (final m in members) {
-      _addMember(fid, m, 'birth', primary: !_hasPrimary(m));
-    }
-    return fid;
-  }
 
   /// "[from] is the [type] of [to]", with the reverse.
   void relate(String from, String type, String to) {
     relationships.add(_Rel('r${_next++}', from, type, to));
-  }
-
-  bool _hasPrimary(String devoteeId) =>
-      memberships.any((m) => m.devoteeId == devoteeId && m.open && m.primary);
-
-  _Membership _addMember(
-    String familyId,
-    String devoteeId,
-    String type, {
-    required bool primary,
-  }) {
-    if (primary) {
-      for (final m in memberships.where((m) => m.devoteeId == devoteeId)) {
-        m.primary = false;
-      }
-    }
-    final m = _Membership(
-      'm${_next++}',
-      familyId,
-      devoteeId,
-      type,
-      primary,
-      DateTime(2020),
-    );
-    memberships.add(m);
-    return m;
   }
 
   RelationshipType _type(String id) => types.firstWhere((t) => t.id == id);
@@ -198,23 +148,6 @@ class FakeFamilyRepository implements FamilyRepository {
     );
   }
 
-  Membership _membershipView(_Membership m) {
-    final f = _families[m.familyId]!;
-    return Membership(
-      membershipId: m.id,
-      familyId: f.id,
-      familyCode: f.code,
-      familyName: f.name,
-      membershipType: m.type,
-      isPrimary: m.primary,
-      inScope: true,
-      branchName: 'Ahmedabad Central',
-      validFrom: m.from,
-      validTo: m.to,
-      endReason: m.endReason,
-    );
-  }
-
   RelationshipLink _link(_Rel r) {
     final t = _type(r.type);
     return RelationshipLink(
@@ -235,16 +168,11 @@ class FakeFamilyRepository implements FamilyRepository {
     if (denied.contains(devoteeId)) {
       throw const AppException('permission denied', code: '42501');
     }
-    final mine = [
-      for (final m in memberships)
-        if (m.devoteeId == devoteeId) _membershipView(m),
-    ];
     final rels = [
       for (final r in relationships)
         if (r.toId == devoteeId) r,
     ];
     return DevoteeFamily(
-      memberships: mine,
       relationships: [
         for (final r in rels)
           if (r.to == null) _link(r),
@@ -285,174 +213,24 @@ class FakeFamilyRepository implements FamilyRepository {
   }
 
   @override
-  Future<FamilyPage> families({
-    String? query,
-    String? branchId,
-    int limit = 50,
-    int offset = 0,
-  }) async {
-    await _record('families:${query ?? ''}:${branchId ?? ''}');
-    final q = (query ?? '').toLowerCase();
-    final hits = [
-      for (final f in _families.values)
-        if ((branchId == null || f.branchId == branchId) &&
-            (q.isEmpty ||
-                f.name.toLowerCase().contains(q) ||
-                f.code.toLowerCase() == q))
-          FamilySummary(
-            id: f.id,
-            code: f.code,
-            name: f.name,
-            branchId: f.branchId,
-            branchName: 'Ahmedabad Central',
-            memberCount: memberships
-                .where((m) => m.familyId == f.id && m.open)
-                .length,
-            headName: f.headId == null ? null : people[f.headId]?.fullName,
-          ),
-    ];
-    return FamilyPage(
-      items: hits.skip(offset).take(limit).toList(),
-      total: hits.length,
-    );
-  }
-
-  Relation? _relation(String other, String? to) {
-    if (to == null) return null;
-    if (other == to) return const Relation(code: 'self');
-    final r = relationships
-        .where((r) => r.from == other && r.toId == to && r.to == null)
-        .firstOrNull;
-    if (r == null) return null;
-    final t = _type(r.type);
-    return Relation(code: t.code, labelEn: t.labelEn);
-  }
-
-  @override
-  Future<FamilyDetail> family(String familyId, {String? forDevoteeId}) async {
-    await _record('family:$familyId:${forDevoteeId ?? ''}');
-    final f = _families[familyId];
-    if (f == null) {
-      throw const AppException('family not found', code: 'P0002');
-    }
-    final forId = forDevoteeId ?? f.headId;
-    FamilyMember member(_Membership m) => FamilyMember(
-      membershipId: m.id,
-      membershipType: m.type,
-      isPrimary: m.primary,
-      validFrom: m.from,
-      validTo: m.to,
-      endReason: m.endReason,
-      person: people[m.devoteeId]!,
-      relation: m.open ? _relation(m.devoteeId, forId) : null,
-    );
-    return FamilyDetail(
-      id: f.id,
-      code: f.code,
-      name: f.name,
-      branchId: f.branchId,
-      branchName: 'Ahmedabad Central',
-      headDevoteeId: f.headId,
-      forDevoteeId: forId,
-      canManage: canManage,
-      members: [
-        for (final m in memberships)
-          if (m.familyId == familyId && m.open) member(m),
-      ],
-      history: [
-        for (final m in memberships)
-          if (m.familyId == familyId && !m.open) member(m),
-      ],
-    );
-  }
-
-  @override
-  Future<String> createFamily({
-    required String name,
-    String? nameGu,
-    required String branchId,
-    String? notes,
-  }) async {
-    await _record('createFamily:$name:$branchId');
-    return addFamily(name, branchId: branchId);
-  }
-
-  @override
-  Future<void> updateFamily(
-    String familyId, {
-    required String name,
-    String? nameGu,
-    required String branchId,
-    String? headDevoteeId,
-    String? notes,
-  }) async {
-    await _record('updateFamily:$familyId:$name:${headDevoteeId ?? ''}');
-    final f = _families[familyId]!;
-    _families[familyId] = _Family(f.id, name, branchId, headDevoteeId);
-  }
-
-  @override
-  Future<void> addMember(
-    String familyId,
-    String devoteeId, {
-    required String membershipType,
-    DateTime? from,
-    String? reason,
-    bool? makePrimary,
-  }) async {
-    await _record('addMember:$familyId:$devoteeId:$membershipType');
-    _addMember(
-      familyId,
-      devoteeId,
-      membershipType,
-      primary: makePrimary ?? !_hasPrimary(devoteeId),
-    );
-  }
-
-  @override
-  Future<void> endMembership(
-    String membershipId, {
-    required String reason,
-    DateTime? on,
-  }) async {
-    await _record('endMembership:$membershipId:$reason');
-    final m = memberships.firstWhere((m) => m.id == membershipId);
-    m
-      ..to = DateTime(2026, 12, 17)
-      ..endReason = reason
-      ..primary = false;
-    final f = _families[m.familyId]!;
-    if (f.headId == m.devoteeId) {
-      _families[f.id] = _Family(f.id, f.name, f.branchId, null);
-    }
-  }
-
-  @override
-  Future<void> setPrimary(String membershipId) async {
-    await _record('setPrimary:$membershipId');
-    final m = memberships.firstWhere((m) => m.id == membershipId);
-    for (final o in memberships.where((o) => o.devoteeId == m.devoteeId)) {
-      o.primary = o.id == m.id;
-    }
-  }
-
-  @override
-  Future<String> createDevoteeWithFamily(
+  Future<String> createDevoteeWithRelatives(
     DevoteeDraft draft,
-    FamilyPlan plan,
-  ) async {
-    await _record('createWithFamily:${plan.familyId ?? plan.newFamilyName}');
-    lastPlan = plan;
+    List<RelativeDraft> relatives, {
+    required bool linkTogether,
+  }) async {
+    await _record('createWithRelatives:${relatives.length}');
+    lastRelatives = List.of(relatives);
+    lastLinkTogether = linkTogether;
     Future<String> save(DevoteeDraft d) async {
       final id = await devotees!.create(d);
       person(id, '${d.firstName} ${d.surname}', gender: d.gender!);
       return id;
     }
 
-    final relatives = [
-      for (final r in plan.relatives)
+    final links = [
+      for (final r in relatives)
         (
-          r,
+          r.type.id,
           r.existing?.id ??
               await save(
                 DevoteeDraft(
@@ -465,69 +243,22 @@ class FakeFamilyRepository implements FamilyRepository {
         ),
     ];
     final id = await save(draft);
-    final family =
-        plan.familyId ??
-        addFamily(plan.newFamilyName!, branchId: draft.branchId!, headId: id);
-    _addMember(family, id, plan.membershipType ?? 'birth', primary: true);
-    for (final (r, rid) in relatives) {
-      relate(rid, r.type.id, id);
-      if (!memberships.any((m) => m.devoteeId == rid && m.open)) {
-        _addMember(family, rid, 'birth', primary: true);
-      }
+    for (final (type, relative) in links) {
+      relate(relative, type, id);
     }
     return id;
   }
 
   @override
-  Future<String?> recordMarriage(MarriageRequest request) async {
+  Future<void> recordMarriage(MarriageRequest request) async {
     await _record(
       'marriage:${request.brideId}:${request.groomId}:'
-      '${request.brideMoves ? 'bride' : 'groom'}:${request.familyMode.code}:'
-      '${request.familyId ?? ''}:${request.newBranchId ?? ''}',
+      '${request.brideMoves ? 'bride' : 'groom'}:${request.newBranchId ?? ''}',
     );
     lastMarriage = request;
     relate(request.groomId, 'husband', request.brideId);
     relate(request.brideId, 'wife', request.groomId);
-    if (request.familyMode == MarriageFamilyMode.join) {
-      _addMember(request.familyId!, request.moverId, 'marriage', primary: true);
-      return request.familyId;
-    }
-    return null;
   }
-}
-
-class _Family {
-  _Family(this.id, this.name, this.branchId, this.headId);
-
-  final String id;
-  final String name;
-  final String branchId;
-  final String? headId;
-
-  String get code =>
-      'FAM-${id.replaceAll(RegExp('[^0-9]'), '').padLeft(5, '0')}';
-}
-
-class _Membership {
-  _Membership(
-    this.id,
-    this.familyId,
-    this.devoteeId,
-    this.type,
-    this.primary,
-    this.from,
-  );
-
-  final String id;
-  final String familyId;
-  final String devoteeId;
-  final String type;
-  bool primary;
-  final DateTime from;
-  DateTime? to;
-  String? endReason;
-
-  bool get open => to == null;
 }
 
 class _Rel {

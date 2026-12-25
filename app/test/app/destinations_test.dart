@@ -27,7 +27,7 @@ void main() {
         Permission.locationViewCoordinates,
         Permission.selfFamilyRead,
       }),
-      ['/home', '/devotees', '/families', '/map', '/menu'],
+      ['/home', '/devotees', '/map', '/menu'],
     );
   });
 
@@ -45,7 +45,6 @@ void main() {
     expect(pathsFor({Permission.devoteeRead, Permission.familyRead}), [
       '/home',
       '/devotees',
-      '/families',
       '/menu',
     ]);
   });
