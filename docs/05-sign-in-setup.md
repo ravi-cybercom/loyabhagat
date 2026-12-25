@@ -43,7 +43,9 @@ dashboard or in environment variables only.
      checked that the email belongs to that person, so check who they are
      before giving a role. To turn it off without the dashboard, run
      **Actions → Deploy Supabase** with the action "turn off email
-     confirmation".
+     confirmation". Its `SUPABASE_ACCESS_TOKEN` then also needs the
+     permission to write the auth settings (`auth_config_write`); a token made
+     only for migrations is refused.
    - **Email delivery:** Supabase's built-in email sends only to members of
      your Supabase team and only 2 emails an hour. For "Forgot password?" to
      reach devotees and staff, connect an email sending service under
