@@ -29,7 +29,9 @@ class DevoteeFamilySection extends ConsumerWidget {
   final String devoteeName;
   final bool isAlive;
 
-  void _refresh(WidgetRef ref) => ref.invalidate(devoteeFamilyProvider);
+  void _refresh(WidgetRef ref) => ref
+    ..invalidate(devoteeFamilyProvider)
+    ..invalidate(familyTreeProvider);
 
   Future<void> _action(
     BuildContext context,
@@ -158,6 +160,18 @@ class DevoteeFamilySection extends ConsumerWidget {
                     ? r.label(lang)
                     : l10n.familyThrough(r.label(lang), r.via(lang)!),
               ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  key: const Key('devotee-family-tree'),
+                  icon: const Icon(Icons.account_tree_outlined, size: 20),
+                  label: Text(l10n.navFamilyTree),
+                  onPressed: () => context.go('/family-tree?of=$devoteeId'),
+                ),
+              ),
+            ),
           ],
         ),
         if (info.history.isNotEmpty)
@@ -191,9 +205,12 @@ class DevoteeFamilySection extends ConsumerWidget {
 /// Adds "`relative` is this devotee's `relationship`"; the reverse is added
 /// by the server. Pops with true when saved.
 class AddRelativeDialog extends ConsumerStatefulWidget {
-  const AddRelativeDialog({required this.devoteeId, super.key});
+  const AddRelativeDialog({required this.devoteeId, this.typeCode, super.key});
 
   final String devoteeId;
+
+  /// The relationship to start with, such as 'father'.
+  final String? typeCode;
 
   @override
   ConsumerState<AddRelativeDialog> createState() => _AddRelativeDialogState();
@@ -216,7 +233,14 @@ class _AddRelativeDialogState extends ConsumerState<AddRelativeDialog> {
     if (picked != null && mounted) {
       setState(() {
         _relative = picked;
-        _typeId = null;
+        _typeId = ref
+            .read(relationshipTypesProvider(false))
+            .value
+            ?.where(
+              (t) => t.code == widget.typeCode && t.fitsGender(picked.gender),
+            )
+            .firstOrNull
+            ?.id;
       });
     }
   }

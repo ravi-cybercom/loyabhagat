@@ -4,6 +4,7 @@ import '../devotee/devotee_models.dart' show DevoteeDraft;
 import '../errors/app_exception.dart';
 import 'family_models.dart';
 import 'family_repository.dart';
+import 'family_tree.dart';
 import 'relative_draft.dart';
 
 class SupabaseFamilyRepository implements FamilyRepository {
@@ -68,6 +69,18 @@ class SupabaseFamilyRepository implements FamilyRepository {
     });
     return DevoteeFamily.fromJson(json);
   }
+
+  @override
+  Future<FamilyTree> familyTree(String devoteeId) async => FamilyTree.fromJson(
+    await _rpc<Map<String, dynamic>>('family_tree', {
+      'p_devotee_id': devoteeId,
+    }),
+  );
+
+  @override
+  Future<FamilyTree> myFamilyTree() async => FamilyTree.fromJson(
+    await _rpc<Map<String, dynamic>>('my_family_tree', const {}),
+  );
 
   @override
   Future<void> addRelationship({

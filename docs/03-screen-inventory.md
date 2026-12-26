@@ -11,10 +11,11 @@ Bottom navigation, shown according to permissions:
 | 1. Home | Dashboard | Dashboard (own scope) | My profile summary, pending requests |
 | 2. Devotees | All devotees | Devotees in scope | — (hidden) |
 | 3. My family | (removed: relatives are on each profile) | (removed) | My family |
-| 4. Map | Map | Map (if granted) | — (hidden) |
-| 5. Menu | Admin menu | Limited menu | Settings, help, logout |
+| 4. Family tree | Any devotee's family | Devotees in scope | Own family |
+| 5. Map | Map | Map (if granted) | — (hidden) |
+| 6. Menu | Admin menu | Limited menu | Settings, help, logout |
 
-Devotees therefore see three tabs: Home, My Family, Menu.
+Devotees therefore see four tabs: Home, My Family, Family tree, Menu.
 
 ## 2. Screen inventory
 
@@ -78,6 +79,7 @@ Named families were removed from the app: FAM-01 to FAM-03 no longer exist, and 
 | FAM-05 | Record marriage | Admin, RA, Editor | Guided flow: spouse, date, optional address and branch change |
 | FAM-06 | Relationship history | Admin, RA | Ended relationships and memberships |
 | FAM-07 | Family link request | Devotee | "This person is my father" → pending verification |
+| FAM-08 | Family tree | Admin, RA, Editor; Devotee (own family) | Everyone connected to the chosen devotee, drawn by generation, with each person's relation, what is missing from their record and empty places for a missing father or mother. Staff open, edit or add people from it. A devotee's own tree reaches four steps and shows no phone, address or birth date |
 
 ### Map
 | ID | Screen | Roles | Notes |

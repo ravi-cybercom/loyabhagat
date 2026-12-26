@@ -10,10 +10,11 @@ void main() {
     expect(pathsFor({}), ['/home', '/menu']);
   });
 
-  test('devotee sees Home, My family and Menu', () {
+  test('devotee sees Home, My family, Family tree and Menu', () {
     expect(pathsFor({Permission.selfRead, Permission.selfFamilyRead}), [
       '/home',
       '/my-family',
+      '/family-tree',
       '/menu',
     ]);
   });
@@ -27,7 +28,7 @@ void main() {
         Permission.locationViewCoordinates,
         Permission.selfFamilyRead,
       }),
-      ['/home', '/devotees', '/map', '/menu'],
+      ['/home', '/devotees', '/family-tree', '/map', '/menu'],
     );
   });
 
@@ -45,6 +46,7 @@ void main() {
     expect(pathsFor({Permission.devoteeRead, Permission.familyRead}), [
       '/home',
       '/devotees',
+      '/family-tree',
       '/menu',
     ]);
   });

@@ -32,8 +32,8 @@ class AppDestination {
 }
 
 /// Main navigation from docs/03-screen-inventory.md section 1.
-/// Devotees see Home, My family and Menu; staff see Home, Devotees, Map and
-/// Menu as permitted.
+/// Devotees see Home, My family, Family tree and Menu; staff see Home,
+/// Devotees, Family tree, Map and Menu as permitted.
 final List<AppDestination> allDestinations = [
   AppDestination(
     path: '/home',
@@ -54,6 +54,13 @@ final List<AppDestination> allDestinations = [
     selectedIcon: Icons.family_restroom,
     label: (l) => l.navMyFamily,
     anyOf: const [Permission.selfFamilyRead],
+  ),
+  AppDestination(
+    path: '/family-tree',
+    icon: Icons.account_tree_outlined,
+    selectedIcon: Icons.account_tree,
+    label: (l) => l.navFamilyTree,
+    anyOf: const [Permission.familyRead, Permission.selfFamilyRead],
   ),
   AppDestination(
     path: '/map',

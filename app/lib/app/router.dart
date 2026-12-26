@@ -19,6 +19,7 @@ import '../features/addresses/address_form_screen.dart';
 import '../features/devotees/devotee_form_screen.dart';
 import '../features/devotees/devotee_list_screen.dart';
 import '../features/devotees/devotee_profile_screen.dart';
+import '../features/families/family_tree_screen.dart';
 import '../features/families/marriage_screen.dart';
 import '../features/families/relationship_types_screen.dart';
 import '../features/geography/geography_screen.dart';
@@ -160,7 +161,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'new',
-                builder: (c, s) => const DevoteeFormScreen(),
+                // From the family tree: a new father (say) of a devotee.
+                builder: (c, s) => DevoteeFormScreen(
+                  relativeOf: s.uri.queryParameters['of'],
+                  relationCode: s.uri.queryParameters['as'],
+                ),
               ),
               GoRoute(
                 path: ':id',
@@ -217,6 +222,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/my-family',
             builder: (c, s) => const MyFamilyScreen(),
+          ),
+          GoRoute(
+            path: '/family-tree',
+            builder: (c, s) =>
+                FamilyTreeScreen(devoteeId: s.uri.queryParameters['of']),
           ),
           GoRoute(path: '/map', builder: (c, s) => const MapScreen()),
           GoRoute(

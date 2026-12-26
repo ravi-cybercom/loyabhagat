@@ -1460,5 +1460,86 @@
   "signInWelcome": "The sansthan's register in one place",
   "signInPointPeople": "Devotees, families and addresses together",
   "signInPointMap": "Homes and temporary stays on the map",
-  "signInPointAccess": "Each person sees only what their role allows"
+  "signInPointAccess": "Each person sees only what their role allows",
+  "navFamilyTree": "Family tree",
+  "treeChoose": "Choose a devotee",
+  "treeChange": "Change devotee",
+  "treeEmpty": "Choose a devotee to see their whole family and how everyone is connected.",
+  "treeMine": "Show my family",
+  "treePeople": "{count, plural, =1{1 person} other{{count} people}}",
+  "@treePeople": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "treeIncomplete": "{count, plural, =1{1 person has missing details} other{{count} people have missing details}}",
+  "@treeIncomplete": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "treeComplete": "No details missing",
+  "treeMissingTitle": "Missing details",
+  "treeMissingCount": "{count} missing",
+  "@treeMissingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "treeMissingDob": "Date of birth",
+  "treeMissingMobile": "Mobile number",
+  "treeMissingAddress": "Home address",
+  "treeMissingFather": "Father",
+  "treeMissingMother": "Mother",
+  "treeNotAdded": "Not added yet",
+  "treeSelected": "Selected devotee",
+  "treeYou": "You",
+  "treeRelationOf": "{first}'s {rest}",
+  "@treeRelationOf": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "rest": {
+        "type": "String"
+      }
+    }
+  },
+  "treeConnection": "How they are connected",
+  "treeOpenProfile": "See all details",
+  "treeEdit": "Edit details",
+  "treeShowFrom": "Show the tree from here",
+  "treeAddTitle": "{relation} of {name}",
+  "@treeAddTitle": {
+    "placeholders": {
+      "relation": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "treeAddRecorded": "Choose someone already recorded",
+  "treeAddNew": "Add a new devotee",
+  "treeAskOffice": "Ask the office to add",
+  "treeZoomIn": "Zoom in",
+  "treeZoomOut": "Zoom out",
+  "treeFit": "Show everyone",
+  "treeCenter": "Go to {name}",
+  "@treeCenter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "treeCut": "This family is larger than what is shown here.",
+  "treeNoRelatives": "No relatives added yet. The tree grows as relatives are linked."
 }

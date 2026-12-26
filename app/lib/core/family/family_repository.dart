@@ -1,5 +1,6 @@
 import '../devotee/devotee_models.dart' show DevoteeDraft;
 import 'family_models.dart';
+import 'family_tree.dart';
 import 'relative_draft.dart';
 
 /// Relationships and marriages. The database decides who may see
@@ -28,6 +29,12 @@ abstract interface class FamilyRepository {
 
   // A devotee's relatives.
   Future<DevoteeFamily> devoteeFamily(String devoteeId);
+
+  /// Everyone the devotee is connected to, and how.
+  Future<FamilyTree> familyTree(String devoteeId);
+
+  /// The signed-in devotee's own tree.
+  Future<FamilyTree> myFamilyTree();
 
   /// "[fromId] is the [typeId] of [toId]"; the reverse is added too.
   Future<void> addRelationship({
