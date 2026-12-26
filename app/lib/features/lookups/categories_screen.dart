@@ -12,6 +12,7 @@ import '../geography/geo_widgets.dart' show languageOf;
 import '../geography/geography_screen.dart' show runAndReport;
 import 'lookup_dialogs.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 /// Categories (ADM-05): add, rename, reorder and switch off. Users with
 /// category.read only see the list.
@@ -25,13 +26,13 @@ class CategoriesScreen extends ConsumerWidget {
         .watch(permissionsProvider)
         .has(Permission.categoryManage);
     final categories = ref.watch(categoriesProvider(true));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.categoriesTitle)),
-      floatingActionButton: canManage
-          ? FloatingActionButton.extended(
+    return PageScaffold(
+      title: l10n.categoriesTitle,
+      action: canManage
+          ? PageAction(
               key: const Key('category-add'),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.categoryAdd),
+              icon: Icons.add,
+              label: l10n.categoryAdd,
               onPressed: () => _add(context, ref),
             )
           : null,
@@ -40,7 +41,9 @@ class CategoriesScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(categoriesProvider(true)),
         builder: (all) => all.isEmpty
             ? EmptyState(icon: Icons.label_outline, text: l10n.categoriesEmpty)
-            : _CategoryList(categories: all, canManage: canManage),
+            : ListPanel(
+                child: _CategoryList(categories: all, canManage: canManage),
+              ),
       ),
     );
   }

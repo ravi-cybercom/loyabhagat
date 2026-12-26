@@ -9,6 +9,7 @@ import '../geography/geo_widgets.dart' show languageOf;
 import '../geography/geography_screen.dart' show runAndReport;
 import 'lookup_dialogs.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 /// Seva types (ADM-04): add, rename and switch off.
 class SevaTypesScreen extends ConsumerWidget {
@@ -20,12 +21,12 @@ class SevaTypesScreen extends ConsumerWidget {
     final lang = languageOf(context);
     final repo = ref.read(lookupsRepositoryProvider);
     final types = ref.watch(sevaTypesProvider(true));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.sevaTypesTitle)),
-      floatingActionButton: FloatingActionButton.extended(
+    return PageScaffold(
+      title: l10n.sevaTypesTitle,
+      action: PageAction(
         key: const Key('seva-type-add'),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.sevaTypeAdd),
+        icon: Icons.add,
+        label: l10n.sevaTypeAdd,
         onPressed: () async {
           final form = await showDialog<NameForm>(
             context: context,
@@ -46,8 +47,7 @@ class SevaTypesScreen extends ConsumerWidget {
                 icon: Icons.volunteer_activism_outlined,
                 text: l10n.sevaTypesEmpty,
               )
-            : ListView(
-                padding: const EdgeInsets.only(top: 8, bottom: 96),
+            : TileList(
                 children: [
                   for (final t in all)
                     ListTile(

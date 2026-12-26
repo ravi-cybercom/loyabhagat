@@ -14,9 +14,9 @@ import '../../l10n/generated/app_localizations.dart';
 import '../addresses/address_labels.dart';
 import '../geography/geo_widgets.dart';
 import '../lifecycle/lifecycle_labels.dart';
-import '../../app/page_width.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 /// Opens the filter screen (DEV-02) and returns the chosen filters, or null
 /// when the user backs out.
@@ -24,14 +24,15 @@ Future<DevoteeFilters?> showDevoteeFilters(
   BuildContext context,
   DevoteeFilters start, {
   bool forMap = false,
-}) => Navigator.of(context).push<DevoteeFilters>(
-  MaterialPageRoute(
-    fullscreenDialog: true,
-    builder: (_) => PageWidth(
-      child: DevoteeFilterScreen(start: start, forMap: forMap),
-    ),
-  ),
-);
+}) {
+  Widget screen(BuildContext _) =>
+      DevoteeFilterScreen(start: start, forMap: forMap);
+  return isWide(context)
+      ? showSidePanel<DevoteeFilters>(context, builder: screen)
+      : Navigator.of(context).push<DevoteeFilters>(
+          MaterialPageRoute(fullscreenDialog: true, builder: screen),
+        );
+}
 
 /// DEV-02: every filter the devotee list can combine. The text search and
 /// the deceased and archived switches also show here, so one screen holds the
@@ -174,18 +175,16 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
         ),
     ]);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.searchFiltersTitle),
-        actions: [
-          TextButton(
-            key: const Key('filter-clear'),
-            onPressed: _clear,
-            child: Text(l10n.searchClear),
-          ),
-        ],
-      ),
-      bottomNavigationBar: FormActionBar(
+    return PageScaffold(
+      title: l10n.searchFiltersTitle,
+      actions: [
+        TextButton(
+          key: const Key('filter-clear'),
+          onPressed: _clear,
+          child: Text(l10n.searchClear),
+        ),
+      ],
+      bottomBar: FormActionBar(
         buttonKey: const Key('filter-apply'),
         label: l10n.searchApply,
         onPressed: _apply,

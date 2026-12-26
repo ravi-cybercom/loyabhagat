@@ -18,6 +18,7 @@ import 'request_labels.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
 import '../../core/devotee/devotee_models.dart';
+import '../../shared/layout.dart';
 
 /// Home for someone signed in who is not a devotee or staff member yet:
 /// Asks before something already sent is withdrawn.
@@ -179,8 +180,9 @@ class RegistrationFormScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final value = ref.watch(myRegistrationProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.regFormTitle)),
+    return PageScaffold(
+      title: l10n.regFormTitle,
+      maxWidth: PageSize.form,
       body: AsyncView<SentRequest?>(
         value: value.whenData((r) => r),
         onRetry: () => ref.invalidate(myRegistrationProvider),
@@ -402,13 +404,6 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
         return check?.call(text);
       },
     );
-    // The column adds a field gap around it; the extra top padding makes a
-    // new group stand apart from the one before.
-    Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: AppSpace.section - AppSpace.field),
-      child: Text(text, style: theme.textTheme.titleMedium),
-    );
-
     return UnsavedGuard(
       unsaved: _unsaved && !_busy,
       child: Column(
@@ -422,189 +417,201 @@ class _RegistrationFormState extends ConsumerState<_RegistrationForm> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpace.field,
-                    children: [
+                  FormGroups(
+                    groups: [
                       if (widget.start?.reviewNote != null)
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                              l10n.regOfficeNote(widget.start!.reviewNote!),
+                        FormGroup(null, [
+                          FullWidth(
+                            child: Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(
+                                  l10n.regOfficeNote(widget.start!.reviewNote!),
+                                ),
+                              ),
                             ),
                           ),
+                        ]),
+                      FormGroup(l10n.regPersonal, [
+                        field(
+                          'reg-first',
+                          _first,
+                          l10n.devoteeFirstName,
+                          needed: true,
+                          capitals: TextCapitalization.words,
                         ),
-                      heading(l10n.regPersonal),
-                      field(
-                        'reg-first',
-                        _first,
-                        l10n.devoteeFirstName,
-                        needed: true,
-                        capitals: TextCapitalization.words,
-                      ),
-                      field(
-                        'reg-middle',
-                        _middle,
-                        l10n.devoteeMiddleName,
-                        capitals: TextCapitalization.words,
-                      ),
-                      field(
-                        'reg-surname',
-                        _surname,
-                        l10n.devoteeSurname,
-                        needed: true,
-                        capitals: TextCapitalization.words,
-                      ),
-                      field(
-                        'reg-father',
-                        _father,
-                        l10n.devoteeFather,
-                        capitals: TextCapitalization.words,
-                      ),
-                      Text(
-                        l10n.devoteeGender,
-                        key: _genderField,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      SegmentedButton<String>(
-                        key: const Key('reg-gender'),
-                        emptySelectionAllowed: true,
-                        segments: [
-                          ButtonSegment(
-                            value: 'male',
-                            label: Text(l10n.genderMale),
-                          ),
-                          ButtonSegment(
-                            value: 'female',
-                            label: Text(l10n.genderFemale),
-                          ),
-                        ],
-                        selected: {?_gender},
-                        onSelectionChanged: (s) =>
-                            _change(() => _gender = s.firstOrNull),
-                      ),
-                      if (_showMissing && _gender == null)
+                        field(
+                          'reg-middle',
+                          _middle,
+                          l10n.devoteeMiddleName,
+                          capitals: TextCapitalization.words,
+                        ),
+                        field(
+                          'reg-surname',
+                          _surname,
+                          l10n.devoteeSurname,
+                          needed: true,
+                          capitals: TextCapitalization.words,
+                        ),
+                        field(
+                          'reg-father',
+                          _father,
+                          l10n.devoteeFather,
+                          capitals: TextCapitalization.words,
+                        ),
                         Text(
-                          l10n.fieldRequired,
-                          style: TextStyle(color: theme.colorScheme.error),
+                          l10n.devoteeGender,
+                          key: _genderField,
+                          style: theme.textTheme.bodySmall,
                         ),
-                      DateField(
-                        fieldKey: const Key('reg-dob'),
-                        label: l10n.devoteeDob,
-                        value: _dob,
-                        emptyText: l10n.notSet,
-                        initialDate: DateTime(1990),
-                        onChanged: (d) => _change(() => _dob = d),
-                      ),
-                      heading(l10n.regContact),
-                      field(
-                        'reg-mobile',
-                        _mobile,
-                        l10n.contactMobile,
-                        needed: true,
-                        keyboard: TextInputType.phone,
-                        check: (v) => normalizePhone(v) == null
-                            ? l10n.devoteePhoneInvalid
-                            : null,
-                      ),
-                      field(
-                        'reg-email',
-                        _email,
-                        l10n.regEmailOptional,
-                        keyboard: TextInputType.emailAddress,
-                        check: (v) =>
-                            isValidEmail(v) ? null : l10n.errorInvalidEmail,
-                      ),
-                      heading(l10n.regHome),
-                      Text(
-                        l10n.regHomeHelp,
-                        key: _homeField,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      PickerField(
-                        key: const Key('reg-place'),
-                        label: l10n.addressPlace,
-                        value: _placeName,
-                        emptyText: l10n.addressPickPlace,
-                        icon: Icons.search,
-                        errorText: _showMissing && _placeId == null
-                            ? l10n.addressPlaceRequired
-                            : null,
-                        onTap: _pickPlace,
-                      ),
-                      DropdownButtonFormField<HouseOwnership>(
-                        key: const Key('reg-ownership'),
-                        initialValue: _ownership,
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: l10n.addressOwnership,
-                          errorText: _showMissing && _ownership == null
-                              ? l10n.addressOwnershipRequired
+                        SegmentedButton<String>(
+                          key: const Key('reg-gender'),
+                          emptySelectionAllowed: true,
+                          segments: [
+                            ButtonSegment(
+                              value: 'male',
+                              label: Text(l10n.genderMale),
+                            ),
+                            ButtonSegment(
+                              value: 'female',
+                              label: Text(l10n.genderFemale),
+                            ),
+                          ],
+                          selected: {?_gender},
+                          onSelectionChanged: (s) =>
+                              _change(() => _gender = s.firstOrNull),
+                        ),
+                        if (_showMissing && _gender == null)
+                          Text(
+                            l10n.fieldRequired,
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
+                        DateField(
+                          fieldKey: const Key('reg-dob'),
+                          label: l10n.devoteeDob,
+                          value: _dob,
+                          emptyText: l10n.notSet,
+                          initialDate: DateTime(1990),
+                          onChanged: (d) => _change(() => _dob = d),
+                        ),
+                      ]),
+                      FormGroup(l10n.regContact, [
+                        field(
+                          'reg-mobile',
+                          _mobile,
+                          l10n.contactMobile,
+                          needed: true,
+                          keyboard: TextInputType.phone,
+                          check: (v) => normalizePhone(v) == null
+                              ? l10n.devoteePhoneInvalid
                               : null,
                         ),
-                        items: [
-                          for (final o in HouseOwnership.values)
-                            DropdownMenuItem(
-                              value: o,
-                              child: Text(ownershipLabel(l10n, o)),
-                            ),
-                        ],
-                        onChanged: (o) => _change(() => _ownership = o),
-                      ),
-                      field(
-                        'reg-address',
-                        _address,
-                        l10n.addressFull,
-                        maxLines: 2,
-                      ),
-                      field('reg-landmark', _landmark, l10n.addressLandmark),
-                      field(
-                        'reg-pin',
-                        _pin,
-                        l10n.addressPostalCode,
-                        keyboard: TextInputType.number,
-                        check: (v) => isValidPostalCode(v)
-                            ? null
-                            : l10n.addressPostalCodeInvalid,
-                      ),
-                      DropdownButtonFormField<String?>(
-                        key: const Key('reg-branch'),
-                        initialValue: branches.any((b) => b.id == _branchId)
-                            ? _branchId
-                            : null,
-                        isExpanded: true,
-                        decoration: InputDecoration(labelText: l10n.regBranch),
-                        items: [
-                          DropdownMenuItem(
-                            value: null,
-                            child: Text(l10n.regBranchUnknown),
-                          ),
-                          for (final b in branches)
-                            DropdownMenuItem(
-                              value: b.id,
-                              child: Text(b.label(lang)),
-                            ),
-                        ],
-                        onChanged: (v) => _change(() => _branchId = v),
-                      ),
-                      field(
-                        'reg-family-note',
-                        _familyNote,
-                        l10n.regFamilyNote,
-                        hint: l10n.regFamilyNoteHint,
-                        maxLines: 2,
-                      ),
-                      CheckboxListTile(
-                        key: const Key('reg-consent'),
-                        contentPadding: EdgeInsets.zero,
-                        controlAffinity: ListTileControlAffinity.leading,
-                        value: _consent,
-                        onChanged: (v) => _change(() => _consent = v ?? false),
-                        title: Text(
-                          widget.consent?.body(lang) ?? l10n.regConsent,
+                        field(
+                          'reg-email',
+                          _email,
+                          l10n.regEmailOptional,
+                          keyboard: TextInputType.emailAddress,
+                          check: (v) =>
+                              isValidEmail(v) ? null : l10n.errorInvalidEmail,
                         ),
-                      ),
+                      ]),
+                      FormGroup(l10n.regHome, [
+                        FullWidth(
+                          key: _homeField,
+                          child: Text(
+                            l10n.regHomeHelp,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
+                        PickerField(
+                          key: const Key('reg-place'),
+                          label: l10n.addressPlace,
+                          value: _placeName,
+                          emptyText: l10n.addressPickPlace,
+                          icon: Icons.search,
+                          errorText: _showMissing && _placeId == null
+                              ? l10n.addressPlaceRequired
+                              : null,
+                          onTap: _pickPlace,
+                        ),
+                        DropdownButtonFormField<HouseOwnership>(
+                          key: const Key('reg-ownership'),
+                          initialValue: _ownership,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: l10n.addressOwnership,
+                            errorText: _showMissing && _ownership == null
+                                ? l10n.addressOwnershipRequired
+                                : null,
+                          ),
+                          items: [
+                            for (final o in HouseOwnership.values)
+                              DropdownMenuItem(
+                                value: o,
+                                child: Text(ownershipLabel(l10n, o)),
+                              ),
+                          ],
+                          onChanged: (o) => _change(() => _ownership = o),
+                        ),
+                        field(
+                          'reg-address',
+                          _address,
+                          l10n.addressFull,
+                          maxLines: 2,
+                        ),
+                        field('reg-landmark', _landmark, l10n.addressLandmark),
+                        field(
+                          'reg-pin',
+                          _pin,
+                          l10n.addressPostalCode,
+                          keyboard: TextInputType.number,
+                          check: (v) => isValidPostalCode(v)
+                              ? null
+                              : l10n.addressPostalCodeInvalid,
+                        ),
+                        DropdownButtonFormField<String?>(
+                          key: const Key('reg-branch'),
+                          initialValue: branches.any((b) => b.id == _branchId)
+                              ? _branchId
+                              : null,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: l10n.regBranch,
+                          ),
+                          items: [
+                            DropdownMenuItem(
+                              value: null,
+                              child: Text(l10n.regBranchUnknown),
+                            ),
+                            for (final b in branches)
+                              DropdownMenuItem(
+                                value: b.id,
+                                child: Text(b.label(lang)),
+                              ),
+                          ],
+                          onChanged: (v) => _change(() => _branchId = v),
+                        ),
+                        field(
+                          'reg-family-note',
+                          _familyNote,
+                          l10n.regFamilyNote,
+                          hint: l10n.regFamilyNoteHint,
+                          maxLines: 2,
+                        ),
+                        FullWidth(
+                          child: CheckboxListTile(
+                            key: const Key('reg-consent'),
+                            contentPadding: EdgeInsets.zero,
+                            controlAffinity: ListTileControlAffinity.leading,
+                            value: _consent,
+                            onChanged: (v) =>
+                                _change(() => _consent = v ?? false),
+                            title: Text(
+                              widget.consent?.body(lang) ?? l10n.regConsent,
+                            ),
+                          ),
+                        ),
+                      ]),
                     ],
                   ),
                 ],

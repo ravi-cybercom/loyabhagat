@@ -2,8 +2,16 @@
 
 The website is the same app as on the phone, built for browsers. It has the
 same screens, uses the same Supabase records, sign-in, two-step verification
-and roles, and a change made in one shows in the other. On a computer it shows
-a side menu with every tool; on a phone browser it looks like the app.
+and roles, and a change made in one shows in the other. On a phone browser it
+looks like the app. From a window width of 960 it has its own layout: a side
+menu that folds, a bar on top with search (Ctrl+K), the theme and the account,
+charts on the home page, devotees as a table, and records and forms in columns.
+The pieces for this are in `app/lib/shared/layout.dart`; a new screen gets them
+by using `PageScaffold`.
+
+The sun or moon button on top switches between the light and the dark theme;
+the account menu also has "Auto", which follows the device. In the phone layout
+the choice is under Menu. It is kept on that device only.
 
 Its address on GitHub Pages is `https://ravi-cybercom.github.io/loyabhagat/`.
 
@@ -29,8 +37,8 @@ site: the database gives them only to a signed-in user, limited to that user's
 role and areas, exactly as for the phone app. The publishable key in the site
 is meant to be public. Search engines are asked not to list the site.
 
-A session stays signed in on that browser until Menu → Sign out, so sign out
-on a shared computer.
+A session stays signed in on that browser until you sign out from the account
+menu at the top right (Menu on a phone), so do that on a shared computer.
 
 ## Differences from the phone
 

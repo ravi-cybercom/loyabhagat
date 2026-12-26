@@ -3,7 +3,9 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/settings/display_prefs.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../shared/layout.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -16,6 +18,16 @@ class LoyaBhagatApp extends ConsumerWidget {
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
+      themeMode: ref.watch(displayPrefsProvider.select((p) => p.themeMode)),
+      // A mouse needs smaller targets than a finger.
+      builder: (context, child) => isWide(context)
+          ? Theme(
+              data: Theme.of(context).brightness == Brightness.dark
+                  ? AppTheme.desktopDark
+                  : AppTheme.desktopLight,
+              child: child!,
+            )
+          : child!,
       routerConfig: ref.watch(routerProvider),
       scrollBehavior: const _AppScrollBehavior(),
       localizationsDelegates: const [

@@ -10,6 +10,7 @@ import '../../shared/async_view.dart';
 import 'setup_qr.dart';
 import '../../shared/launch.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 /// What the second-factor screen needs: an existing authenticator to check,
 /// or a new one to set up.
@@ -78,16 +79,15 @@ class _MfaScreenState extends ConsumerState<MfaScreen> {
     final l10n = AppLocalizations.of(context);
     final step = ref.watch(secondFactorStepProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.mfaTitle),
-        actions: [
-          TextButton(
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
-            child: Text(l10n.signOut),
-          ),
-        ],
-      ),
+    return PageScaffold(
+      title: l10n.mfaTitle,
+      maxWidth: PageSize.narrow,
+      actions: [
+        TextButton(
+          onPressed: () => ref.read(authRepositoryProvider).signOut(),
+          child: Text(l10n.signOut),
+        ),
+      ],
       body: AsyncView(
         value: step,
         onRetry: () => ref.invalidate(secondFactorStepProvider),

@@ -10,6 +10,7 @@ import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
 import '../geography/geography_screen.dart' show runAndReport;
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 /// Branches (ADM-01): list and add branches.
 class BranchesScreen extends ConsumerWidget {
@@ -20,12 +21,12 @@ class BranchesScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final lang = languageOf(context);
     final branches = ref.watch(branchesProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.branchesTitle)),
-      floatingActionButton: FloatingActionButton.extended(
+    return PageScaffold(
+      title: l10n.branchesTitle,
+      action: PageAction(
         key: const Key('branch-add'),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.branchAdd),
+        icon: Icons.add,
+        label: l10n.branchAdd,
         onPressed: () => _add(context, ref),
       ),
       body: AsyncView(
@@ -36,8 +37,7 @@ class BranchesScreen extends ConsumerWidget {
                 icon: Icons.account_tree_outlined,
                 text: l10n.branchesEmpty,
               )
-            : ListView(
-                padding: const EdgeInsets.only(top: 8, bottom: 96),
+            : TileList(
                 children: [
                   for (final b in all)
                     ListTile(
@@ -103,8 +103,8 @@ class BranchDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final branches = ref.watch(branchesProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.branchesTitle)),
+    return PageScaffold(
+      title: l10n.branchesTitle,
       body: AsyncView(
         value: branches,
         onRetry: () => ref.invalidate(branchesProvider),
@@ -142,37 +142,37 @@ class _BranchBody extends ConsumerWidget {
     String place(BranchCoverage c) =>
         lang == 'gu' ? (c.fullNameGu ?? c.fullName) : c.fullName;
 
-    return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 32),
-      children: [
-        ListTile(
-          title: Text(
-            localName(branch.name, branch.nameGu, lang),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          subtitle: Text(branch.code),
-          trailing: IconButton(
-            key: const Key('branch-edit'),
-            tooltip: l10n.edit,
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () async {
-              final form = await showDialog<BranchForm>(
-                context: context,
-                builder: (_) => BranchDialog(title: l10n.edit, initial: branch),
-              );
-              if (form == null || !context.mounted) return;
-              await runAndReport(context, () async {
-                await repo.updateBranch(
-                  id: branch.id,
-                  name: form.name,
-                  nameGu: form.nameGu,
-                  isActive: branch.isActive,
-                );
-                _refresh(ref);
-              }, l10n.saved);
-            },
-          ),
+    return SectionColumns(
+      aside: const {0, 2},
+      header: ListTile(
+        title: Text(
+          localName(branch.name, branch.nameGu, lang),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
+        subtitle: Text(branch.code),
+        trailing: IconButton(
+          key: const Key('branch-edit'),
+          tooltip: l10n.edit,
+          icon: const Icon(Icons.edit_outlined),
+          onPressed: () async {
+            final form = await showDialog<BranchForm>(
+              context: context,
+              builder: (_) => BranchDialog(title: l10n.edit, initial: branch),
+            );
+            if (form == null || !context.mounted) return;
+            await runAndReport(context, () async {
+              await repo.updateBranch(
+                id: branch.id,
+                name: form.name,
+                nameGu: form.nameGu,
+                isActive: branch.isActive,
+              );
+              _refresh(ref);
+            }, l10n.saved);
+          },
+        ),
+      ),
+      children: [
         SectionCard(
           children: [
             SwitchListTile(

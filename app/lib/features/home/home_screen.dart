@@ -8,6 +8,7 @@ import '../dashboard/dashboard_screen.dart';
 import '../registration/registration_screens.dart';
 import '../registration/self_screens.dart';
 import '../../app/theme.dart';
+import '../../shared/layout.dart';
 
 /// Home tab. Staff with dashboard.view see the dashboard (M13). Someone with
 /// no access yet sees their registration (REG-01/02); a devotee sees their
@@ -25,8 +26,8 @@ class HomeScreen extends ConsumerWidget {
       return const DashboardScreen();
     }
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.navHome)),
+    return PageScaffold(
+      title: l10n.navHome,
       body: ListView(
         padding: const EdgeInsets.all(AppSpace.page),
         children: [

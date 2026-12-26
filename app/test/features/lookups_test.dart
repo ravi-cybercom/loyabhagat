@@ -141,6 +141,8 @@ void main() {
     final lookups = FakeLookupsRepository();
     await pumpSignedIn(tester, _ra, lookups: lookups);
     await _openMenu(tester);
+    await tester.ensureVisible(find.byKey(const Key('menu-seva')));
+    await tester.pumpAndSettle();
     await _tapKey(tester, 'menu-seva');
     expect(find.text('Temple Seva'), findsOneWidget);
 

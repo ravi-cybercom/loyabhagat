@@ -19,10 +19,12 @@ import '../geography/geo_widgets.dart';
 import '../photos/photo_widgets.dart';
 import 'devotee_filter_screen.dart';
 import 'devotee_labels.dart';
+import 'devotee_table.dart';
 import '../../shared/register_number.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
 import '../../shared/async_view.dart';
+import '../../shared/layout.dart';
 
 /// Devotees tab (DEV-01): search within the user's areas by name, code,
 /// phone or email, with the filters of DEV-02 and saved filters.
@@ -183,10 +185,8 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
   }
 
   Future<void> _openSaved() async {
-    final picked = await showModalBottomSheet<Object>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    final picked = await showSheet<Object>(
+      context,
       builder: (_) => const _SavedFiltersSheet(),
     );
     if (!mounted || picked == null) return;
@@ -250,56 +250,106 @@ class _DevoteeListScreenState extends ConsumerState<DevoteeListScreen> {
     final canCreate = permissions.has(Permission.devoteeCreate);
     final canArchive = permissions.has(Permission.devoteeArchive);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.title ?? l10n.navDevotees),
-        actions: [
-          IconButton(
-            key: const Key('devotee-saved'),
-            icon: const Icon(Icons.bookmarks_outlined),
-            tooltip: l10n.savedFilters,
-            onPressed: _openSaved,
-          ),
-        ],
-      ),
-      floatingActionButton: canCreate
-          ? FloatingActionButton.extended(
+    return PageScaffold(
+      title: widget.title ?? l10n.navDevotees,
+      actions: [
+        IconButton(
+          key: const Key('devotee-saved'),
+          icon: const Icon(Icons.bookmarks_outlined),
+          tooltip: l10n.savedFilters,
+          onPressed: _openSaved,
+        ),
+      ],
+      action: canCreate
+          ? PageAction(
               key: const Key('devotee-add'),
-              icon: const Icon(Icons.person_add_alt),
-              label: Text(l10n.devoteeAdd),
+              icon: Icons.person_add_alt,
+              label: l10n.devoteeAdd,
               onPressed: () => _open('/devotees/new'),
             )
           : null,
-      body: RefreshIndicator(
-        onRefresh: _refresh,
-        child: ListView.builder(
-          padding: const EdgeInsets.only(bottom: 96),
-          physics: const AlwaysScrollableScrollPhysics(),
-          itemCount: _items.length + 2,
-          itemBuilder: (context, i) {
-            if (i == 0) {
-              return _Filters(
-                controller: _search,
-                filters: _filters,
-                canArchive: canArchive,
-                total: _loading && _items.isEmpty ? null : _total,
-                onQuery: _onQuery,
-                onChanged: _setFilters,
-                onOpenFilters: _openFilters,
-              );
-            }
-            if (i == _items.length + 1) return _footer(l10n);
-            final d = _items[i - 1];
-            return _DevoteeTile(
-              devotee: d,
-              thumbPath: _thumbs[d.id],
-              onTap: () => _open('/devotees/${d.id}'),
-            );
-          },
-        ),
-      ),
+      body: isWide(context)
+          ? _table(context, canArchive: canArchive, permissions: permissions)
+          : RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListView.builder(
+                padding: const EdgeInsets.only(bottom: 96),
+                physics: const AlwaysScrollableScrollPhysics(),
+                itemCount: _items.length + 2,
+                itemBuilder: (context, i) {
+                  if (i == 0) {
+                    return _Filters(
+                      controller: _search,
+                      filters: _filters,
+                      canArchive: canArchive,
+                      total: _loading && _items.isEmpty ? null : _total,
+                      onQuery: _onQuery,
+                      onChanged: _setFilters,
+                      onOpenFilters: _openFilters,
+                    );
+                  }
+                  if (i == _items.length + 1) return _footer(l10n);
+                  final d = _items[i - 1];
+                  return _DevoteeTile(
+                    devotee: d,
+                    thumbPath: _thumbs[d.id],
+                    onTap: () => _open('/devotees/${d.id}'),
+                  );
+                },
+              ),
+            ),
     );
   }
+
+  /// The computer layout: the filters stay in place above a table that
+  /// scrolls and loads more by itself.
+  Widget _table(
+    BuildContext context, {
+    required bool canArchive,
+    required PermissionSet permissions,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _Filters(
+        controller: _search,
+        filters: _filters,
+        canArchive: canArchive,
+        total: _loading && _items.isEmpty ? null : _total,
+        onQuery: _onQuery,
+        onChanged: _setFilters,
+        onOpenFilters: _openFilters,
+      ),
+      const SizedBox(height: AppSpace.md),
+      Expanded(
+        child: _items.isEmpty
+            ? Align(
+                alignment: Alignment.topCenter,
+                child: _footer(AppLocalizations.of(context)),
+              )
+            : NotificationListener<ScrollNotification>(
+                onNotification: (n) {
+                  if (_next != null &&
+                      !_loading &&
+                      _error == null &&
+                      n.metrics.extentAfter < 400) {
+                    unawaited(_load(reset: false));
+                  }
+                  return false;
+                },
+                child: DevoteeTable(
+                  items: _items,
+                  thumbs: _thumbs,
+                  onOpen: (d) => _open('/devotees/${d.id}'),
+                  onEdit: permissions.has(Permission.devoteeUpdate)
+                      ? (d) => _open('/devotees/${d.id}/edit')
+                      : null,
+                  footer: _footer(AppLocalizations.of(context)),
+                ),
+              ),
+      ),
+      const SizedBox(height: AppSpace.lg),
+    ],
+  );
 
   Widget _footer(AppLocalizations l10n) {
     if (_loading) {
@@ -467,23 +517,25 @@ class _Filters extends ConsumerWidget {
         ),
     ];
 
+    final search = SearchField(
+      key: const Key('devotee-search'),
+      controller: controller,
+      hint: l10n.devoteesSearch,
+      onChanged: onQuery,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Column(
         spacing: AppSpace.md,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SearchField(
-            key: const Key('devotee-search'),
-            controller: controller,
-            hint: l10n.devoteesSearch,
-            onChanged: onQuery,
-          ),
+          if (!isWide(context)) search,
           Wrap(
             spacing: 8,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
+              if (isWide(context)) SizedBox(width: 360, child: search),
               ActionChip(
                 key: const Key('devotee-filters'),
                 avatar: const Icon(Icons.tune, size: 18),

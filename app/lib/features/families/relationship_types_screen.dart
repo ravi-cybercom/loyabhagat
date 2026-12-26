@@ -8,6 +8,7 @@ import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart' show languageOf;
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 /// Relationship types (ADM-06): the built-in ones (names only can change)
 /// and ones an admin adds, each with its reverse for a man and a woman.
@@ -40,19 +41,18 @@ class RelationshipTypesScreen extends ConsumerWidget {
         all.where((t) => t.id == id).firstOrNull?.label(lang) ??
         l10n.relationshipTypeNone;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.relationshipTypesTitle)),
-      floatingActionButton: FloatingActionButton.extended(
+    return PageScaffold(
+      title: l10n.relationshipTypesTitle,
+      action: PageAction(
         key: const Key('relationship-type-add'),
         onPressed: types.hasValue ? () => _open(context, ref, all) : null,
-        icon: const Icon(Icons.add),
-        label: Text(l10n.relationshipTypeAdd),
+        icon: Icons.add,
+        label: l10n.relationshipTypeAdd,
       ),
       body: AsyncView(
         value: types,
         onRetry: () => ref.invalidate(relationshipTypesProvider(true)),
-        builder: (list) => ListView(
-          padding: const EdgeInsets.only(top: 8, bottom: 96),
+        builder: (list) => TileList(
           children: [
             for (final t in list)
               ListTile(

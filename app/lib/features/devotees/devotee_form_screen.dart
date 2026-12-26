@@ -16,6 +16,7 @@ import 'devotee_dialogs.dart';
 import 'devotee_labels.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 /// Add a devotee (DEV-03), or edit one when [devoteeId] is given (DEV-04).
 class DevoteeFormScreen extends ConsumerWidget {
@@ -33,8 +34,8 @@ class DevoteeFormScreen extends ConsumerWidget {
     if (d != null && d.canEdit && !d.isArchived) {
       return _DevoteeForm(existing: d);
     }
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.devoteeEditTitle)),
+    return PageScaffold(
+      title: l10n.devoteeEditTitle,
       body: AsyncView(
         value: detail,
         onRetry: () => ref.invalidate(devoteeDetailProvider(id)),
@@ -303,11 +304,10 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
 
     return UnsavedGuard(
       unsaved: _unsaved && !_busy,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(_isNew ? l10n.devoteeAdd : l10n.devoteeEditTitle),
-        ),
-        bottomNavigationBar: FormActionBar(
+      child: PageScaffold(
+        title: _isNew ? l10n.devoteeAdd : l10n.devoteeEditTitle,
+        maxWidth: PageSize.form,
+        bottomBar: FormActionBar(
           buttonKey: const Key('devotee-save'),
           label: l10n.save,
           busy: _busy,
@@ -331,187 +331,208 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
               AppSpace.page,
               AppSpace.lg,
             ),
-            child: Column(
-              spacing: AppSpace.field,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Heading(l10n.devoteeName, first: true),
-                TextFormField(
-                  key: const Key('devotee-first'),
-                  controller: _first,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(labelText: l10n.devoteeFirstName),
-                  validator: required,
-                ),
-                TextFormField(
-                  controller: _middle,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(
-                    labelText: l10n.devoteeMiddleName,
-                  ),
-                ),
-                TextFormField(
-                  key: const Key('devotee-surname'),
-                  controller: _surname,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(labelText: l10n.devoteeSurname),
-                  validator: required,
-                ),
-                TextFormField(
-                  controller: _firstGu,
-                  decoration: InputDecoration(
-                    labelText: l10n.devoteeFirstNameGu,
-                  ),
-                ),
-                TextFormField(
-                  controller: _middleGu,
-                  decoration: InputDecoration(
-                    labelText: l10n.devoteeMiddleNameGu,
-                  ),
-                ),
-                TextFormField(
-                  controller: _surnameGu,
-                  decoration: InputDecoration(labelText: l10n.devoteeSurnameGu),
-                ),
-                TextFormField(
-                  controller: _father,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(labelText: l10n.devoteeFather),
-                ),
-                _Heading(l10n.devoteeGender, key: _genderField),
-                SegmentedButton<String>(
-                  key: const Key('devotee-gender'),
-                  emptySelectionAllowed: true,
-                  segments: [
-                    ButtonSegment(value: 'male', label: Text(l10n.genderMale)),
-                    ButtonSegment(
-                      value: 'female',
-                      label: Text(l10n.genderFemale),
+            child: FormGroups(
+              groups: [
+                FormGroup(l10n.devoteeName, [
+                  TextFormField(
+                    key: const Key('devotee-first'),
+                    controller: _first,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      labelText: l10n.devoteeFirstName,
                     ),
-                  ],
-                  selected: {?_gender},
-                  onSelectionChanged: (s) => _change(() {
-                    _gender = s.firstOrNull;
-                    _genderMissing = false;
-                  }),
-                ),
-                if (_genderMissing)
-                  Text(
-                    l10n.fieldRequired,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                    validator: required,
+                  ),
+                  TextFormField(
+                    controller: _middle,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(
+                      labelText: l10n.devoteeMiddleName,
                     ),
                   ),
-                _Heading(l10n.devoteeOverview),
-                DateField(
-                  label: l10n.devoteeDob,
-                  value: _dob,
-                  emptyText: l10n.notSet,
-                  initialDate: DateTime(DateTime.now().year - 30),
-                  onChanged: (d) => _change(() => _dob = d),
-                ),
-                if (_dob != null)
-                  CheckboxListTile(
-                    contentPadding: EdgeInsets.zero,
-                    value: _dobApprox,
-                    title: Text(l10n.devoteeDobApproximate),
-                    onChanged: (v) => _change(() => _dobApprox = v!),
+                  TextFormField(
+                    key: const Key('devotee-surname'),
+                    controller: _surname,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(labelText: l10n.devoteeSurname),
+                    validator: required,
                   ),
-                DropdownButtonFormField<String>(
-                  initialValue: _blood,
-                  decoration: InputDecoration(
-                    labelText: l10n.devoteeBloodGroup,
+                  TextFormField(
+                    controller: _firstGu,
+                    decoration: InputDecoration(
+                      labelText: l10n.devoteeFirstNameGu,
+                    ),
                   ),
-                  items: [
-                    DropdownMenuItem(child: Text(l10n.notSet)),
-                    for (final g in bloodGroups)
-                      DropdownMenuItem(value: g, child: Text(g)),
-                  ],
-                  onChanged: (v) => setState(() => _blood = v),
-                ),
-                TextFormField(
-                  controller: _education,
-                  decoration: InputDecoration(labelText: l10n.devoteeEducation),
-                ),
-                TextFormField(
-                  controller: _occupation,
-                  decoration: InputDecoration(
-                    labelText: l10n.devoteeOccupation,
+                  TextFormField(
+                    controller: _middleGu,
+                    decoration: InputDecoration(
+                      labelText: l10n.devoteeMiddleNameGu,
+                    ),
                   ),
-                ),
-                _Heading(l10n.devoteeContacts),
-                for (final r in _contacts) _contactEditor(l10n, r),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    key: const Key('contact-add'),
-                    icon: const Icon(Icons.add),
-                    label: Text(l10n.devoteeContactAdd),
-                    onPressed: () => _change(
-                      () => _contacts.add(
-                        _ContactRow(primary: !_contacts.any((r) => r.primary)),
+                  TextFormField(
+                    controller: _surnameGu,
+                    decoration: InputDecoration(
+                      labelText: l10n.devoteeSurnameGu,
+                    ),
+                  ),
+                  TextFormField(
+                    controller: _father,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: InputDecoration(labelText: l10n.devoteeFather),
+                  ),
+                ]),
+                FormGroup(l10n.devoteeGender, titleKey: _genderField, [
+                  SegmentedButton<String>(
+                    key: const Key('devotee-gender'),
+                    emptySelectionAllowed: true,
+                    segments: [
+                      ButtonSegment(
+                        value: 'male',
+                        label: Text(l10n.genderMale),
+                      ),
+                      ButtonSegment(
+                        value: 'female',
+                        label: Text(l10n.genderFemale),
+                      ),
+                    ],
+                    selected: {?_gender},
+                    onSelectionChanged: (s) => _change(() {
+                      _gender = s.firstOrNull;
+                      _genderMissing = false;
+                    }),
+                  ),
+                  if (_genderMissing)
+                    Text(
+                      l10n.fieldRequired,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                ]),
+                FormGroup(l10n.devoteeOverview, [
+                  DateField(
+                    label: l10n.devoteeDob,
+                    value: _dob,
+                    emptyText: l10n.notSet,
+                    initialDate: DateTime(DateTime.now().year - 30),
+                    onChanged: (d) => _change(() => _dob = d),
+                  ),
+                  if (_dob != null)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _dobApprox,
+                      title: Text(l10n.devoteeDobApproximate),
+                      onChanged: (v) => _change(() => _dobApprox = v!),
+                    ),
+                  DropdownButtonFormField<String>(
+                    initialValue: _blood,
+                    decoration: InputDecoration(
+                      labelText: l10n.devoteeBloodGroup,
+                    ),
+                    items: [
+                      DropdownMenuItem(child: Text(l10n.notSet)),
+                      for (final g in bloodGroups)
+                        DropdownMenuItem(value: g, child: Text(g)),
+                    ],
+                    onChanged: (v) => setState(() => _blood = v),
+                  ),
+                  TextFormField(
+                    controller: _education,
+                    decoration: InputDecoration(
+                      labelText: l10n.devoteeEducation,
+                    ),
+                  ),
+                  TextFormField(
+                    controller: _occupation,
+                    decoration: InputDecoration(
+                      labelText: l10n.devoteeOccupation,
+                    ),
+                  ),
+                ]),
+                FormGroup(l10n.devoteeContacts, [
+                  for (final r in _contacts) _contactEditor(l10n, r),
+                  FullWidth(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        key: const Key('contact-add'),
+                        icon: const Icon(Icons.add),
+                        label: Text(l10n.devoteeContactAdd),
+                        onPressed: () => _change(
+                          () => _contacts.add(
+                            _ContactRow(
+                              primary: !_contacts.any((r) => r.primary),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                if (_isNew) ...[
-                  _Heading(l10n.devoteeBranch),
-                  _branchPicker(l10n),
-                ],
-                if (_canAddRelatives) ...[
-                  _Heading(l10n.devoteeRelatives),
-                  RelativesEditor(
-                    entry: _relatives,
-                    gender: _gender,
-                    surname: _surname,
-                    fatherName: _father,
+                ]),
+                if (_isNew)
+                  FormGroup(l10n.devoteeBranch, [_branchPicker(l10n)]),
+                if (_canAddRelatives)
+                  FormGroup(l10n.devoteeRelatives, [
+                    FullWidth(
+                      child: RelativesEditor(
+                        entry: _relatives,
+                        gender: _gender,
+                        surname: _surname,
+                        fatherName: _father,
+                      ),
+                    ),
+                  ]),
+                FormGroup(l10n.devoteeJoining, [
+                  DateField(
+                    label: l10n.devoteeJoinedOn,
+                    value: _joinedOn,
+                    emptyText: l10n.notSet,
+                    onChanged: (d) => _change(() => _joinedOn = d),
                   ),
-                ],
-                _Heading(l10n.devoteeJoining),
-                DateField(
-                  label: l10n.devoteeJoinedOn,
-                  value: _joinedOn,
-                  emptyText: l10n.notSet,
-                  onChanged: (d) => _change(() => _joinedOn = d),
-                ),
-                if (_joinedThroughId != null)
-                  PickerField(
-                    label: l10n.devoteeJoinedThrough,
-                    value: _joinedThroughName ?? '',
-                    icon: Icons.person_search_outlined,
-                    onTap: _pickJoinedThrough,
-                    onClear: () => _change(() {
-                      _joinedThroughId = null;
-                      _joinedThroughName = null;
-                    }),
-                  )
-                else ...[
-                  TextFormField(
-                    controller: _joinedText,
-                    decoration: InputDecoration(
-                      labelText: l10n.devoteeJoinedThrough,
-                      helperText: l10n.devoteeJoinedThroughHelp,
+                  if (_joinedThroughId != null)
+                    PickerField(
+                      label: l10n.devoteeJoinedThrough,
+                      value: _joinedThroughName ?? '',
+                      icon: Icons.person_search_outlined,
+                      onTap: _pickJoinedThrough,
+                      onClear: () => _change(() {
+                        _joinedThroughId = null;
+                        _joinedThroughName = null;
+                      }),
+                    )
+                  else ...[
+                    TextFormField(
+                      controller: _joinedText,
+                      decoration: InputDecoration(
+                        labelText: l10n.devoteeJoinedThrough,
+                        helperText: l10n.devoteeJoinedThroughHelp,
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        icon: const Icon(Icons.person_search_outlined),
+                        label: Text(l10n.devoteePickDevotee),
+                        onPressed: _pickJoinedThrough,
+                      ),
+                    ),
+                  ],
+                ]),
+                FormGroup(l10n.devoteeLanguages, [
+                  FullWidth(child: _languagePicker()),
+                ]),
+                FormGroup(l10n.devoteeVehicles, [
+                  for (final t in VehicleType.values) _vehicleRow(l10n, t),
+                ]),
+                FormGroup(l10n.devoteeNotes, [
+                  FullWidth(
+                    child: TextFormField(
+                      controller: _notes,
+                      maxLines: 4,
+                      decoration: InputDecoration(labelText: l10n.devoteeNotes),
                     ),
                   ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      icon: const Icon(Icons.person_search_outlined),
-                      label: Text(l10n.devoteePickDevotee),
-                      onPressed: _pickJoinedThrough,
-                    ),
-                  ),
-                ],
-                _Heading(l10n.devoteeLanguages),
-                _languagePicker(),
-                _Heading(l10n.devoteeVehicles),
-                for (final t in VehicleType.values) _vehicleRow(l10n, t),
-                _Heading(l10n.devoteeNotes),
-                TextFormField(
-                  controller: _notes,
-                  maxLines: 4,
-                  decoration: InputDecoration(labelText: l10n.devoteeNotes),
-                ),
+                ]),
               ],
             ),
           ),
@@ -696,21 +717,4 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
       ],
     );
   }
-}
-
-class _Heading extends StatelessWidget {
-  const _Heading(this.text, {this.first = false, super.key});
-
-  final String text;
-  final bool first;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    // The column adds a field gap on each side; this makes the gap above a
-    // new group twice the gap between its fields.
-    padding: EdgeInsets.only(
-      top: first ? 0 : AppSpace.section - AppSpace.field,
-    ),
-    child: Text(text, style: AppTheme.sectionStyle(context)),
-  );
 }

@@ -255,6 +255,8 @@ void main() {
     final auth = await pumpSignedIn(tester, {'self.read'});
     await tester.tap(find.text('Menu'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('menu-sign-out')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('menu-sign-out')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out').last);

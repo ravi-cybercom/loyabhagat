@@ -9,6 +9,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../../shared/ui.dart';
 import 'access_labels.dart';
+import '../../shared/layout.dart';
 
 class UsersScreen extends ConsumerStatefulWidget {
   const UsersScreen({super.key});
@@ -43,19 +44,53 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     final l10n = AppLocalizations.of(context);
     final users = ref.watch(adminUsersProvider);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.usersTitle)),
-      floatingActionButton: FloatingActionButton.extended(
+    return PageScaffold(
+      title: l10n.usersTitle,
+      action: PageAction(
         key: const Key('invite'),
         onPressed: _invite,
-        icon: const Icon(Icons.person_add_alt),
-        label: Text(l10n.inviteTitle),
+        icon: Icons.person_add_alt,
+        label: l10n.inviteTitle,
       ),
       body: AsyncView(
         value: users,
         onRetry: () => ref.invalidate(adminUsersProvider),
         builder: (all) {
           final shown = all.where((u) => u.matches(_query)).toList();
+          if (isWide(context)) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: SizedBox(
+                      width: 480,
+                      child: SearchField(
+                        controller: _search,
+                        hint: l10n.usersSearch,
+                        onChanged: (v) => setState(() => _query = v),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: shown.isEmpty
+                      ? EmptyState(
+                          icon: Icons.search_off,
+                          text: all.isEmpty
+                              ? l10n.usersEmpty
+                              : l10n.usersNoMatch,
+                        )
+                      : TileList(
+                          minTileWidth: 340,
+                          children: [for (final u in shown) _UserTile(user: u)],
+                        ),
+                ),
+              ],
+            );
+          }
           return RefreshIndicator(
             onRefresh: () => ref.refresh(adminUsersProvider.future),
             child: ListView.builder(

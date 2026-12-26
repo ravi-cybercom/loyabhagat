@@ -8,6 +8,7 @@ import 'app/app.dart';
 import 'app/web_setup.dart';
 import 'core/auth/auth_providers.dart';
 import 'core/config/env.dart';
+import 'core/settings/display_prefs.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,6 +19,7 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['Mukta Vaani'], text);
   });
   final openedAt = kIsWeb ? Uri.base : null;
+  final displayPrefs = await DisplayPrefs.load();
   final env = AppEnv.fromDefines();
 
   if (!env.isConfigured) {
@@ -31,7 +33,10 @@ Future<void> main() async {
   );
   runApp(
     ProviderScope(
-      overrides: [openedAtProvider.overrideWithValue(openedAt)],
+      overrides: [
+        openedAtProvider.overrideWithValue(openedAt),
+        savedDisplayPrefsProvider.overrideWithValue(displayPrefs),
+      ],
       child: const LoyaBhagatApp(),
     ),
   );

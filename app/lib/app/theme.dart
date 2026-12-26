@@ -13,7 +13,11 @@ abstract final class AppTheme {
 
   static ThemeData dark() => _build(AppColors.dark);
 
-  static ThemeData _build(AppColors c) {
+  /// The same looks with the sizes of a computer screen.
+  static final desktopLight = _build(AppColors.light, desktop: true);
+  static final desktopDark = _build(AppColors.dark, desktop: true);
+
+  static ThemeData _build(AppColors c, {bool desktop = false}) {
     final scheme = ColorScheme(
       brightness: c.brightness,
       primary: c.accent,
@@ -55,9 +59,14 @@ abstract final class AppTheme {
     );
     // Main actions are pills, the one shape that says "tap me"; utility
     // actions (text buttons, menus) keep the quieter rounded rectangle.
-    const pill = StadiumBorder();
-    const buttonSize = Size(64, 52);
-    const buttonPadding = EdgeInsets.symmetric(horizontal: AppSpace.lg);
+    final OutlinedBorder pill = desktop ? control : const StadiumBorder();
+    final buttonSize = Size(64, desktop ? 44 : 52);
+    final buttonPadding = EdgeInsets.symmetric(
+      horizontal: desktop ? 20 : AppSpace.lg,
+    );
+    final buttonText = desktop
+        ? text.labelLarge!.copyWith(fontSize: 15)
+        : text.labelLarge;
 
     return ThemeData(
       useMaterial3: true,
@@ -68,6 +77,16 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: c.page,
       canvasColor: c.page,
       dividerColor: c.hairline,
+      hoverColor: c.accent.withValues(alpha: 0.06),
+      // Pages on a computer fade; sliding a whole screen is a phone's habit.
+      pageTransitionsTheme: desktop
+          ? PageTransitionsTheme(
+              builders: {
+                for (final p in TargetPlatform.values)
+                  p: const _FadePageTransition(),
+              },
+            )
+          : null,
       splashFactory: InkSparkle.constantTurbulenceSeedSplashFactory,
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
@@ -149,9 +168,9 @@ abstract final class AppTheme {
         filled: true,
         fillColor: c.card,
         isDense: false,
-        contentPadding: const EdgeInsets.symmetric(
+        contentPadding: EdgeInsets.symmetric(
           horizontal: AppSpace.field,
-          vertical: AppSpace.field,
+          vertical: desktop ? 14 : AppSpace.field,
         ),
         labelStyle: text.bodyLarge!.copyWith(color: c.text2),
         floatingLabelStyle: WidgetStateTextStyle.resolveWith(
@@ -182,7 +201,7 @@ abstract final class AppTheme {
           minimumSize: buttonSize,
           padding: buttonPadding,
           shape: pill,
-          textStyle: text.labelLarge,
+          textStyle: buttonText,
           elevation: 0,
         ),
       ),
@@ -191,7 +210,7 @@ abstract final class AppTheme {
           minimumSize: buttonSize,
           padding: buttonPadding,
           shape: pill,
-          textStyle: text.labelLarge,
+          textStyle: buttonText,
           backgroundColor: c.raised,
           foregroundColor: c.text,
           elevation: 0,
@@ -203,7 +222,7 @@ abstract final class AppTheme {
           minimumSize: buttonSize,
           padding: buttonPadding,
           shape: pill,
-          textStyle: text.labelLarge,
+          textStyle: buttonText,
           foregroundColor: c.text,
           side: BorderSide(color: c.hairlineStrong),
         ),
@@ -219,7 +238,7 @@ abstract final class AppTheme {
       ),
       iconButtonTheme: IconButtonThemeData(
         style: IconButton.styleFrom(
-          minimumSize: const Size(48, 48),
+          minimumSize: Size.square(desktop ? 40 : 48),
           foregroundColor: c.text2,
         ),
       ),
@@ -474,6 +493,22 @@ abstract final class AppTheme {
   }
 }
 
+class _FadePageTransition extends PageTransitionsBuilder {
+  const _FadePageTransition();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => FadeTransition(
+    opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+    child: child,
+  );
+}
+
 /// Radius by size; inner radius = outer − border − padding.
 abstract final class AppRadius {
   static const small = 8.0;
@@ -536,6 +571,15 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.onErrorContainer,
     required this.shadow,
   });
+
+  /// Chart colours, told apart by colour-blind readers too. A chart of one
+  /// measure uses only the first.
+  Color get series1 => brightness == Brightness.dark
+      ? const Color(0xFFD97320)
+      : const Color(0xFFB64E00);
+  Color get series2 => brightness == Brightness.dark
+      ? const Color(0xFF3987C5)
+      : const Color(0xFF1F78BE);
 
   static const light = AppColors(
     brightness: Brightness.light,

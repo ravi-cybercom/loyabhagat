@@ -14,6 +14,7 @@ import '../geography/geo_widgets.dart' show languageOf;
 import '../geography/geography_screen.dart' show runAndReport;
 import 'lookup_dialogs.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 /// A round Sant photo, or a plain icon while it loads or when there is none.
 class SantAvatar extends ConsumerWidget {
@@ -45,12 +46,12 @@ class SantsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final lang = languageOf(context);
     final sants = ref.watch(santsProvider(true));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.santsTitle)),
-      floatingActionButton: FloatingActionButton.extended(
+    return PageScaffold(
+      title: l10n.santsTitle,
+      action: PageAction(
         key: const Key('sant-add'),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.santAdd),
+        icon: Icons.add,
+        label: l10n.santAdd,
         onPressed: () async {
           final form = await showDialog<SantForm>(
             context: context,
@@ -77,8 +78,7 @@ class SantsScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(santsProvider(true)),
         builder: (all) => all.isEmpty
             ? EmptyState(icon: Icons.self_improvement, text: l10n.santsEmpty)
-            : ListView(
-                padding: const EdgeInsets.only(top: 8, bottom: 96),
+            : TileList(
                 children: [
                   for (final s in all)
                     ListTile(
@@ -131,8 +131,8 @@ class SantDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final sants = ref.watch(santsProvider(true));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.santsTitle)),
+    return PageScaffold(
+      title: l10n.santsTitle,
       body: AsyncView(
         value: sants,
         onRetry: () => ref.invalidate(santsProvider(true)),
@@ -274,77 +274,82 @@ class _SantBodyState extends ConsumerState<_SantBody> {
     final dates = dateFormatOf(context);
     final history = ref.watch(santBranchHistoryProvider(sant.id));
 
-    return ListView(
-      padding: const EdgeInsets.only(top: 8, bottom: 32),
-      children: [
-        Center(
-          child: PopupMenuButton<String>(
-            key: const Key('sant-photo-menu'),
-            enabled: !_busy,
-            tooltip: l10n.photoChange,
-            onSelected: _photo,
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                key: const Key('sant-photo-camera'),
-                value: 'camera',
-                child: ListTile(
-                  leading: const Icon(Icons.photo_camera_outlined),
-                  title: Text(l10n.photoTake),
-                ),
-              ),
-              PopupMenuItem(
-                key: const Key('sant-photo-gallery'),
-                value: 'gallery',
-                child: ListTile(
-                  leading: const Icon(Icons.photo_library_outlined),
-                  title: Text(l10n.photoChoose),
-                ),
-              ),
-              if (sant.photo != null)
+    return SectionColumns(
+      aside: const {0, 2},
+      header: Column(
+        children: [
+          const SizedBox(height: 8),
+          Center(
+            child: PopupMenuButton<String>(
+              key: const Key('sant-photo-menu'),
+              enabled: !_busy,
+              tooltip: l10n.photoChange,
+              onSelected: _photo,
+              itemBuilder: (_) => [
                 PopupMenuItem(
-                  key: const Key('sant-photo-remove'),
-                  value: 'remove',
+                  key: const Key('sant-photo-camera'),
+                  value: 'camera',
                   child: ListTile(
-                    leading: const Icon(Icons.hide_image_outlined),
-                    title: Text(l10n.photoRemove),
+                    leading: const Icon(Icons.photo_camera_outlined),
+                    title: Text(l10n.photoTake),
                   ),
                 ),
-            ],
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                SantAvatar(
-                  key: Key(
-                    sant.photo == null
-                        ? 'sant-photo-none'
-                        : 'sant-photo-${sant.photo!.path}',
+                PopupMenuItem(
+                  key: const Key('sant-photo-gallery'),
+                  value: 'gallery',
+                  child: ListTile(
+                    leading: const Icon(Icons.photo_library_outlined),
+                    title: Text(l10n.photoChoose),
                   ),
-                  photoPath: sant.photo?.path,
-                  radius: 48,
                 ),
-                if (_busy) const CircularProgressIndicator(),
+                if (sant.photo != null)
+                  PopupMenuItem(
+                    key: const Key('sant-photo-remove'),
+                    value: 'remove',
+                    child: ListTile(
+                      leading: const Icon(Icons.hide_image_outlined),
+                      title: Text(l10n.photoRemove),
+                    ),
+                  ),
               ],
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SantAvatar(
+                    key: Key(
+                      sant.photo == null
+                          ? 'sant-photo-none'
+                          : 'sant-photo-${sant.photo!.path}',
+                    ),
+                    photoPath: sant.photo?.path,
+                    radius: 48,
+                  ),
+                  if (_busy) const CircularProgressIndicator(),
+                ],
+              ),
             ),
           ),
-        ),
-        ListTile(
-          title: Text(
-            santDisplayName(
-              name: sant.name,
-              nameGu: sant.nameGu,
-              title: sant.title,
-              lang: lang,
+          ListTile(
+            title: Text(
+              santDisplayName(
+                name: sant.name,
+                nameGu: sant.nameGu,
+                title: sant.title,
+                lang: lang,
+              ),
+              style: Theme.of(context).textTheme.titleLarge,
             ),
-            style: Theme.of(context).textTheme.titleLarge,
+            subtitle: sant.notes == null ? null : Text(sant.notes!),
+            trailing: IconButton(
+              key: const Key('sant-edit'),
+              tooltip: l10n.edit,
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: _edit,
+            ),
           ),
-          subtitle: sant.notes == null ? null : Text(sant.notes!),
-          trailing: IconButton(
-            key: const Key('sant-edit'),
-            tooltip: l10n.edit,
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: _edit,
-          ),
-        ),
+        ],
+      ),
+      children: [
         SectionCard(
           children: [
             SwitchListTile(

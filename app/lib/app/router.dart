@@ -37,7 +37,6 @@ import '../features/registration/review_screens.dart';
 import '../features/registration/self_screens.dart';
 import '../features/settings/settings_screen.dart';
 import 'destinations.dart';
-import 'page_width.dart';
 import 'route_extra.dart';
 import 'shell.dart';
 
@@ -150,7 +149,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/devotees',
-            builder: (c, s) => const DevoteeListScreen(),
+            // A new search from the top bar is a new list.
+            builder: (c, s) {
+              final q = s.uri.queryParameters['q'] ?? '';
+              return DevoteeListScreen(
+                key: ValueKey(q),
+                initialFilters: q.isEmpty ? null : DevoteeFilters(query: q),
+              );
+            },
             routes: [
               GoRoute(
                 path: 'new',
@@ -342,6 +348,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-    ].withPageWidth(fullWidth: const {'/splash', '/map'}),
+    ],
   );
 });

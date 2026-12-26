@@ -17,6 +17,7 @@ import '../../shared/async_view.dart';
 import '../geography/geo_widgets.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 /// How a picked file is read. Runs in a background isolate so a large file
 /// does not freeze the screen; tests swap in a direct call.
@@ -103,14 +104,14 @@ class ImportHistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final jobs = ref.watch(importJobsProvider);
-    return Scaffold(
+    return PageScaffold(
       key: const Key('import-history'),
-      appBar: AppBar(title: Text(l10n.impTitle)),
-      floatingActionButton: FloatingActionButton.extended(
+      title: l10n.impTitle,
+      action: PageAction(
         key: const Key('import-new'),
         onPressed: () => context.go('/menu/import/new'),
-        icon: const Icon(Icons.upload_file),
-        label: Text(l10n.impNew),
+        icon: Icons.upload_file,
+        label: l10n.impNew,
       ),
       body: AsyncView(
         value: jobs,
@@ -119,8 +120,7 @@ class ImportHistoryScreen extends ConsumerWidget {
             ? EmptyState(icon: Icons.upload_file, text: l10n.impNone)
             : RefreshIndicator(
                 onRefresh: () => ref.refresh(importJobsProvider.future),
-                child: ListView(
-                  padding: const EdgeInsets.only(top: 8, bottom: 96),
+                child: TileList(
                   children: [
                     for (final j in list)
                       ListTile(
@@ -252,20 +252,25 @@ class _ImportNewScreenState extends ConsumerState<ImportNewScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final data = _data;
-    return Scaffold(
+    return PageScaffold(
       key: const Key('import-new-screen'),
-      appBar: AppBar(title: Text(l10n.impNew)),
+      title: l10n.impNew,
+      maxWidth: PageSize.form,
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(l10n.impChooseHelp),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            key: const Key('import-pick'),
-            onPressed: _reading || _starting ? null : _pick,
-            icon: const Icon(Icons.attach_file),
-            label: Text(
-              data == null ? l10n.impChooseFile : l10n.impChooseOther,
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            child: OutlinedButton.icon(
+              key: const Key('import-pick'),
+              onPressed: _reading || _starting ? null : _pick,
+              icon: const Icon(Icons.attach_file),
+              label: Text(
+                data == null ? l10n.impChooseFile : l10n.impChooseOther,
+              ),
             ),
           ),
           if (_reading) ...[
@@ -552,20 +557,18 @@ class ImportJobScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final job = ref.watch(importJobProvider(jobId));
     final open = job.value?.status.isOpen ?? false;
-    return Scaffold(
+    return PageScaffold(
       key: const Key('import-job-screen'),
-      appBar: AppBar(
-        title: Text(job.value?.fileName ?? l10n.impTitle),
-        actions: [
-          if (open)
-            IconButton(
-              key: const Key('import-cancel'),
-              tooltip: l10n.impCancel,
-              icon: const Icon(Icons.close),
-              onPressed: () => _cancel(context, ref),
-            ),
-        ],
-      ),
+      title: job.value?.fileName ?? l10n.impTitle,
+      actions: [
+        if (open)
+          IconButton(
+            key: const Key('import-cancel'),
+            tooltip: l10n.impCancel,
+            icon: const Icon(Icons.close),
+            onPressed: () => _cancel(context, ref),
+          ),
+      ],
       body: AsyncView(
         value: job,
         onRetry: () => ref.invalidate(importJobProvider(jobId)),

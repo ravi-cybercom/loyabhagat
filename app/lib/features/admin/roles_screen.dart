@@ -10,6 +10,7 @@ import 'permission_picker.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
 import 'access_labels.dart';
+import '../../shared/layout.dart';
 
 class RolesScreen extends ConsumerWidget {
   const RolesScreen({super.key});
@@ -29,21 +30,20 @@ class RolesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final roles = ref.watch(rolesProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.rolesTitle)),
-      floatingActionButton: FloatingActionButton.extended(
+    return PageScaffold(
+      title: l10n.rolesTitle,
+      action: PageAction(
         key: const Key('create-role'),
         onPressed: () => _create(context, ref),
-        icon: const Icon(Icons.add),
-        label: Text(l10n.roleCreate),
+        icon: Icons.add,
+        label: l10n.roleCreate,
       ),
       body: AsyncView(
         value: roles,
         onRetry: () => ref.invalidate(rolesProvider),
         builder: (all) => RefreshIndicator(
           onRefresh: () => ref.refresh(rolesProvider.future),
-          child: ListView(
-            padding: const EdgeInsets.only(top: 8, bottom: 96),
+          child: TileList(
             children: [
               for (final r in all)
                 ListTile(
@@ -82,12 +82,9 @@ class RoleDetailScreen extends ConsumerWidget {
     final roles = ref.watch(rolesProvider);
     final catalog = ref.watch(permissionCatalogProvider);
     final name = roles.value?.where((r) => r.code == code).firstOrNull?.name;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          name == null ? l10n.rolesTitle : roleName(l10n, code, name),
-        ),
-      ),
+    return PageScaffold(
+      title: name == null ? l10n.rolesTitle : roleName(l10n, code, name),
+      maxWidth: PageSize.form,
       body: AsyncView(
         value: roles,
         onRetry: () => ref.invalidate(rolesProvider),
