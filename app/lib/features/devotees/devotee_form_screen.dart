@@ -7,6 +7,7 @@ import '../../core/auth/permissions.dart';
 import '../../core/devotee/devotee_models.dart';
 import '../../core/devotee/devotee_providers.dart';
 import '../../core/family/family_providers.dart';
+import '../../core/family/relative_draft.dart';
 import '../../core/geo/geo_models.dart' show localName;
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
@@ -19,16 +20,76 @@ import '../../shared/ui.dart';
 import '../../shared/layout.dart';
 
 /// Add a devotee (DEV-03), or edit one when [devoteeId] is given (DEV-04).
+/// With [relativeOf] and [relationCode] the new devotee starts as that
+/// devotee's father, say, and is linked to them when saved.
 class DevoteeFormScreen extends ConsumerWidget {
-  const DevoteeFormScreen({this.devoteeId, super.key});
+  const DevoteeFormScreen({
+    this.devoteeId,
+    this.relativeOf,
+    this.relationCode,
+    super.key,
+  });
 
   final String? devoteeId;
+  final String? relativeOf;
+  final String? relationCode;
+
+  Widget _newRelative(BuildContext context, WidgetRef ref, String of) {
+    final types = ref.watch(relationshipTypesProvider(false));
+    final detail = ref.watch(devoteeDetailProvider(of));
+    // Loaded once: a later reload must not start the form again.
+    final ready = types.hasValue && detail.hasValue;
+    final known = ready ? detail.value! : null;
+    final type = types.value?.where((t) => t.code == relationCode).firstOrNull;
+    final reverseId = known?.personal.gender == 'male'
+        ? type?.inverseMaleId
+        : type?.inverseFemaleId;
+    final reverse = types.value?.where((t) => t.id == reverseId).firstOrNull;
+    if (known != null) {
+      return _DevoteeForm(
+        existing: null,
+        start: type == null || reverse == null
+            ? null
+            : DevoteeDraft(
+                surname: type.kind == 'parent' ? known.personal.surname : '',
+                gender: type.fromGender,
+              ),
+        relative: reverse == null
+            ? null
+            : RelativeDraft.existing(
+                reverse,
+                DevoteeSummary(
+                  id: known.id,
+                  code: known.code,
+                  fullName: known.fullName,
+                  fullNameGu: known.fullNameGu,
+                  gender: known.personal.gender!,
+                ),
+              ),
+      );
+    }
+    return PageScaffold(
+      title: AppLocalizations.of(context).devoteeAdd,
+      body: AsyncView<Object?>(
+        value: detail.hasValue ? types : detail,
+        onRetry: () => ref
+          ..invalidate(devoteeDetailProvider(of))
+          ..invalidate(relationshipTypesProvider),
+        builder: (_) => const SizedBox.shrink(),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final id = devoteeId;
-    if (id == null) return const _DevoteeForm(existing: null);
+    if (id == null) {
+      final of = relativeOf;
+      return of == null
+          ? const _DevoteeForm(existing: null)
+          : _newRelative(context, ref, of);
+    }
     final detail = ref.watch(devoteeDetailProvider(id));
     final d = detail.value;
     if (d != null && d.canEdit && !d.isArchived) {
@@ -68,9 +129,15 @@ class _ContactRow {
 }
 
 class _DevoteeForm extends ConsumerStatefulWidget {
-  const _DevoteeForm({required this.existing});
+  const _DevoteeForm({required this.existing, this.start, this.relative});
 
   final DevoteeDetail? existing;
+
+  /// What a new devotee starts with.
+  final DevoteeDraft? start;
+
+  /// Someone already in the list of relatives.
+  final RelativeDraft? relative;
 
   @override
   ConsumerState<_DevoteeForm> createState() => _DevoteeFormState();
@@ -79,7 +146,7 @@ class _DevoteeForm extends ConsumerStatefulWidget {
 class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
   final _formKey = GlobalKey<FormState>();
   late final DevoteeDraft _start =
-      widget.existing?.personal ?? const DevoteeDraft();
+      widget.existing?.personal ?? widget.start ?? const DevoteeDraft();
   late final _first = TextEditingController(text: _start.firstName);
   late final _middle = TextEditingController(text: _start.middleName);
   late final _surname = TextEditingController(text: _start.surname);
@@ -106,6 +173,7 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
       ? [_ContactRow(primary: true)]
       : [for (final c in _start.contacts) _ContactRow.from(c)];
   late final _relatives = RelativesEntry()
+    ..relatives.addAll([?widget.relative])
     ..addListener(() {
       if (mounted && !_unsaved) setState(() => _unsaved = true);
     });
@@ -260,12 +328,14 @@ class _DevoteeFormState extends ConsumerState<_DevoteeForm> {
                     linkTogether: _relatives.linkTogether,
                   );
         if (!mounted) return;
+        ref.invalidate(familyTreeProvider);
         _unsaved = false;
         showMessage(context, l10n.saved);
         context.pushReplacement('/devotees/$id');
       } else {
         await repo.update(widget.existing!.id, draft);
         if (!mounted) return;
+        ref.invalidate(familyTreeProvider);
         _unsaved = false;
         showMessage(context, l10n.saved);
         context.pop(true);

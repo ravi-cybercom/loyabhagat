@@ -102,8 +102,15 @@ void main() {
     expect(_key('relative-add-father'), findsNothing);
     expect(_key('relative-add-sister'), findsOneWidget);
     // Nobody is asked for a family or its name.
-    expect(find.textContaining('family'), findsNothing);
-    expect(find.textContaining('Family'), findsNothing);
+    for (final word in const ['family', 'Family']) {
+      expect(
+        find.descendant(
+          of: _key('devotee-form-scroll'),
+          matching: find.textContaining(word),
+        ),
+        findsNothing,
+      );
+    }
 
     await _tap(tester, 'devotee-save');
     expect(family.lastLinkTogether, isTrue);

@@ -1,6 +1,7 @@
 import 'package:loya_bhagat/core/devotee/devotee_models.dart';
 import 'package:loya_bhagat/core/errors/app_exception.dart';
 import 'package:loya_bhagat/core/family/family_models.dart';
+import 'package:loya_bhagat/core/family/family_tree.dart';
 import 'package:loya_bhagat/core/family/relative_draft.dart';
 import 'package:loya_bhagat/core/family/family_repository.dart';
 
@@ -17,6 +18,8 @@ class FakeFamilyRepository implements FamilyRepository {
         code: code,
         labelEn: en,
         fromGender: g,
+        inverseMaleId: _inverse[code]?.$1,
+        inverseFemaleId: _inverse[code]?.$2,
         kind: kind,
         sortOrder: types.length + 1,
         isActive: true,
@@ -33,6 +36,17 @@ class FakeFamilyRepository implements FamilyRepository {
     t('sister', 'Sister', 'female', 'sibling');
   }
 
+  static const _inverse = {
+    'father': ('son', 'daughter'),
+    'mother': ('son', 'daughter'),
+    'husband': (null, 'wife'),
+    'wife': ('husband', null),
+    'son': ('father', 'mother'),
+    'daughter': ('father', 'mother'),
+    'brother': ('brother', 'sister'),
+    'sister': ('brother', 'sister'),
+  };
+
   final calls = <String>[];
   final types = <RelationshipType>[];
   final people = <String, FamilyPerson>{};
@@ -46,6 +60,13 @@ class FakeFamilyRepository implements FamilyRepository {
   FakeDevoteeRepository? devotees;
 
   bool canManage = false;
+
+  /// What is missing from each person's record in the tree; nothing when not
+  /// given.
+  final missing = <String, Set<MissingDetail>>{};
+
+  /// Whose tree [myFamilyTree] shows.
+  String? me;
 
   /// Devotees whose family part the user may not see.
   final denied = <String>{};
@@ -184,6 +205,73 @@ class FakeFamilyRepository implements FamilyRepository {
       ],
       canManage: canManage,
     );
+  }
+
+  /// Everyone linked to [rootId], as the server walks them.
+  FamilyTree treeOf(String rootId) {
+    final links = <TreeLink>[];
+    TreeRelation relation(RelationshipType t) =>
+        TreeRelation(code: t.code, kind: t.kind, labelEn: t.labelEn);
+    for (final r in relationships.where((r) => r.to == null)) {
+      final t = _type(r.type);
+      links.add(TreeLink(r.from, relation(t), r.toId));
+      final back = people[r.toId]!.gender == 'male'
+          ? t.inverseMaleId
+          : t.inverseFemaleId;
+      if (back != null) {
+        links.add(TreeLink(r.toId, relation(_type(back)), r.from));
+      }
+    }
+    final ids = [rootId];
+    for (var i = 0; i < ids.length; i++) {
+      for (final l in links) {
+        if (l.to == ids[i] && !ids.contains(l.from)) ids.add(l.from);
+      }
+    }
+    return FamilyTree(
+      rootId: rootId,
+      people: [
+        for (final id in ids)
+          TreePerson(
+            person: people[id]!,
+            missing: people[id]!.inScope ? missing[id] ?? const {} : null,
+          ),
+      ],
+      links: [
+        for (final l in links)
+          if (ids.contains(l.from)) l,
+      ],
+      relations: [
+        for (final t in types) relation(t),
+        for (final (code, en) in const [
+          ('grandfather', 'Grandfather'),
+          ('grandmother', 'Grandmother'),
+          ('grandson', 'Grandson'),
+          ('granddaughter', 'Granddaughter'),
+          ('father_in_law', 'Father-in-law'),
+          ('mother_in_law', 'Mother-in-law'),
+          ('son_in_law', 'Son-in-law'),
+          ('daughter_in_law', 'Daughter-in-law'),
+        ])
+          TreeRelation(code: code, kind: code, labelEn: en),
+      ],
+      canManage: canManage,
+    );
+  }
+
+  @override
+  Future<FamilyTree> familyTree(String devoteeId) async {
+    await _record('familyTree:$devoteeId');
+    if (denied.contains(devoteeId)) {
+      throw const AppException('devotee not found', code: 'P0002');
+    }
+    return treeOf(devoteeId);
+  }
+
+  @override
+  Future<FamilyTree> myFamilyTree() async {
+    await _record('myFamilyTree');
+    return treeOf(me!);
   }
 
   @override
