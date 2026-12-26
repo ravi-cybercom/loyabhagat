@@ -131,21 +131,6 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
           : Stack(
               children: [
                 Positioned.fill(child: buildMap(start, controller, base)),
-                // The pin's tip marks the centre of the map.
-                const IgnorePointer(
-                  child: Center(
-                    child: Padding(
-                      padding: EdgeInsets.only(bottom: 48),
-                      child: Icon(
-                        Icons.location_on,
-                        size: 48,
-                        // Stands out on both maps, light or dark theme.
-                        color: Color(0xFFB3261E),
-                        shadows: [Shadow(color: Colors.white, blurRadius: 6)],
-                      ),
-                    ),
-                  ),
-                ),
                 Positioned(
                   left: 16,
                   right: 16,
@@ -186,6 +171,22 @@ class _LocationPickerScreenState extends ConsumerState<LocationPickerScreen> {
                         label: Text(l10n.mapUseMyLocation),
                       ),
                     ],
+                  ),
+                ),
+                // The pin's tip marks the centre of the map. Drawn last, so
+                // nothing covers it on a small phone.
+                const IgnorePointer(
+                  child: Center(
+                    child: Padding(
+                      padding: EdgeInsets.only(bottom: 48),
+                      child: Icon(
+                        Icons.location_on,
+                        size: 48,
+                        // Stands out on both maps, light or dark theme.
+                        color: Color(0xFFB3261E),
+                        shadows: [Shadow(color: Colors.white, blurRadius: 6)],
+                      ),
+                    ),
                   ),
                 ),
               ],
