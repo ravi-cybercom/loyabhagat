@@ -1,6 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -16,6 +16,9 @@ import '../geography/geo_widgets.dart';
 import '../lifecycle/lifecycle_labels.dart';
 import '../photos/photo_widgets.dart';
 import 'devotee_map.dart';
+import '../../shared/ui.dart';
+import '../../shared/launch.dart';
+import '../../core/devotee/devotee_models.dart';
 
 /// MAP-03: the summary card for one pin.
 Future<void> showMapCard(BuildContext context, String addressId) =>
@@ -68,7 +71,6 @@ class _CardBody extends ConsumerWidget {
     final thumb = c.canViewPhoto
         ? ref.watch(mapThumbProvider(c.devoteeId)).value
         : null;
-    final initial = name.isEmpty ? '?' : name.characters.first;
     final about = [
       c.devoteeCode,
       ?genderLabel(l10n, c.gender),
@@ -95,7 +97,12 @@ class _CardBody extends ConsumerWidget {
       children: [
         Row(
           children: [
-            PhotoAvatar(path: thumb, radius: 28, fallback: Text(initial)),
+            PhotoAvatar(
+              path: thumb,
+              radius: 28,
+              name: name,
+              deceased: c.deceased,
+            ),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -113,6 +120,7 @@ class _CardBody extends ConsumerWidget {
         Wrap(
           spacing: 8,
           runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Chip(
               key: const Key('map-card-type'),
@@ -123,27 +131,19 @@ class _CardBody extends ConsumerWidget {
               label: Text(addressTypeLabel(l10n, c.addressType)),
               visualDensity: VisualDensity.compact,
             ),
-            if (c.deceased)
-              Chip(
-                label: Text(l10n.devoteeDeceased),
-                visualDensity: VisualDensity.compact,
-              ),
+            if (c.deceased) StatusPill(l10n.devoteeDeceased),
             if (c.archived)
-              Chip(
-                label: Text(l10n.devoteeArchived),
-                visualDensity: VisualDensity.compact,
-              ),
+              StatusPill(l10n.devoteeArchived, tone: PillTone.warning),
             if (c.association != null)
-              Chip(
+              StatusPill(
                 key: const Key('map-card-association'),
-                label: Text(associationLabel(l10n, c.association!)),
-                visualDensity: VisualDensity.compact,
+                associationLabel(l10n, c.association!),
               ),
             if (category != null)
-              Chip(
+              StatusPill(
                 key: const Key('map-card-category'),
-                label: Text(category),
-                visualDensity: VisualDensity.compact,
+                category,
+                tone: PillTone.accent,
               ),
           ],
         ),
@@ -163,65 +163,60 @@ class _CardBody extends ConsumerWidget {
           line(
             Icons.event_outlined,
             '${l10n.addressExpectedReturn}: '
-            '${DateFormat.yMMMd().format(c.expectedReturn!)}',
+            '${dateFormatOf(context).format(c.expectedReturn!)}',
           ),
         if (branch != null) line(Icons.account_tree_outlined, branch),
         if (c.mobile != null)
           Row(
             children: [
-              Expanded(child: line(Icons.phone_outlined, c.mobile!)),
+              Expanded(
+                child: line(Icons.phone_outlined, formatPhone(c.mobile!)),
+              ),
               IconButton(
                 key: const Key('map-card-call'),
                 tooltip: l10n.devoteeCall,
                 icon: const Icon(Icons.call_outlined),
-                onPressed: () => launchUrl(Uri(scheme: 'tel', path: c.mobile)),
+                onPressed: () => callNumber(context, c.mobile!),
               ),
             ],
           ),
         if (c.whatsapp != null)
           Row(
             children: [
-              Expanded(child: line(Icons.chat_outlined, c.whatsapp!)),
+              Expanded(
+                child: line(Icons.chat_outlined, formatPhone(c.whatsapp!)),
+              ),
               IconButton(
                 key: const Key('map-card-whatsapp'),
                 tooltip: l10n.devoteeContactWhatsapp,
                 icon: const Icon(Icons.chat_outlined),
-                onPressed: () => launchUrl(
-                  Uri.https(
-                    'wa.me',
-                    '/${c.whatsapp!.replaceAll(RegExp(r'\D'), '')}',
-                  ),
-                  mode: LaunchMode.externalApplication,
-                ),
+                onPressed: () => openWhatsapp(context, c.whatsapp!),
               ),
             ],
           ),
         const SizedBox(height: 16),
-        Row(
+        // One under the other when they do not fit side by side.
+        OverflowBar(
+          spacing: 12,
+          overflowSpacing: 8,
           children: [
-            Expanded(
-              child: FilledButton.icon(
-                key: const Key('map-card-navigate'),
-                icon: const Icon(Icons.directions_outlined),
-                label: Text(l10n.mapNavigate),
-                onPressed: () => _navigate(c),
-              ),
+            FilledButton.icon(
+              key: const Key('map-card-navigate'),
+              icon: const Icon(Icons.directions_outlined),
+              label: Text(l10n.mapNavigate),
+              onPressed: () => _navigate(context, c),
             ),
-            if (canOpen) ...[
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const Key('map-card-open'),
-                  icon: const Icon(Icons.person_outline),
-                  label: Text(l10n.mapOpenRecord),
-                  onPressed: () {
-                    final router = GoRouter.of(context);
-                    Navigator.of(context).pop();
-                    router.push('/devotees/${c.devoteeId}');
-                  },
-                ),
+            if (canOpen)
+              OutlinedButton.icon(
+                key: const Key('map-card-open'),
+                icon: const Icon(Icons.person_outline),
+                label: Text(l10n.mapOpenRecord),
+                onPressed: () {
+                  final router = GoRouter.of(context);
+                  Navigator.of(context).pop();
+                  router.push('/devotees/${c.devoteeId}');
+                },
               ),
-            ],
           ],
         ),
       ],
@@ -229,15 +224,18 @@ class _CardBody extends ConsumerWidget {
   }
 
   /// Opens the phone's own map app; without one, openstreetmap.org.
-  Future<void> _navigate(MapCard c) async {
+  Future<void> _navigate(BuildContext context, MapCard c) async {
     var opened = false;
     try {
-      opened = await launchUrl(c.geoUri, mode: LaunchMode.externalApplication);
+      // Browsers cannot open geo: links.
+      opened =
+          !kIsWeb &&
+          await launchUrl(c.geoUri, mode: LaunchMode.externalApplication);
     } on Object {
       opened = false;
     }
-    if (!opened) {
-      await launchUrl(c.point.osmUri, mode: LaunchMode.externalApplication);
+    if (!opened && context.mounted) {
+      await openOutside(context, c.point.osmUri);
     }
   }
 }

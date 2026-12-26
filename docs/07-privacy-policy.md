@@ -38,7 +38,7 @@ only by their parents or guardians, or by sevaks with a parent's agreement.
 
 **About people who sign in:**
 
-- the email address or Google account used to sign in, and the display name;
+- the email address used to sign in, and the display name;
 - role and the areas they look after;
 - for administrators, that an authenticator app has been set up (the secret
   itself is held by our sign-in provider, not in the app's records);
@@ -52,8 +52,8 @@ and the old and new values, so mistakes can be traced and put right.
 address at your current position. The app does not track your location in
 the background and does not keep a history of where your phone has been.
 
-We do not collect passwords (sign-in uses Google or a one-time email code),
-and the app contains no advertising, analytics or tracking tools.
+Passwords are kept only as a one-way hash by our sign-in provider; we cannot
+read them. The app contains no advertising, analytics or tracking tools.
 
 ## 3. Why we keep it
 
@@ -94,10 +94,11 @@ approves a registration.
 
 - [Supabase Inc.] hosts the database, photos and sign-in, on servers in
   [Mumbai, India].
-- [Email sending service] delivers sign-in codes.
-- Google, if you choose to sign in with Google.
-- OpenFreeMap supplies the map images. Your phone asks it for the map tiles
-  of the area on screen, as with any web map; devotee data is not sent to it.
+- [Email sending service] delivers "Forgot password?" links.
+- OpenFreeMap supplies the map images, and Esri (USA) or EOX IT
+  Services (Austria) the satellite photos when you switch to them. Your phone asks them for the map
+  tiles of the area on screen, as with any web map; devotee data is not sent
+  to them.
 
 We share data with others only when the law requires it.
 

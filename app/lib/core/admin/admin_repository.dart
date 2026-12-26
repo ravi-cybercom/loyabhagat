@@ -6,7 +6,7 @@ abstract interface class AdminRepository {
   Future<List<AdminUser>> listUsers();
 
   /// Creates a sign-in account for [email] with [roles]. The person then
-  /// signs in with Google or an emailed code using that address.
+  /// sets a password with "Forgot password?" using that address.
   Future<String> inviteUser({
     required String email,
     String? displayName,

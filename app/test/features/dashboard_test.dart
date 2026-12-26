@@ -61,7 +61,6 @@ void main() {
     expect(value(tester, 'total'), '1,234');
     expect(value(tester, 'male'), '600');
     expect(value(tester, 'female'), '634');
-    expect(value(tester, 'families'), '400');
     await reveal(tester, find.byKey(const Key('stat-pending')));
     expect(value(tester, 'deceased'), '12');
     expect(value(tester, 'pending'), '7');

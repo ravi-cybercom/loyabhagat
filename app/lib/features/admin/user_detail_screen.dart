@@ -7,6 +7,9 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import 'permission_picker.dart';
 import 'user_areas.dart';
+import '../../app/theme.dart';
+import '../../shared/ui.dart';
+import 'access_labels.dart';
 
 class UserDetailScreen extends ConsumerWidget {
   const UserDetailScreen({required this.userId, super.key});
@@ -24,7 +27,12 @@ class UserDetailScreen extends ConsumerWidget {
         onRetry: () => ref.invalidate(adminUsersProvider),
         builder: (all) {
           final user = all.where((u) => u.userId == userId).firstOrNull;
-          if (user == null) return Center(child: Text(l10n.usersEmpty));
+          if (user == null) {
+            return EmptyState(
+              icon: Icons.person_off_outlined,
+              text: l10n.usersEmpty,
+            );
+          }
           return _UserEditor(key: ValueKey(user), user: user);
         },
       ),
@@ -124,87 +132,121 @@ class _UserEditorState extends ConsumerState<_UserEditor> {
     final rolesChanged = !_setEquals(_roles, user.roles.toSet());
     final extraChanged = !_setEquals(_extra, user.extraPermissions.toSet());
 
-    return AbsorbPointer(
-      absorbing: _busy,
-      child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        children: [
-          ListTile(
-            title: Text(
-              user.label,
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            subtitle: Text(
-              [user.email, user.phone].whereType<String>().join('\n'),
-            ),
-          ),
-          SwitchListTile(
-            key: const Key('user-active'),
-            title: Text(l10n.userActive),
-            value: user.isActive,
-            onChanged: _toggleActive,
-          ),
-          const Divider(),
-          _Header(l10n.userRoles),
-          ...switch (roles) {
-            AsyncValue(:final value?) => [
-              for (final r in value)
-                CheckboxListTile(
-                  key: Key('role-${r.code}'),
-                  value: _roles.contains(r.code),
-                  title: Text(r.name),
-                  subtitle: r.requiresMfa ? Text(l10n.roleRequiresMfa) : null,
-                  onChanged: (v) => setState(
-                    () => v! ? _roles.add(r.code) : _roles.remove(r.code),
+    return UnsavedGuard(
+      unsaved: (rolesChanged || extraChanged) && !_busy,
+      child: AbsorbPointer(
+        absorbing: _busy,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: [
+                  PersonAvatar(name: user.label, radius: 28),
+                  const SizedBox(width: AppSpace.page),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          user.label,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                        for (final line in [user.email, user.phone])
+                          if (line case final text? when text != user.label)
+                            Text(text),
+                      ],
+                    ),
                   ),
-                ),
-            ],
-            AsyncValue(:final error?) => [ListTile(title: Text('$error'))],
-            _ => [const LinearProgressIndicator()],
-          },
-          _SaveRow(
-            enabled: rolesChanged,
-            onPressed: () => _do(
-              () => repo.setUserRoles(user.userId, _roles.toList()..sort()),
-              l10n.saved,
-            ),
-          ),
-          const Divider(),
-          _Header(l10n.userExtraPermissions),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(l10n.userExtraPermissionsHint),
-          ),
-          ...switch (catalog) {
-            AsyncValue(:final value?) => [
-              PermissionPicker(
-                catalog: value,
-                selected: _extra,
-                onChanged: (s) => setState(() => _extra = s),
+                ],
               ),
-            ],
-            AsyncValue(:final error?) => [ListTile(title: Text('$error'))],
-            _ => [const LinearProgressIndicator()],
-          },
-          _SaveRow(
-            enabled: extraChanged,
-            onPressed: () => _do(
-              () =>
-                  repo.setUserPermissions(user.userId, _extra.toList()..sort()),
-              l10n.saved,
             ),
-          ),
-          const Divider(),
-          _Header(l10n.userAreas),
-          UserAreasSection(userId: user.userId),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.phonelink_lock),
-            title: Text(l10n.userResetMfa),
-            subtitle: Text(l10n.userResetMfaBody),
-            onTap: _resetSecondFactor,
-          ),
-        ],
+            SectionCard(
+              children: [
+                SwitchListTile(
+                  key: const Key('user-active'),
+                  title: Text(l10n.userActive),
+                  value: user.isActive,
+                  onChanged: _toggleActive,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.phonelink_lock),
+                  title: Text(l10n.userResetMfa),
+                  subtitle: Text(l10n.userResetMfaBody),
+                  onTap: _resetSecondFactor,
+                ),
+              ],
+            ),
+            SectionCard(
+              title: l10n.userRoles,
+              children: [
+                ...switch (roles) {
+                  AsyncValue(:final value?) => [
+                    for (final r in value)
+                      CheckboxListTile(
+                        key: Key('role-${r.code}'),
+                        value: _roles.contains(r.code),
+                        title: Text(roleName(l10n, r.code, r.name)),
+                        subtitle: r.requiresMfa
+                            ? Text(l10n.roleRequiresMfa)
+                            : null,
+                        onChanged: (v) => setState(
+                          () => v! ? _roles.add(r.code) : _roles.remove(r.code),
+                        ),
+                      ),
+                  ],
+                  AsyncValue(:final error?) => [
+                    ErrorRow(
+                      '$error',
+                      onRetry: () => ref.invalidate(rolesProvider),
+                    ),
+                  ],
+                  _ => [const LinearProgressIndicator()],
+                },
+                if (rolesChanged)
+                  _SaveRow(
+                    onPressed: () => _do(
+                      () => repo.setUserRoles(
+                        user.userId,
+                        _roles.toList()..sort(),
+                      ),
+                      l10n.saved,
+                    ),
+                  ),
+              ],
+            ),
+            SectionCard(
+              title: l10n.userExtraPermissions,
+              hint: l10n.userExtraPermissionsHint,
+              children: [
+                switch (catalog) {
+                  AsyncValue(:final value?) => PermissionPicker(
+                    catalog: value,
+                    selected: _extra,
+                    onChanged: (s) => setState(() => _extra = s),
+                  ),
+                  AsyncValue(:final error?) => ErrorRow(
+                    '$error',
+                    onRetry: () => ref.invalidate(permissionCatalogProvider),
+                  ),
+                  _ => const LinearProgressIndicator(),
+                },
+                if (extraChanged)
+                  _SaveRow(
+                    onPressed: () => _do(
+                      () => repo.setUserPermissions(
+                        user.userId,
+                        _extra.toList()..sort(),
+                      ),
+                      l10n.saved,
+                    ),
+                  ),
+              ],
+            ),
+            UserAreasSection(userId: user.userId),
+          ],
+        ),
       ),
     );
   }
@@ -213,22 +255,9 @@ class _UserEditorState extends ConsumerState<_UserEditor> {
 bool _setEquals(Set<String> a, Set<String> b) =>
     a.length == b.length && a.containsAll(b);
 
-class _Header extends StatelessWidget {
-  const _Header(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-    child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-  );
-}
-
 class _SaveRow extends StatelessWidget {
-  const _SaveRow({required this.enabled, required this.onPressed});
+  const _SaveRow({required this.onPressed});
 
-  final bool enabled;
   final VoidCallback onPressed;
 
   @override
@@ -237,7 +266,7 @@ class _SaveRow extends StatelessWidget {
     child: Align(
       alignment: Alignment.centerRight,
       child: FilledButton(
-        onPressed: enabled ? onPressed : null,
+        onPressed: onPressed,
         child: Text(AppLocalizations.of(context).save),
       ),
     ),
@@ -267,6 +296,8 @@ class _DisableDialogState extends State<_DisableDialog> {
     return AlertDialog(
       title: Text(l10n.userDisableTitle),
       content: Column(
+        spacing: AppSpace.field,
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(l10n.userDisableBody),

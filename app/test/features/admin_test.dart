@@ -59,7 +59,7 @@ void main() {
     await tester.tap(find.byKey(const Key('invite-submit')));
     await tester.pumpAndSettle();
     expect(repo.calls, ['invite:new@example.org:editor']);
-    expect(find.textContaining('can now sign in'), findsOneWidget);
+    expect(find.textContaining('is added'), findsOneWidget);
   });
 
   testWidgets('change roles and turn an account off', (tester) async {
@@ -157,7 +157,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Editor'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('dashboard'));
+    await tester.tap(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('perm-dashboard.view')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('perm-dashboard.view')));
     await tester.pumpAndSettle();

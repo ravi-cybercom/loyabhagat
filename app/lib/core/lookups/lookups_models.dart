@@ -1,8 +1,8 @@
 // Categories, Sants and seva types, and their links to a devotee.
 
-DateTime _date(Object? v) => DateTime.parse(v as String);
+DateTime _date(Object? v) => DateTime.parse(v as String).toLocal();
 DateTime? _dateOrNull(Object? v) =>
-    v == null ? null : DateTime.parse(v as String);
+    v == null ? null : DateTime.parse(v as String).toLocal();
 
 /// A devotee category (Good, Better, Best, Fresher, or one an admin added).
 class Category {

@@ -2,6 +2,7 @@ import 'package:loya_bhagat/core/address/address_models.dart';
 import 'package:loya_bhagat/core/address/address_repository.dart';
 import 'package:loya_bhagat/core/errors/app_exception.dart';
 import 'package:loya_bhagat/core/map/location_service.dart';
+import 'package:loya_bhagat/core/map/map_config.dart';
 import 'package:loya_bhagat/core/map/map_point.dart';
 import 'package:loya_bhagat/features/map/picker_map.dart';
 import 'package:material_ui/material_ui.dart';
@@ -213,25 +214,29 @@ class FakeLocationService implements LocationService {
 
 /// Stands in for the real map: shows the centre and a button that "drags"
 /// the map a little, as a finger would.
-Widget fakePickerMap(MapView initial, PickerMapController controller) =>
-    ListenableBuilder(
-      listenable: controller,
-      builder: (context, _) => Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            'centre ${controller.centre.latitude.toStringAsFixed(4)},'
-            '${controller.centre.longitude.toStringAsFixed(4)}',
-            key: const Key('fake-map-centre'),
-          ),
-          TextButton(
-            key: const Key('fake-map-drag'),
-            onPressed: () => controller.centre = MapPoint(
-              controller.centre.latitude + 0.001,
-              controller.centre.longitude,
-            ),
-            child: const Text('drag'),
-          ),
-        ],
+Widget fakePickerMap(
+  MapView initial,
+  PickerMapController controller,
+  MapBase base,
+) => ListenableBuilder(
+  listenable: controller,
+  builder: (context, _) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Text('base ${base.name}'),
+      Text(
+        'centre ${controller.centre.latitude.toStringAsFixed(4)},'
+        '${controller.centre.longitude.toStringAsFixed(4)}',
+        key: const Key('fake-map-centre'),
       ),
-    );
+      TextButton(
+        key: const Key('fake-map-drag'),
+        onPressed: () => controller.centre = MapPoint(
+          controller.centre.latitude + 0.001,
+          controller.centre.longitude,
+        ),
+        child: const Text('drag'),
+      ),
+    ],
+  ),
+);

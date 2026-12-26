@@ -10,7 +10,6 @@ DashboardStats sampleStats({bool admin = true, int branches = 2}) =>
       'male': 600,
       'female': 634,
       'deceased': 12,
-      'families': 400,
       'branches': branches,
       'cities': 9,
       'countries': 2,

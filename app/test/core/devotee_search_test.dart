@@ -28,8 +28,6 @@ void main() {
       sevaTypeIds: {'v1'},
       categoryIds: {'c1'},
       association: {'inactive'},
-      familyId: 'f1',
-      familyName: 'Patel family',
     );
     expect(f.toJson(), {
       'q': 'ramesh',
@@ -48,9 +46,8 @@ void main() {
       'seva_type_ids': ['v1'],
       'category_ids': ['c1'],
       'association': ['inactive'],
-      'family_id': 'f1',
     });
-    expect(f.screenCount, 12);
+    expect(f.screenCount, 11);
   });
 
   test('address types go only with a place', () {

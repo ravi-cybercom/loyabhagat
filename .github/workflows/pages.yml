@@ -1,0 +1,71 @@
+name: Website (GitHub Pages)
+
+# Builds the app as a website and publishes it to GitHub Pages. It publishes
+# nothing until Pages is turned on: Settings → Pages → Source: GitHub Actions
+# (docs/09-website.md). After that, every change to the app on main is
+# published, and this can also be run by hand from the Actions tab.
+#
+# The site holds the app's code and public values only. Records stay in
+# Supabase and need a sign-in.
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', 'scripts/build-web.sh', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Is Pages turned on?
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.pages.outputs.enabled }}
+    steps:
+      - id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --silent; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Nothing was published. Turn GitHub Pages on first: Settings, Pages, Source: GitHub Actions. Then run this workflow again."
+          fi
+
+  publish:
+    name: Build and publish
+    needs: check
+    if: needs.check.outputs.enabled == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - id: pages
+        uses: actions/configure-pages@v5
+      - name: Build the website for the hosted project
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: scripts/build-web.sh env/prod.example.json "$BASE_PATH/"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app/build/web
+      - id: deployment
+        uses: actions/deploy-pages@v4

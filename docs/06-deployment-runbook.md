@@ -32,7 +32,7 @@ the sansthan's name, so a person from the sansthan does them.
      ```
 4. Re-run the workflow (or `supabase db push`) after every new migration.
 5. Set up sign-in exactly as in [05 · Sign-in setup](05-sign-in-setup.md):
-   email codes (with an SMTP service for real users), Google, the app
+   email and password (with an SMTP service for real users), the app
    redirect URL, and the first admin with `core.bootstrap_admin`.
 6. Check the storage buckets exist and are **private**: `devotee-photos`,
    `sant-photos`, `imports` (Storage in the dashboard). The migrations create
@@ -60,6 +60,26 @@ paste the publishable key. It should look like:
 
 Only the publishable key goes in the app. Never put the secret key or the
 service-role key in any file under `app/`; CI fails if it finds one.
+
+### Sharp satellite photos (optional, renew every year)
+
+With a free Esri key the satellite map shows single houses. Without one the
+app uses photos that need no account but are coarser.
+
+1. Sign in or sign up at https://location.arcgis.com (no card needed; without
+   one the service pauses at the monthly limit instead of charging).
+2. **My portal → Content → My content → New item → Developer credentials →
+   API key credentials**. Choose **Public application**, no item access, and
+   only the **Basemap styles service** privilege. Set the longest expiry
+   (one year) and leave the referrers empty: a phone app sends none.
+3. Copy the key; it is shown once. Save it as the repository secret
+   `ESRI_API_KEY`. Actions → Build APK checks it before building.
+4. For the Play Store build, also add `"ESRI_API_KEY": "<key>"` to
+   `app/env/prod.json`.
+
+The key can be read out of the app, as any map key can, so give it no other
+privilege. When it expires the satellite map stops loading on every phone:
+make a new key and release a new build before then.
 
 ## 2. Android release
 

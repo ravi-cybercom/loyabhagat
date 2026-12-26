@@ -10,6 +10,9 @@ enum Gate {
   /// Role needs an authenticator code that this session has not given.
   needsSecondFactor,
 
+  /// Came in through a "Forgot password?" link: choose the new password.
+  needsPassword,
+
   /// An admin turned the account off.
   inactive,
 
@@ -24,6 +27,7 @@ Gate computeGate({
   required bool profileLoading,
   required bool profileFailed,
   required UserProfile? profile,
+  bool choosingPassword = false,
 }) {
   if (authLoading) return Gate.loading;
   if (!signedIn) return Gate.signedOut;
@@ -33,6 +37,8 @@ Gate computeGate({
   }
   if (!profile.isActive) return Gate.inactive;
   if (profile.needsSecondFactor) return Gate.needsSecondFactor;
+  // After the second factor: Supabase wants it before a password change.
+  if (choosingPassword) return Gate.needsPassword;
   return Gate.ready;
 }
 
@@ -40,9 +46,13 @@ const _gateRoutes = {
   Gate.loading: '/splash',
   Gate.signedOut: '/sign-in',
   Gate.needsSecondFactor: '/mfa',
+  Gate.needsPassword: '/set-password',
   Gate.inactive: '/account-disabled',
   Gate.error: '/session-error',
 };
+
+/// Whether [location] is one of the screens shown while not signed in and ready.
+bool isGateLocation(String location) => _gateRoutes.values.contains(location);
 
 /// Screens that need one of these permissions, apart from the bottom tabs.
 const _protectedScreens = {
@@ -86,8 +96,10 @@ String? redirectFor({
   if (target != null) {
     return location == target ? null : target;
   }
+  // The Families tab is gone; an old bookmark on the website still opens.
+  if (location.startsWith('/families')) return '/home';
   // Ready: leave the sign-in screens.
-  if (_gateRoutes.values.contains(location)) return '/home';
+  if (isGateLocation(location)) return '/home';
 
   for (final entry in _protectedScreens.entries) {
     if (location.startsWith(entry.key) && !permissions.hasAny(entry.value)) {

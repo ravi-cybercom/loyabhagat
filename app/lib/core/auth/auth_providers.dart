@@ -11,6 +11,18 @@ final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => SupabaseAuthRepository(Supabase.instance.client),
 );
 
+/// The address the website was opened at, before sign-in tidies it up. Null in
+/// the phone app, where links do not start it this way.
+final openedAtProvider = Provider<Uri?>((ref) => null);
+
+/// True when the website was opened from an emailed link that did not work: it
+/// was used or expired, or it was asked for in another browser.
+final signInLinkFailedProvider = Provider<bool>((ref) {
+  final opened = ref.watch(openedAtProvider)?.queryParameters ?? const {};
+  return opened.containsKey('error') ||
+      (opened.containsKey('code') && ref.watch(authSnapshotProvider).hasError);
+});
+
 final authSnapshotProvider = StreamProvider<AuthSnapshot>(
   (ref) => ref.watch(authRepositoryProvider).authChanges(),
 );
@@ -39,5 +51,6 @@ final gateProvider = Provider<Gate>((ref) {
     profileLoading: profile.isLoading,
     profileFailed: profile.hasError,
     profile: profile.value,
+    choosingPassword: auth.value?.choosingPassword ?? false,
   );
 });

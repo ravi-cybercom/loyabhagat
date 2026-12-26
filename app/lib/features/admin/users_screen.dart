@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
@@ -8,6 +7,8 @@ import '../../core/admin/admin_models.dart';
 import '../../core/admin/admin_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
+import '../../shared/ui.dart';
+import 'access_labels.dart';
 
 class UsersScreen extends ConsumerStatefulWidget {
   const UsersScreen({super.key});
@@ -17,7 +18,14 @@ class UsersScreen extends ConsumerStatefulWidget {
 }
 
 class _UsersScreenState extends ConsumerState<UsersScreen> {
+  final _search = TextEditingController();
   String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   Future<void> _invite() async {
     final email = await showDialog<String>(
@@ -51,18 +59,25 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           return RefreshIndicator(
             onRefresh: () => ref.refresh(adminUsersProvider.future),
             child: ListView.builder(
-              itemCount: shown.length + 1,
+              padding: const EdgeInsets.only(bottom: 96),
+              itemCount: shown.isEmpty ? 2 : shown.length + 1,
               itemBuilder: (context, i) {
                 if (i == 0) {
                   return Padding(
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    child: TextField(
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.search),
-                        hintText: l10n.usersSearch,
-                        border: const OutlineInputBorder(),
-                      ),
+                    child: SearchField(
+                      controller: _search,
+                      hint: l10n.usersSearch,
                       onChanged: (v) => setState(() => _query = v),
+                    ),
+                  );
+                }
+                if (shown.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 48),
+                    child: EmptyState(
+                      icon: Icons.search_off,
+                      text: all.isEmpty ? l10n.usersEmpty : l10n.usersNoMatch,
                     ),
                   );
                 }
@@ -87,21 +102,29 @@ class _UserTile extends StatelessWidget {
     final lastLogin = user.lastLoginAt;
     final details = [
       if (user.email != null && user.displayName != null) user.email!,
-      user.roles.isEmpty ? l10n.userNoRoles : user.roles.join(', '),
       lastLogin == null
           ? l10n.userNeverSignedIn
-          : l10n.userLastLogin(DateFormat.yMMMd().add_jm().format(lastLogin)),
+          : l10n.userLastLogin(
+              dateFormatOf(context).add_jm().format(lastLogin),
+            ),
     ];
     return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: AppColors.of(context).raised,
-        foregroundColor: AppColors.of(context).text2,
-        child: Icon(user.isActive ? Icons.person : Icons.person_off),
-      ),
+      leading: PersonAvatar(name: user.label),
       title: Text(user.label),
-      subtitle: Text(details.join('\n')),
-      isThreeLine: details.length > 2,
-      trailing: user.isActive ? null : Chip(label: Text(l10n.userInactive)),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final line in details) Text(line),
+          PillRow([
+            if (!user.isActive)
+              StatusPill(l10n.userInactive, tone: PillTone.error),
+            if (user.roles.isEmpty)
+              StatusPill(l10n.userNoRoles, tone: PillTone.warning),
+            for (final r in user.roles)
+              StatusPill(roleName(l10n, r), tone: PillTone.accent),
+          ]),
+        ],
+      ),
       onTap: () => context.go('/menu/users/${user.userId}'),
     );
   }
@@ -165,6 +188,7 @@ class _InviteUserDialogState extends ConsumerState<InviteUserDialog> {
       title: Text(l10n.inviteTitle),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -178,7 +202,6 @@ class _InviteUserDialogState extends ConsumerState<InviteUserDialog> {
               controller: _name,
               decoration: InputDecoration(labelText: l10n.inviteName),
             ),
-            const SizedBox(height: 16),
             Text(l10n.userRoles, style: Theme.of(context).textTheme.labelLarge),
             ...switch (roles) {
               AsyncValue(:final value?) => [
@@ -186,7 +209,7 @@ class _InviteUserDialogState extends ConsumerState<InviteUserDialog> {
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
                     value: _roles.contains(r.code),
-                    title: Text(r.name),
+                    title: Text(roleName(l10n, r.code, r.name)),
                     onChanged: (v) => setState(
                       () => v! ? _roles.add(r.code) : _roles.remove(r.code),
                     ),
@@ -195,14 +218,7 @@ class _InviteUserDialogState extends ConsumerState<InviteUserDialog> {
               AsyncValue(:final error?) => [Text('$error')],
               _ => [const LinearProgressIndicator()],
             },
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+            if (_error != null) FormError(_error!),
           ],
         ),
       ),

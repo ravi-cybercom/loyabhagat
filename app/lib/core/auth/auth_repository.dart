@@ -2,7 +2,12 @@ import 'user_profile.dart';
 
 /// What the app knows about the current sign-in session.
 class AuthSnapshot {
-  const AuthSnapshot({required this.signedIn, this.accessToken, this.email});
+  const AuthSnapshot({
+    required this.signedIn,
+    this.accessToken,
+    this.email,
+    this.choosingPassword = false,
+  });
 
   static const signedOut = AuthSnapshot(signedIn: false);
 
@@ -12,6 +17,10 @@ class AuthSnapshot {
   /// so the profile is reloaded with the new assurance level.
   final String? accessToken;
   final String? email;
+
+  /// The user came in through a "Forgot password?" link and has not chosen the
+  /// new password yet.
+  final bool choosingPassword;
 }
 
 /// A new authenticator-app setup that the user still has to confirm.
@@ -33,18 +42,23 @@ class TotpEnrollment {
 
 /// Sign-in, session and second-factor operations.
 ///
-/// The app never sees or stores a password: Google sign-in and emailed
-/// one-time codes are handled by Supabase Auth.
+/// Passwords go straight to Supabase Auth, which keeps only a hash. The app
+/// never stores or logs one; it keeps the session, so people stay signed in.
 abstract interface class AuthRepository {
   Stream<AuthSnapshot> authChanges();
 
-  Future<void> signInWithGoogle();
+  Future<void> logIn({required String email, required String password});
 
-  /// Emails a 6-digit sign-in code. Creates the account on first use; a new
-  /// account has no roles until an admin gives it some.
-  Future<void> sendEmailCode(String email);
+  /// Creates an account, which has no roles until an admin gives it some.
+  /// Returns false when the project wants the email confirmed first, so the
+  /// user is not signed in yet.
+  Future<bool> createAccount({required String email, required String password});
 
-  Future<void> verifyEmailCode({required String email, required String code});
+  /// Emails a link that signs in and asks for a new password.
+  Future<void> sendPasswordLink(String email);
+
+  /// Sets the signed-in user's password.
+  Future<void> setPassword(String password);
 
   Future<void> signOut();
 

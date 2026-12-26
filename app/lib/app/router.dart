@@ -11,6 +11,7 @@ import '../features/admin/user_detail_screen.dart';
 import '../features/admin/users_screen.dart';
 import '../features/audit/audit_screens.dart';
 import '../features/auth/mfa_screen.dart';
+import '../features/auth/set_password_screen.dart';
 import '../features/branches/branches_screen.dart';
 import '../features/dashboard/dashboard_charts.dart';
 import '../features/dashboard/dashboard_screen.dart';
@@ -18,7 +19,6 @@ import '../features/addresses/address_form_screen.dart';
 import '../features/devotees/devotee_form_screen.dart';
 import '../features/devotees/devotee_list_screen.dart';
 import '../features/devotees/devotee_profile_screen.dart';
-import '../features/families/families_screen.dart';
 import '../features/families/marriage_screen.dart';
 import '../features/families/relationship_types_screen.dart';
 import '../features/geography/geography_screen.dart';
@@ -37,6 +37,8 @@ import '../features/registration/review_screens.dart';
 import '../features/registration/self_screens.dart';
 import '../features/settings/settings_screen.dart';
 import 'destinations.dart';
+import 'page_width.dart';
+import 'route_extra.dart';
 import 'shell.dart';
 
 /// Whether a bottom-tab path is visible for these permissions, or null if the
@@ -55,22 +57,46 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(permissionsProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
 
+  // The page the browser was opened on. The session is still loading then, so
+  // keep the page and go to it once the user is known; without this a refresh
+  // or a saved link always ends on Home. Signing out forgets it.
+  Uri? opened;
+  var starting = true;
+
   return GoRouter(
     initialLocation: '/home',
+    extraCodec: const RouteExtraCodec(),
     refreshListenable: refresh,
     redirect: (context, state) {
       final permissions = ref.read(permissionsProvider);
-      return redirectFor(
-        gate: ref.read(gateProvider),
+      final gate = ref.read(gateProvider);
+      final target = redirectFor(
+        gate: gate,
         location: state.matchedLocation,
         permissions: permissions,
         tabAllowed: (l) => tabAllowedFor(permissions, l),
       );
+      final atGate = isGateLocation(state.matchedLocation);
+      if (gate == Gate.ready) {
+        starting = false;
+        // The session and the permissions each trigger this redirect, so keep
+        // the page for the second one too.
+        if (atGate && opened != null) return '$opened';
+      } else if (starting && !atGate) {
+        opened ??= state.uri;
+      } else if (!starting && gate == Gate.signedOut) {
+        opened = null;
+      }
+      return target;
     },
     routes: [
       GoRoute(path: '/splash', builder: (c, s) => const SplashScreen()),
       GoRoute(path: '/sign-in', builder: (c, s) => const SignInScreen()),
       GoRoute(path: '/mfa', builder: (c, s) => const MfaScreen()),
+      GoRoute(
+        path: '/set-password',
+        builder: (c, s) => const SetPasswordScreen(),
+      ),
       GoRoute(
         path: '/account-disabled',
         builder: (c, s) => const AccountDisabledScreen(),
@@ -183,19 +209,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(
-            path: '/families',
-            builder: (c, s) => const FamiliesScreen(),
-            routes: [
-              GoRoute(
-                path: ':id',
-                builder: (c, s) => FamilyDetailScreen(
-                  familyId: s.pathParameters['id']!,
-                  forDevoteeId: s.uri.queryParameters['for'],
-                ),
-              ),
-            ],
-          ),
-          GoRoute(
             path: '/my-family',
             builder: (c, s) => const MyFamilyScreen(),
           ),
@@ -299,6 +312,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (c, s) => const ActivityLogScreen(),
               ),
               GoRoute(
+                path: 'change-password',
+                builder: (c, s) => const SetPasswordScreen(fromMenu: true),
+              ),
+              GoRoute(
                 path: 'delete-account',
                 builder: (c, s) => const DeleteAccountScreen(),
               ),
@@ -325,6 +342,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-    ],
+    ].withPageWidth(fullWidth: const {'/splash', '/map'}),
   );
 });

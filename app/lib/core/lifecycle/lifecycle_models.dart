@@ -2,7 +2,8 @@
 /// database functions (supabase/migrations/20261217160000_m7_lifecycle.sql).
 library;
 
-DateTime? _date(Object? v) => v == null ? null : DateTime.parse(v as String);
+DateTime? _date(Object? v) =>
+    v == null ? null : DateTime.parse(v as String).toLocal();
 
 String isoDate(DateTime d) => d.toIso8601String().substring(0, 10);
 

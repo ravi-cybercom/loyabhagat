@@ -190,7 +190,7 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000", "org.loyabhagat.app://login-callback"],
+    "additional_redirect_urls": ["https://127.0.0.1:3000", "http://localhost:8080/", "org.loyabhagat.app://login-callback"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -209,7 +209,7 @@
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
     // Passwords shorter than this value will be rejected as weak. Minimum 6, recommended 8 or more.
-    "minimum_password_length": 6,
+    "minimum_password_length": 8,
     // Passwords that do not meet the following requirements will be rejected as weak. Supported values
     // are: `letters_digits`, `lower_upper_letters_digits`, `lower_upper_letters_digits_symbols`
     "password_requirements": "",
@@ -281,19 +281,6 @@
       //   "admin_email": "admin@email.com",
       //   "sender_name": "Admin"
       // },
-
-      // Sign-in by email sends a 6-digit code (not a link). Both templates
-      // show {{ .Token }}; set the same text on the hosted project.
-      "template": {
-        "magic_link": {
-          "subject": "Your Loya Bhagat sign-in code",
-          "content_path": "./supabase/templates/email-code.html"
-        },
-        "confirmation": {
-          "subject": "Your Loya Bhagat sign-in code",
-          "content_path": "./supabase/templates/email-code.html"
-        }
-      },
 
       // Uncomment to customize notification email template
       // "notification": {

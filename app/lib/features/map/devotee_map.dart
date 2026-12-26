@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' show Point;
 
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,6 +48,7 @@ class DevoteeMapController extends ChangeNotifier {
 /// a device.
 typedef DevoteeMapBuilder = Widget Function({
   required MapView initial,
+  required MapBase base,
   required DevoteeMapController controller,
   required void Function(MapBounds bounds) onIdle,
   required void Function(MapPin pin) onPinTap,
@@ -56,11 +58,13 @@ final devoteeMapBuilderProvider = Provider<DevoteeMapBuilder>(
   (ref) =>
       ({
         required initial,
+        required base,
         required controller,
         required onIdle,
         required onPinTap,
       }) => MapLibreDevoteeMap(
         initial: initial,
+        base: base,
         controller: controller,
         onIdle: onIdle,
         onPinTap: onPinTap,
@@ -75,12 +79,13 @@ const _pinClusterCount = 'pin-cluster-count';
 const _groupDots = 'group-dots';
 const _groupCount = 'group-count';
 
-/// MapLibre with OpenFreeMap tiles. Pins are grouped on the phone when they
-/// sit close together; when the database already grouped them, its groups
-/// are drawn as they come.
+/// MapLibre with the street or satellite map. Pins are grouped on the phone
+/// when they sit close together; when the database already grouped them, its
+/// groups are drawn as they come.
 class MapLibreDevoteeMap extends StatefulWidget {
   const MapLibreDevoteeMap({
     required this.initial,
+    required this.base,
     required this.controller,
     required this.onIdle,
     required this.onPinTap,
@@ -88,6 +93,7 @@ class MapLibreDevoteeMap extends StatefulWidget {
   });
 
   final MapView initial;
+  final MapBase base;
   final DevoteeMapController controller;
   final void Function(MapBounds bounds) onIdle;
   final void Function(MapPin pin) onPinTap;
@@ -99,12 +105,26 @@ class MapLibreDevoteeMap extends StatefulWidget {
 class _MapLibreDevoteeMapState extends State<MapLibreDevoteeMap> {
   MapLibreMapController? _map;
   bool _ready = false;
+
+  /// Counts style changes, so work begun on an old style can stop.
+  int _style = 0;
   List<MapPin> _drawn = const [];
 
   @override
   void initState() {
     super.initState();
     widget.controller.addListener(_onChange);
+  }
+
+  /// A new style drops every source and layer, so nothing may be drawn until
+  /// [_onStyleLoaded] has added them again.
+  @override
+  void didUpdateWidget(MapLibreDevoteeMap old) {
+    super.didUpdateWidget(old);
+    if (old.base != widget.base) {
+      _ready = false;
+      _style++;
+    }
   }
 
   @override
@@ -158,7 +178,7 @@ class _MapLibreDevoteeMapState extends State<MapLibreDevoteeMap> {
   }
 
   void _onChange() {
-    unawaited(_draw());
+    unawaited(_onThisStyle(_draw));
     final view = widget.controller.pendingMove;
     if (view != null) {
       unawaited(
@@ -172,9 +192,23 @@ class _MapLibreDevoteeMapState extends State<MapLibreDevoteeMap> {
     }
   }
 
-  Future<void> _onStyleLoaded() async {
+  Future<void> _onStyleLoaded() => _onThisStyle(_addLayers);
+
+  /// Runs [work], ignoring its failure when the user has switched maps or
+  /// left meanwhile: its sources and layers went with the old style.
+  Future<void> _onThisStyle(Future<void> Function() work) async {
+    final style = _style;
+    try {
+      await work();
+    } on PlatformException {
+      if (mounted && style == _style) rethrow;
+    }
+  }
+
+  Future<void> _addLayers() async {
     final map = _map;
     if (map == null) return;
+    final style = _style;
     final empty = _collection(const []);
     await map.addSource(
       _pins,
@@ -212,6 +246,7 @@ class _MapLibreDevoteeMapState extends State<MapLibreDevoteeMap> {
       _pinClusterCount,
       const SymbolLayerProperties(
         textField: ['get', 'point_count_abbreviated'],
+        textFont: mapFont,
         textSize: 12,
         textColor: '#FFFFFF',
         textAllowOverlap: true,
@@ -271,13 +306,14 @@ class _MapLibreDevoteeMapState extends State<MapLibreDevoteeMap> {
           'to-string',
           ['get', 'count'],
         ],
+        textFont: mapFont,
         textSize: 12,
         textColor: '#FFFFFF',
         textAllowOverlap: true,
       ),
       enableInteraction: false,
     );
-    map.onFeatureTapped.add(_onTap);
+    if (!mounted || style != _style) return;
     _ready = true;
     await _draw();
     await _onIdle();
@@ -333,7 +369,7 @@ class _MapLibreDevoteeMapState extends State<MapLibreDevoteeMap> {
   Widget build(BuildContext context) {
     final c = widget.initial.centre;
     return MapLibreMap(
-      styleString: mapStyleUrl,
+      styleString: mapStyle(widget.base),
       initialCameraPosition: CameraPosition(
         target: LatLng(c.latitude, c.longitude),
         zoom: widget.initial.zoom,
@@ -344,7 +380,10 @@ class _MapLibreDevoteeMapState extends State<MapLibreDevoteeMap> {
       compassEnabled: false,
       myLocationEnabled: false,
       attributionButtonPosition: AttributionButtonPosition.bottomLeft,
-      onMapCreated: (m) => _map = m,
+      onMapCreated: (m) {
+        _map = m;
+        m.onFeatureTapped.add(_onTap);
+      },
       onStyleLoadedCallback: () => unawaited(_onStyleLoaded()),
       onCameraIdle: () => unawaited(_onIdle()),
     );

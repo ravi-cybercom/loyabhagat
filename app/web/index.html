@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Filled in by `flutter build web --base-href`. -->
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="UTF-8">
+  <meta name="description" content="Loya Bhagat records. Sign-in needed.">
+  <!-- Private records: keep the site out of search engines, and do not tell
+       other sites which page a link was opened from. -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="strict-origin">
+  <meta name="theme-color" content="#F8F6F4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161310" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Loya Bhagat">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>Loya Bhagat</title>
+  <style>
+    html { color-scheme: light dark; background: #F8F6F4; color: #57514C; }
+    @media (prefers-color-scheme: dark) {
+      html { background: #161310; color: #A9A49E; }
+    }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center;
+               font: 1rem system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <div id="loading" role="status">Opening Loya Bhagat…</div>
+  <noscript>Loya Bhagat needs JavaScript. Please turn it on and reload.</noscript>
+  <script>
+    addEventListener('flutter-first-frame', function () {
+      document.getElementById('loading').remove();
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

@@ -22,23 +22,3 @@ final devoteeFamilyProvider = FutureProvider.autoDispose
     .family<DevoteeFamily, String>(
       (ref, id) => ref.watch(familyRepositoryProvider).devoteeFamily(id),
     );
-
-/// The family list for a search text and branch.
-final familyListProvider = FutureProvider.autoDispose
-    .family<FamilyPage, ({String query, String? branchId})>(
-      (ref, k) => ref
-          .watch(familyRepositoryProvider)
-          .families(
-            query: k.query.isEmpty ? null : k.query,
-            branchId: k.branchId,
-            limit: 100,
-          ),
-    );
-
-/// A family seen from one of its members (the head when null).
-final familyDetailProvider = FutureProvider.autoDispose
-    .family<FamilyDetail, ({String id, String? forDevoteeId})>(
-      (ref, k) => ref
-          .watch(familyRepositoryProvider)
-          .family(k.id, forDevoteeId: k.forDevoteeId),
-    );

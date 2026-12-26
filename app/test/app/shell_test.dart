@@ -13,7 +13,7 @@ void main() {
       Permission.locationViewCoordinates,
     });
     expect(find.text('Devotees'), findsOneWidget);
-    expect(find.text('Families'), findsOneWidget);
+    expect(find.text('Families'), findsNothing);
     expect(find.text('Map'), findsOneWidget);
     expect(find.text('My family'), findsNothing);
   });

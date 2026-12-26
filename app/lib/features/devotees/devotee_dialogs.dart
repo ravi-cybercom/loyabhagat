@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/devotee/devotee_models.dart';
@@ -9,6 +8,8 @@ import '../../core/devotee/devotee_providers.dart';
 import '../../core/geo/geo_models.dart' show localName;
 import '../../l10n/generated/app_localizations.dart';
 import '../geography/geo_widgets.dart';
+import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 /// Asks for a reason and returns it, or null if cancelled.
 class ReasonDialog extends StatefulWidget {
@@ -51,23 +52,25 @@ class _ReasonDialogState extends State<ReasonDialog> {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
       title: Text(widget.title),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(widget.message),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('reason'),
-            controller: _reason,
-            autofocus: true,
-            maxLines: 2,
-            decoration: InputDecoration(
-              labelText: l10n.reason,
-              errorText: _missing ? l10n.reasonRequired : null,
+      content: SingleChildScrollView(
+        child: Column(
+          spacing: AppSpace.field,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(widget.message),
+            TextField(
+              key: const Key('reason'),
+              controller: _reason,
+              autofocus: true,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: l10n.reason,
+                errorText: _missing ? l10n.reasonRequired : null,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -106,17 +109,6 @@ class _ChangeBranchDialogState extends ConsumerState<ChangeBranchDialog> {
   void dispose() {
     _reason.dispose();
     super.dispose();
-  }
-
-  Future<void> _pickDate() async {
-    final current = widget.devotee.branch?.validFrom;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _from,
-      firstDate: current ?? DateTime(1900),
-      lastDate: DateUtils.dateOnly(DateTime.now()),
-    );
-    if (picked != null) setState(() => _from = picked);
   }
 
   Future<void> _submit() async {
@@ -161,6 +153,7 @@ class _ChangeBranchDialogState extends ConsumerState<ChangeBranchDialog> {
       title: Text(l10n.devoteeChangeBranch),
       content: SingleChildScrollView(
         child: Column(
+          spacing: AppSpace.field,
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -183,13 +176,13 @@ class _ChangeBranchDialogState extends ConsumerState<ChangeBranchDialog> {
               AsyncValue(:final error?) => Text('$error'),
               _ => const LinearProgressIndicator(),
             },
-            const SizedBox(height: 8),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.devoteeMoveFrom),
-              subtitle: Text(DateFormat.yMMMd().format(_from)),
-              trailing: const Icon(Icons.calendar_today_outlined),
-              onTap: _pickDate,
+            DateField(
+              label: l10n.devoteeMoveFrom,
+              value: _from,
+              emptyText: l10n.notSet,
+              firstDate: widget.devotee.branch?.validFrom,
+              canClear: false,
+              onChanged: (d) => setState(() => _from = d ?? _from),
             ),
             TextField(
               key: const Key('branch-change-reason'),
@@ -197,14 +190,7 @@ class _ChangeBranchDialogState extends ConsumerState<ChangeBranchDialog> {
               maxLines: 2,
               decoration: InputDecoration(labelText: l10n.reason),
             ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+            if (_error != null) FormError(_error!),
           ],
         ),
       ),
@@ -242,6 +228,8 @@ class _DevoteePickerDialogState extends ConsumerState<DevoteePickerDialog> {
   List<DevoteeSummary> _hits = const [];
   bool _loading = false;
   int _request = 0;
+  String _query = '';
+  String? _error;
 
   @override
   void dispose() {
@@ -256,71 +244,82 @@ class _DevoteePickerDialogState extends ConsumerState<DevoteePickerDialog> {
 
   Future<void> _search(String v) async {
     final request = ++_request;
-    if (v.trim().length < 2) {
-      setState(() => _hits = const []);
+    final query = v.trim();
+    if (query.length < 2) {
+      setState(() {
+        _query = query;
+        _hits = const [];
+        _error = null;
+        _loading = false;
+      });
       return;
     }
-    setState(() => _loading = true);
+    setState(() {
+      _query = query;
+      _loading = true;
+    });
+    List<DevoteeSummary> hits = const [];
+    String? error;
     try {
       final page = await ref
           .read(devoteeRepositoryProvider)
-          .search(query: v.trim(), includeDeceased: true, limit: 20);
-      if (mounted && request == _request) {
-        setState(
-          () => _hits = [
-            for (final h in page.items)
-              if (h.id != widget.excludeId) h,
-          ],
-        );
-      }
-    } catch (_) {
-      if (mounted && request == _request) setState(() => _hits = const []);
-    } finally {
-      if (mounted && request == _request) setState(() => _loading = false);
+          .search(query: query, includeDeceased: true, limit: 20);
+      hits = [
+        for (final h in page.items)
+          if (h.id != widget.excludeId) h,
+      ];
+    } catch (e) {
+      error = '$e';
     }
+    if (!mounted || request != _request) return;
+    setState(() {
+      _hits = hits;
+      _error = error;
+      _loading = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final lang = languageOf(context);
     return AlertDialog(
       title: Text(widget.title ?? l10n.devoteeJoinedThrough),
-      content: SizedBox(
-        width: 400,
-        height: 360,
-        child: Column(
-          children: [
-            TextField(
-              key: const Key('devotee-picker-search'),
-              autofocus: true,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: l10n.devoteesSearch,
-              ),
-              onChanged: _onQuery,
-            ),
-            if (_loading) const LinearProgressIndicator(),
-            Expanded(
-              child: ListView(
-                children: [
-                  for (final h in _hits)
-                    ListTile(
-                      key: Key('devotee-pick-${h.id}'),
-                      title: Text(h.fullName),
-                      subtitle: Text(
-                        [
-                          h.code,
-                          if (h.fatherName != null) h.fatherName!,
-                          if (h.isDeceased) l10n.devoteeDeceased,
-                        ].join(', '),
-                      ),
-                      onTap: () => Navigator.pop(context, h),
-                    ),
-                ],
-              ),
-            ),
-          ],
+      content: PickerBody(
+        field: TextField(
+          key: const Key('devotee-picker-search'),
+          autofocus: true,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: l10n.devoteesSearch,
+          ),
+          onChanged: _onQuery,
         ),
+        loading: _loading,
+        message:
+            _error ??
+            (_query.length < 2
+                ? l10n.pickerHint
+                : _hits.isEmpty && !_loading
+                ? l10n.devoteePickNoMatch
+                : null),
+        children: [
+          for (final h in _hits)
+            ListTile(
+              key: Key('devotee-pick-${h.id}'),
+              contentPadding: EdgeInsets.zero,
+              leading: PersonAvatar(name: h.fullName, deceased: h.isDeceased),
+              title: Text(localName(h.fullName, h.fullNameGu, lang)),
+              subtitle: Text(
+                [
+                  h.code,
+                  if (h.fatherName != null) h.fatherName!,
+                  if (h.isDeceased) l10n.devoteeDeceased,
+                ].join(', '),
+              ),
+              onTap: () => Navigator.pop(context, h),
+            ),
+        ],
       ),
       actions: [
         TextButton(

@@ -14,6 +14,9 @@ import '../../l10n/generated/app_localizations.dart';
 import '../addresses/address_labels.dart';
 import '../geography/geo_widgets.dart';
 import '../lifecycle/lifecycle_labels.dart';
+import '../../app/page_width.dart';
+import '../../app/theme.dart';
+import '../../shared/ui.dart';
 
 /// Opens the filter screen (DEV-02) and returns the chosen filters, or null
 /// when the user backs out.
@@ -24,7 +27,9 @@ Future<DevoteeFilters?> showDevoteeFilters(
 }) => Navigator.of(context).push<DevoteeFilters>(
   MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => DevoteeFilterScreen(start: start, forMap: forMap),
+    builder: (_) => PageWidth(
+      child: DevoteeFilterScreen(start: start, forMap: forMap),
+    ),
   ),
 );
 
@@ -139,16 +144,20 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
         : _f.addressTypes;
 
     Widget heading(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+      padding: const EdgeInsets.fromLTRB(16, 32, 16, 8),
+      child: Text(text, style: AppTheme.sectionStyle(context)),
     );
     Widget label(String text) => Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Text(text, style: Theme.of(context).textTheme.labelLarge),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.titleSmall!
+            .copyWith(color: AppColors.of(context).text2),
+      ),
     );
     Widget chips(List<Widget> children) => Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Wrap(spacing: 8, runSpacing: 4, children: children),
+      child: Wrap(spacing: 8, runSpacing: 8, children: children),
     );
 
     Widget addressChips() => chips([
@@ -176,15 +185,10 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: FilledButton(
-            key: const Key('filter-apply'),
-            onPressed: _apply,
-            child: Text(l10n.searchApply),
-          ),
-        ),
+      bottomNavigationBar: FormActionBar(
+        buttonKey: const Key('filter-apply'),
+        label: l10n.searchApply,
+        onPressed: _apply,
       ),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 24),
@@ -237,10 +241,7 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
                     key: const Key('filter-age-min'),
                     controller: _ageMin,
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: l10n.searchAgeMin,
-                      border: const OutlineInputBorder(),
-                    ),
+                    decoration: InputDecoration(labelText: l10n.searchAgeMin),
                     onChanged: (_) => setState(() => _ageError = null),
                   ),
                 ),
@@ -250,10 +251,7 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
                     key: const Key('filter-age-max'),
                     controller: _ageMax,
                     keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: l10n.searchAgeMax,
-                      border: const OutlineInputBorder(),
-                    ),
+                    decoration: InputDecoration(labelText: l10n.searchAgeMax),
                     onChanged: (_) => setState(() => _ageError = null),
                   ),
                 ),
@@ -300,28 +298,27 @@ class _DevoteeFilterScreenState extends ConsumerState<DevoteeFilterScreen> {
                 ),
             ]),
           ],
-          ListTile(
-            key: const Key('filter-place'),
-            leading: const Icon(Icons.place_outlined),
-            title: Text(l10n.searchPlace),
-            subtitle: Text(_f.placeName ?? l10n.searchPlacePick),
-            trailing: _f.placeId == null
-                ? const Icon(Icons.chevron_right)
-                : IconButton(
-                    key: const Key('filter-place-clear'),
-                    icon: const Icon(Icons.close),
-                    tooltip: l10n.clear,
-                    onPressed: () => setState(
-                      () => _f = _f.copyWith(
-                        placeId: null,
-                        placeName: null,
-                        addressTypes: widget.forMap
-                            ? _f.addressTypes
-                            : const {},
-                      ),
-                    ),
-                  ),
-            onTap: _pickPlace,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: PickerField(
+              key: const Key('filter-place'),
+              label: l10n.searchPlace,
+              value: _f.placeId == null
+                  ? null
+                  : _f.placeName ?? l10n.searchPlace,
+              emptyText: l10n.searchPlacePick,
+              prefixIcon: Icons.place_outlined,
+              icon: Icons.search,
+              clearKey: const Key('filter-place-clear'),
+              onClear: () => setState(
+                () => _f = _f.copyWith(
+                  placeId: null,
+                  placeName: null,
+                  addressTypes: widget.forMap ? _f.addressTypes : const {},
+                ),
+              ),
+              onTap: _pickPlace,
+            ),
           ),
           if (_f.placeId != null && !widget.forMap) ...[
             label(l10n.searchPlaceAddresses),

@@ -7,6 +7,9 @@ import '../../core/auth/permissions.dart';
 import '../../core/deletion/deletion_providers.dart';
 import '../../core/requests/request_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
+import '../../app/theme.dart';
+import '../../shared/ui.dart';
+import '../admin/access_labels.dart';
 
 /// Menu tab: account, admin tools the user may use, and sign-out.
 class MenuScreen extends ConsumerWidget {
@@ -50,160 +53,249 @@ class MenuScreen extends ConsumerWidget {
         ? ref.watch(deletionCountProvider).value
         : null;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.navMenu)),
-      body: ListView(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.person_outline),
-            title: Text(profile?.displayName ?? email ?? ''),
-            subtitle: Text(
-              [
-                if (email != null && profile?.displayName != null) email,
-                if (profile != null && profile.roles.isNotEmpty)
-                  profile.roles.join(', '),
-              ].join('\n'),
-            ),
-            isThreeLine: email != null && (profile?.roles.isNotEmpty ?? false),
-          ),
-          if (profile != null)
-            ListTile(
-              key: const Key('menu-areas'),
-              leading: const Icon(Icons.place_outlined),
-              title: Text(
-                profile.globalScope
-                    ? l10n.menuAllAreas
-                    : profile.scopes.isEmpty
-                    ? l10n.menuNoAreas
-                    : l10n.menuYourAreas(profile.scopes.join('; ')),
-              ),
-            ),
-          const Divider(),
+    final name = profile?.displayName ?? email ?? '';
+    final groups = <(String, List<Widget>)>[
+      (
+        l10n.menuGroupReview,
+        [
           if (permissions.has(Permission.registrationReview))
-            ListTile(
+            _Entry(
               key: const Key('menu-registrations'),
-              leading: const Icon(Icons.how_to_reg_outlined),
-              title: Text(l10n.reviewRegistrationsTitle),
-              trailing: (reviews?.registrations ?? 0) > 0
-                  ? Badge(label: Text('${reviews!.registrations}'))
-                  : null,
+              icon: Icons.how_to_reg_outlined,
+              title: l10n.reviewRegistrationsTitle,
+              count: reviews?.registrations,
               onTap: () => context.go('/menu/registrations'),
             ),
           if (permissions.has(Permission.changeRequestReview))
-            ListTile(
+            _Entry(
               key: const Key('menu-change-requests'),
-              leading: const Icon(Icons.rate_review_outlined),
-              title: Text(l10n.reviewChangesTitle),
-              trailing: (reviews?.changes ?? 0) > 0
-                  ? Badge(label: Text('${reviews!.changes}'))
-                  : null,
+              icon: Icons.rate_review_outlined,
+              title: l10n.reviewChangesTitle,
+              count: reviews?.changes,
               onTap: () => context.go('/menu/change-requests'),
             ),
-          if (permissions.has(Permission.importRun))
-            ListTile(
-              key: const Key('menu-import'),
-              leading: const Icon(Icons.upload_file),
-              title: Text(l10n.impMenu),
-              onTap: () => context.go('/menu/import'),
+          if (permissions.has(Permission.devoteeErase))
+            _Entry(
+              key: const Key('menu-deletions'),
+              icon: Icons.person_remove_outlined,
+              title: l10n.delQueueTitle,
+              count: deletions,
+              onTap: () => context.go('/menu/deletion-requests'),
             ),
-          if (permissions.has(Permission.userManage))
-            ListTile(
-              key: const Key('menu-users'),
-              leading: const Icon(Icons.manage_accounts_outlined),
-              title: Text(l10n.usersTitle),
-              onTap: () => context.go('/menu/users'),
-            ),
-          if (permissions.has(Permission.roleManage))
-            ListTile(
-              key: const Key('menu-roles'),
-              leading: const Icon(Icons.admin_panel_settings_outlined),
-              title: Text(l10n.rolesTitle),
-              onTap: () => context.go('/menu/roles'),
+        ],
+      ),
+      (
+        l10n.menuGroupLists,
+        [
+          if (permissions.has(Permission.branchManage))
+            _Entry(
+              key: const Key('menu-branches'),
+              icon: Icons.account_tree_outlined,
+              title: l10n.branchesTitle,
+              onTap: () => context.go('/menu/branches'),
             ),
           if (permissions.has(Permission.geographyManage))
-            ListTile(
+            _Entry(
               key: const Key('menu-geography'),
-              leading: const Icon(Icons.public),
-              title: Text(l10n.geoTitle),
+              icon: Icons.public,
+              title: l10n.geoTitle,
               onTap: () => context.go('/menu/geography'),
-            ),
-          if (permissions.has(Permission.branchManage))
-            ListTile(
-              key: const Key('menu-branches'),
-              leading: const Icon(Icons.account_tree_outlined),
-              title: Text(l10n.branchesTitle),
-              onTap: () => context.go('/menu/branches'),
             ),
           if (permissions.hasAny([
             Permission.categoryRead,
             Permission.categoryManage,
           ]))
-            ListTile(
+            _Entry(
               key: const Key('menu-categories'),
-              leading: const Icon(Icons.label_outline),
-              title: Text(l10n.categoriesTitle),
+              icon: Icons.label_outline,
+              title: l10n.categoriesTitle,
               onTap: () => context.go('/menu/categories'),
             ),
           if (permissions.has(Permission.santManage))
-            ListTile(
+            _Entry(
               key: const Key('menu-sants'),
-              leading: const Icon(Icons.self_improvement),
-              title: Text(l10n.santsTitle),
+              icon: Icons.self_improvement,
+              title: l10n.santsTitle,
               onTap: () => context.go('/menu/sants'),
             ),
           if (permissions.has(Permission.sevaManage))
-            ListTile(
+            _Entry(
               key: const Key('menu-seva'),
-              leading: const Icon(Icons.volunteer_activism_outlined),
-              title: Text(l10n.sevaTypesTitle),
+              icon: Icons.volunteer_activism_outlined,
+              title: l10n.sevaTypesTitle,
               onTap: () => context.go('/menu/seva'),
             ),
           if (permissions.has(Permission.relationshipTypeManage))
-            ListTile(
+            _Entry(
               key: const Key('menu-relationships'),
-              leading: const Icon(Icons.diversity_3_outlined),
-              title: Text(l10n.relationshipTypesTitle),
+              icon: Icons.diversity_3_outlined,
+              title: l10n.relationshipTypesTitle,
               onTap: () => context.go('/menu/relationships'),
             ),
+        ],
+      ),
+      (
+        l10n.menuGroupAdmin,
+        [
+          if (permissions.has(Permission.importRun))
+            _Entry(
+              key: const Key('menu-import'),
+              icon: Icons.upload_file,
+              title: l10n.impMenu,
+              onTap: () => context.go('/menu/import'),
+            ),
+          if (permissions.has(Permission.userManage))
+            _Entry(
+              key: const Key('menu-users'),
+              icon: Icons.manage_accounts_outlined,
+              title: l10n.usersTitle,
+              onTap: () => context.go('/menu/users'),
+            ),
+          if (permissions.has(Permission.roleManage))
+            _Entry(
+              key: const Key('menu-roles'),
+              icon: Icons.admin_panel_settings_outlined,
+              title: l10n.rolesTitle,
+              onTap: () => context.go('/menu/roles'),
+            ),
           if (permissions.has(Permission.auditRead))
-            ListTile(
+            _Entry(
               key: const Key('menu-activity'),
-              leading: const Icon(Icons.history),
-              title: Text(l10n.auditTitle),
+              icon: Icons.history,
+              title: l10n.auditTitle,
               onTap: () => context.go('/menu/activity'),
             ),
           if (permissions.has(Permission.settingsManage))
-            ListTile(
+            _Entry(
               key: const Key('menu-settings'),
-              leading: const Icon(Icons.settings_outlined),
-              title: Text(l10n.setTitle),
+              icon: Icons.settings_outlined,
+              title: l10n.setTitle,
               onTap: () => context.go('/menu/settings'),
             ),
-          if (permissions.has(Permission.devoteeErase))
-            ListTile(
-              key: const Key('menu-deletions'),
-              leading: const Icon(Icons.person_remove_outlined),
-              title: Text(l10n.delQueueTitle),
-              trailing: (deletions ?? 0) > 0
-                  ? Badge(label: Text('$deletions'))
-                  : null,
-              onTap: () => context.go('/menu/deletion-requests'),
-            ),
-          const Divider(),
-          ListTile(
+        ],
+      ),
+      (
+        l10n.menuGroupAccount,
+        [
+          _Entry(
+            key: const Key('menu-change-password'),
+            icon: Icons.lock_outline,
+            title: l10n.passwordChange,
+            onTap: () => context.go('/menu/change-password'),
+          ),
+          _Entry(
             key: const Key('menu-delete-account'),
-            leading: const Icon(Icons.no_accounts_outlined),
-            title: Text(l10n.delMenu),
+            icon: Icons.no_accounts_outlined,
+            title: l10n.delMenu,
             onTap: () => context.go('/menu/delete-account'),
           ),
-          ListTile(
+          _Entry(
             key: const Key('menu-sign-out'),
-            leading: const Icon(Icons.logout),
-            title: Text(l10n.signOut),
+            icon: Icons.logout,
+            title: l10n.signOut,
             onTap: () => _signOut(context, ref),
           ),
         ],
       ),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.navMenu)),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 32),
+        children: [
+          SectionCard(
+            padding: const EdgeInsets.all(AppSpace.page),
+            dividers: false,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  PersonAvatar(name: name, radius: 28),
+                  const SizedBox(width: AppSpace.page),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        if (email != null && profile?.displayName != null)
+                          Text(
+                            email,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        PillRow([
+                          for (final r in profile?.roles ?? const <String>[])
+                            StatusPill(
+                              roleName(l10n, r),
+                              tone: PillTone.accent,
+                            ),
+                        ]),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (profile != null) ...[
+                const SizedBox(height: AppSpace.md),
+                Row(
+                  key: const Key('menu-areas'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.place_outlined, size: 20),
+                    const SizedBox(width: AppSpace.sm),
+                    Expanded(
+                      child: Text(
+                        profile.globalScope
+                            ? l10n.menuAllAreas
+                            : profile.scopes.isEmpty
+                            ? l10n.menuNoAreas
+                            : l10n.menuYourAreas(profile.scopes.join('; ')),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+          for (final (title, entries) in groups)
+            if (entries.isNotEmpty)
+              SectionCard(title: title, children: entries),
+        ],
+      ),
     );
   }
+}
+
+/// One line of the menu: what it opens, and how many things wait there.
+class _Entry extends StatelessWidget {
+  const _Entry({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.count,
+    super.key,
+  });
+
+  final IconData icon;
+  final String title;
+  final int? count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(icon, color: AppColors.of(context).accent),
+    title: Text(title),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if ((count ?? 0) > 0) Badge(label: Text('$count')),
+        const SizedBox(width: AppSpace.xs),
+        const Icon(Icons.chevron_right),
+      ],
+    ),
+    onTap: onTap,
+  );
 }

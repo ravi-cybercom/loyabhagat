@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import 'ui.dart';
 
 /// Shows a spinner, an error with Retry, or the data.
 class AsyncView<T> extends StatelessWidget {
@@ -23,18 +24,10 @@ class AsyncView<T> extends StatelessWidget {
     if (value.hasValue) return builder(value.value as T);
     if (value.hasError) {
       final l10n = AppLocalizations.of(context);
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('${value.error}', textAlign: TextAlign.center),
-              const SizedBox(height: 16),
-              FilledButton.tonal(onPressed: onRetry, child: Text(l10n.retry)),
-            ],
-          ),
-        ),
+      return EmptyState(
+        icon: Icons.cloud_off_outlined,
+        text: '${value.error}',
+        action: FilledButton.tonal(onPressed: onRetry, child: Text(l10n.retry)),
       );
     }
     return const Center(child: DelayedSpinner());
@@ -62,7 +55,7 @@ void showMessage(BuildContext context, String message) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
-/// Six-digit code check used by email sign-in and the authenticator.
+/// Six-digit code check used by the authenticator.
 bool isSixDigitCode(String value) => RegExp(r'^\d{6}$').hasMatch(value.trim());
 
 final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');

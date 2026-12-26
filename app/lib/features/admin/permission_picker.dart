@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/admin/admin_models.dart';
+import '../../l10n/generated/app_localizations.dart';
+import 'access_labels.dart';
 
 /// Permission checkboxes grouped by module.
 class PermissionPicker extends StatelessWidget {
@@ -19,24 +21,25 @@ class PermissionPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final groups = groupByModule(catalog);
     return Column(
       children: [
         for (final entry in groups.entries)
           ExpansionTile(
-            title: Text(entry.key),
+            title: Text(permissionModuleName(l10n, entry.key)),
             subtitle: Text(
-              '${entry.value.where((p) => selected.contains(p.code)).length}'
-              ' / ${entry.value.length}',
+              l10n.rolePermissionsChosen(
+                entry.value.where((p) => selected.contains(p.code)).length,
+                entry.value.length,
+              ),
             ),
             children: [
               for (final p in entry.value)
                 CheckboxListTile(
                   key: Key('perm-${p.code}'),
-                  dense: true,
                   value: selected.contains(p.code),
-                  title: Text(p.code),
-                  subtitle: p.description == null ? null : Text(p.description!),
+                  title: Text(permissionName(l10n, p.code, p.description)),
                   onChanged: enabled
                       ? (v) => onChanged(
                           v!

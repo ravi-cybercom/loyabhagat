@@ -1,6 +1,8 @@
+import '../devotee/devotee_models.dart' show DevoteeDraft;
 import 'family_models.dart';
+import 'relative_draft.dart';
 
-/// Families, relationships and marriages. The database decides who may see
+/// Relationships and marriages. The database decides who may see
 /// or change each; this class only asks.
 abstract interface class FamilyRepository {
   // Relationship types.
@@ -24,7 +26,7 @@ abstract interface class FamilyRepository {
     required bool isActive,
   });
 
-  // A devotee's family.
+  // A devotee's relatives.
   Future<DevoteeFamily> devoteeFamily(String devoteeId);
 
   /// "[fromId] is the [typeId] of [toId]"; the reverse is added too.
@@ -43,44 +45,15 @@ abstract interface class FamilyRepository {
     DateTime? on,
   });
 
-  // Families.
-  Future<FamilyPage> families({
-    String? query,
-    String? branchId,
-    int limit = 50,
-    int offset = 0,
+  /// Saves a new devotee and their relatives in one step; returns the
+  /// devotee's id. Nothing is saved if any part is refused.
+  /// [linkTogether] also links the relatives to each other.
+  Future<String> createDevoteeWithRelatives(
+    DevoteeDraft draft,
+    List<RelativeDraft> relatives, {
+    required bool linkTogether,
   });
-  Future<FamilyDetail> family(String familyId, {String? forDevoteeId});
-  Future<String> createFamily({
-    required String name,
-    String? nameGu,
-    required String branchId,
-    String? notes,
-  });
-  Future<void> updateFamily(
-    String familyId, {
-    required String name,
-    String? nameGu,
-    required String branchId,
-    String? headDevoteeId,
-    String? notes,
-  });
-  Future<void> addMember(
-    String familyId,
-    String devoteeId, {
-    required String membershipType,
-    DateTime? from,
-    String? reason,
-    bool? makePrimary,
-  });
-  Future<void> endMembership(
-    String membershipId, {
-    required String reason,
-    DateTime? on,
-  });
-  Future<void> setPrimary(String membershipId);
 
-  /// Records a marriage in one step; returns the family the moving spouse
-  /// joined or started, if any.
-  Future<String?> recordMarriage(MarriageRequest request);
+  /// Records a marriage in one step.
+  Future<void> recordMarriage(MarriageRequest request);
 }
