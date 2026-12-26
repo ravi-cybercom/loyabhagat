@@ -15,9 +15,11 @@ import '../../core/address/address_models.dart';
 import '../devotees/devotee_filter_screen.dart';
 import '../lifecycle/lifecycle_labels.dart';
 import 'dashboard_charts.dart';
+import 'dashboard_wide.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
 import '../../shared/async_view.dart';
+import '../../shared/layout.dart';
 
 /// Opens the devotee list behind a count (DASH-03).
 void openDrill(BuildContext context, DevoteeFilters filters, String title) =>
@@ -55,43 +57,42 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         (_filters.life == LifeFilter.alive ? 0 : 1) +
         (_filters.archived ? 1 : 0);
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.navHome)),
+    final wide = isWide(context);
+    final welcome = name == null
+        ? l10n.homeWelcomeNoName
+        : l10n.homeWelcome(name);
+    final filters = <Widget>[
+      ActionChip(
+        key: const Key('dash-filters'),
+        avatar: const Icon(Icons.tune, size: 18),
+        label: Text(
+          count == 0 ? l10n.searchFilters : '${l10n.searchFilters} ($count)',
+        ),
+        onPressed: _openFilters,
+      ),
+      if (count > 0)
+        ActionChip(
+          key: const Key('dash-clear'),
+          avatar: const Icon(Icons.close, size: 18),
+          label: Text(l10n.searchClear),
+          onPressed: () => setState(() => _filters = const DevoteeFilters()),
+        ),
+    ];
+
+    return PageScaffold(
+      title: wide ? welcome : l10n.navHome,
+      actions: wide ? filters : const [],
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(dashboardStatsProvider(key).future),
         child: ListView(
           key: const Key('dashboard'),
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            Text(
-              name == null ? l10n.homeWelcomeNoName : l10n.homeWelcome(name),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                ActionChip(
-                  key: const Key('dash-filters'),
-                  avatar: const Icon(Icons.tune, size: 18),
-                  label: Text(
-                    count == 0
-                        ? l10n.searchFilters
-                        : '${l10n.searchFilters} ($count)',
-                  ),
-                  onPressed: _openFilters,
-                ),
-                if (count > 0)
-                  ActionChip(
-                    key: const Key('dash-clear'),
-                    avatar: const Icon(Icons.close, size: 18),
-                    label: Text(l10n.searchClear),
-                    onPressed: () =>
-                        setState(() => _filters = const DevoteeFilters()),
-                  ),
-              ],
-            ),
+            if (!wide) ...[
+              Text(welcome, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Wrap(spacing: 8, runSpacing: 4, children: filters),
+            ],
             ...stats.when(
               skipLoadingOnRefresh: true,
               loading: () => const [
@@ -112,7 +113,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                 ),
               ],
-              data: (s) => _content(context, s, canDrill),
+              data: (s) => isWide(context)
+                  ? _wideContent(context, s, canDrill)
+                  : _content(context, s, canDrill),
             ),
           ],
         ),
@@ -120,19 +123,29 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     );
   }
 
-  List<Widget> _content(BuildContext context, DashboardStats s, bool canDrill) {
+  /// The counts, by the part of the page they belong to.
+  ({
+    DashStat total,
+    DashStat male,
+    DashStat female,
+    List<DashStat> facts,
+    List<DashStat> association,
+    List<DashStat> homes,
+  })
+  _stats(BuildContext context, DashboardStats s, bool canDrill) {
     final l10n = AppLocalizations.of(context);
     final f = _filters;
     // Association totals count the living only, so their lists do too.
     final alive = f.life == LifeFilter.any ? LifeFilter.alive : f.life;
 
-    _Stat stat(
+    DashStat stat(
       String key,
       String label,
-      int value, [
+      int value, {
       DevoteeFilters? drill,
       VoidCallback? onTap,
-    ]) => _Stat(
+      IconData? icon,
+    }) => DashStat(
       key,
       label,
       value,
@@ -140,43 +153,61 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           (drill == null || !canDrill
               ? null
               : () => openDrill(context, drill, label)),
+      icon: icon,
     );
 
     final a = s.association;
-    return [
-      _Section(
-        l10n.dashDevotees,
-        lead: stat('total', l10n.dashTotal, s.total, f),
-        split: (s.male, s.female),
-        [
-          stat('male', l10n.genderMale, s.male, f.copyWith(gender: 'male')),
-          stat(
-            'female',
-            l10n.genderFemale,
-            s.female,
-            f.copyWith(gender: 'female'),
-          ),
-          stat('branches', l10n.dashBranches, s.branches),
-          stat('cities', l10n.dashCities, s.cities),
-          stat('countries', l10n.dashCountries, s.countries),
-          stat(
-            'deceased',
-            l10n.dashDeceased,
-            s.deceased,
-            f.copyWith(life: LifeFilter.deceased),
-          ),
-          if (s.pendingRegistrations != null)
-            stat(
-              'pending',
-              l10n.dashPending,
-              s.pendingRegistrations!,
-              null,
-              () => context.push('/menu/registrations'),
-            ),
-        ],
+    return (
+      total: stat('total', l10n.dashTotal, s.total, drill: f),
+      male: stat(
+        'male',
+        l10n.genderMale,
+        s.male,
+        drill: f.copyWith(gender: 'male'),
       ),
-      if (a != null)
-        _Section(l10n.dashAssociation, [
+      female: stat(
+        'female',
+        l10n.genderFemale,
+        s.female,
+        drill: f.copyWith(gender: 'female'),
+      ),
+      facts: [
+        stat(
+          'branches',
+          l10n.dashBranches,
+          s.branches,
+          icon: Icons.account_tree_outlined,
+        ),
+        stat(
+          'cities',
+          l10n.dashCities,
+          s.cities,
+          icon: Icons.location_city_outlined,
+        ),
+        stat(
+          'countries',
+          l10n.dashCountries,
+          s.countries,
+          icon: Icons.public_outlined,
+        ),
+        stat(
+          'deceased',
+          l10n.dashDeceased,
+          s.deceased,
+          drill: f.copyWith(life: LifeFilter.deceased),
+          icon: Icons.local_florist_outlined,
+        ),
+        if (s.pendingRegistrations != null)
+          stat(
+            'pending',
+            l10n.dashPending,
+            s.pendingRegistrations!,
+            onTap: () => context.push('/menu/registrations'),
+            icon: Icons.how_to_reg_outlined,
+          ),
+      ],
+      association: [
+        if (a != null)
           for (final (status, value) in [
             (AssociationStatus.active, a.active),
             (AssociationStatus.inactive, a.inactive),
@@ -187,48 +218,133 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               status.code,
               associationLabel(l10n, status),
               value,
-              f.copyWith(association: {status.code}, life: alive),
+              drill: f.copyWith(association: {status.code}, life: alive),
             ),
-        ]),
-      _Section(l10n.dashHomes, [
+      ],
+      homes: [
         stat(
           'owned',
           ownershipLabel(l10n, HouseOwnership.owned),
           s.owned,
-          f.copyWith(ownership: {'owned'}),
+          drill: f.copyWith(ownership: {'owned'}),
         ),
         stat(
           'rented',
           ownershipLabel(l10n, HouseOwnership.rented),
           s.rented,
-          f.copyWith(ownership: {'rented'}),
+          drill: f.copyWith(ownership: {'rented'}),
         ),
         stat(
           'outside',
           l10n.dashOutsideHomeCity,
           s.outsideHomeCity,
-          f.copyWith(outsideHomeCity: true),
+          drill: f.copyWith(outsideHomeCity: true),
         ),
         stat(
           'temporary',
           l10n.dashTemporary,
           s.temporaryAddress,
-          f.copyWith(livingAway: true),
+          drill: f.copyWith(livingAway: true),
+          icon: Icons.flight_takeoff,
         ),
-      ]),
+      ],
+    );
+  }
+
+  List<Widget> _content(BuildContext context, DashboardStats s, bool canDrill) {
+    final l10n = AppLocalizations.of(context);
+    final p = _stats(context, s, canDrill);
+    return [
+      _Section(
+        l10n.dashDevotees,
+        lead: p.total,
+        split: (s.male, s.female),
+        [p.male, p.female, ...p.facts],
+      ),
+      if (p.association.isNotEmpty)
+        _Section(l10n.dashAssociation, p.association),
+      _Section(l10n.dashHomes, p.homes),
       for (final c in DashboardChart.values)
-        if (chartAvailable(c, s)) _ChartCard(c, s, f, canDrill: canDrill),
+        if (chartAvailable(c, s))
+          _ChartCard(c, s, _filters, canDrill: canDrill),
+    ];
+  }
+
+  /// The same numbers for a computer: cards side by side, and the short
+  /// series as columns.
+  List<Widget> _wideContent(
+    BuildContext context,
+    DashboardStats s,
+    bool canDrill,
+  ) {
+    final l10n = AppLocalizations.of(context);
+    final p = _stats(context, s, canDrill);
+    Widget chart(DashboardChart c) =>
+        _ChartCard(c, s, _filters, canDrill: canDrill);
+    return [
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSpace.page,
+          children: [
+            Expanded(
+              flex: 5,
+              child: TotalCard(total: p.total, male: p.male, female: p.female),
+            ),
+            Expanded(flex: 6, child: _KpiCards([...p.facts, p.homes.last])),
+          ],
+        ),
+      ),
+      const SizedBox(height: AppSpace.page),
+      CardGrid(
+        minWidth: 420,
+        maxColumns: 2,
+        children: [chart(DashboardChart.trend), chart(DashboardChart.age)],
+      ),
+      const SizedBox(height: AppSpace.page),
+      CardGrid(
+        minWidth: 300,
+        children: [
+          chart(DashboardChart.branch),
+          chart(DashboardChart.city),
+          if (p.association.isNotEmpty)
+            StatListCard(l10n.dashAssociation, p.association),
+          StatListCard(
+            l10n.dashHomes,
+            p.homes.take(p.homes.length - 1).toList(),
+          ),
+          for (final c in const [
+            DashboardChart.category,
+            DashboardChart.seva,
+            DashboardChart.sant,
+          ])
+            if (chartAvailable(c, s)) chart(c),
+        ],
+      ),
     ];
   }
 }
 
-class _Stat {
-  const _Stat(this.key, this.label, this.value, this.onTap);
+/// The small counts beside the total, in rows of three.
+class _KpiCards extends StatelessWidget {
+  const _KpiCards(this.stats);
 
-  final String key;
-  final String label;
-  final int value;
-  final VoidCallback? onTap;
+  final List<DashStat> stats;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget row(Iterable<DashStat> part) => Expanded(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSpace.page,
+        children: [for (final s in part) Expanded(child: StatCard(s))],
+      ),
+    );
+    return Column(
+      spacing: AppSpace.page,
+      children: [row(stats.take(3)), row(stats.skip(3))],
+    );
+  }
 }
 
 /// A heading and one surface of rows: label on the left, the number on the
@@ -238,8 +354,8 @@ class _Section extends StatelessWidget {
   const _Section(this.title, this.stats, {this.lead, this.split});
 
   final String title;
-  final List<_Stat> stats;
-  final _Stat? lead;
+  final List<DashStat> stats;
+  final DashStat? lead;
 
   /// Male and female, drawn as one bar under the lead figure.
   final (int, int)? split;
@@ -387,8 +503,13 @@ class _ChartCard extends StatelessWidget {
       DashboardChart.trend,
     }.contains(chart);
     final more = !all && bars.length > shown;
+    final wide = isWide(context);
+    final columns =
+        wide &&
+        bars.any((b) => b.count > 0) &&
+        (chart == DashboardChart.age || chart == DashboardChart.trend);
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: EdgeInsets.only(top: wide ? 0 : 20),
       child: Card(
         key: Key('chart-${chart.name}'),
         margin: EdgeInsets.zero,
@@ -418,14 +539,32 @@ class _ChartCard extends StatelessWidget {
               ),
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: BarList(
-                  chart: chart,
-                  bars: bars,
-                  limit: all ? null : shown,
-                  onDrill: canDrill
-                      ? (b) => openDrill(context, b.drill!, b.label)
-                      : null,
-                ),
+                child: columns
+                    ? ColumnChart(
+                        columns: [
+                          for (final b in bars)
+                            ChartColumn(
+                              key: Key('bar-${chart.name}-${b.key}'),
+                              // A month without its year.
+                              label: chart == DashboardChart.trend
+                                  ? b.label.split(' ').first
+                                  : b.label,
+                              name: b.label,
+                              value: b.count,
+                              onTap: b.drill == null || !canDrill
+                                  ? null
+                                  : () => openDrill(context, b.drill!, b.label),
+                            ),
+                        ],
+                      )
+                    : BarList(
+                        chart: chart,
+                        bars: bars,
+                        limit: all ? null : shown,
+                        onDrill: canDrill
+                            ? (b) => openDrill(context, b.drill!, b.label)
+                            : null,
+                      ),
               ),
               if (more)
                 Align(
@@ -464,8 +603,9 @@ class DashboardReportScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final canDrill = ref.watch(permissionsProvider).has(Permission.devoteeRead);
     final stats = ref.watch(dashboardStatsProvider(dashboardKey(filters)));
-    return Scaffold(
-      appBar: AppBar(title: Text(chartTitle(l10n, chart))),
+    return PageScaffold(
+      title: chartTitle(l10n, chart),
+      maxWidth: PageSize.form,
       body: AsyncView(
         value: stats,
         onRetry: () =>

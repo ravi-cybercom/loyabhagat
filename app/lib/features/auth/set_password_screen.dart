@@ -7,6 +7,7 @@ import '../../core/auth/auth_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../shared/ui.dart';
 import 'password_field.dart';
+import '../../shared/layout.dart';
 
 /// Choose a password: after a "Forgot password?" link, or from the menu.
 class SetPasswordScreen extends ConsumerStatefulWidget {
@@ -64,19 +65,16 @@ class _SetPasswordScreenState extends ConsumerState<SetPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.fromMenu ? l10n.passwordChange : l10n.forgotPasswordTitle,
-        ),
-        actions: [
-          if (!widget.fromMenu)
-            TextButton(
-              onPressed: () => ref.read(authRepositoryProvider).signOut(),
-              child: Text(l10n.signOut),
-            ),
-        ],
-      ),
+    return PageScaffold(
+      title: widget.fromMenu ? l10n.passwordChange : l10n.forgotPasswordTitle,
+      maxWidth: PageSize.narrow,
+      actions: [
+        if (!widget.fromMenu)
+          TextButton(
+            onPressed: () => ref.read(authRepositoryProvider).signOut(),
+            child: Text(l10n.signOut),
+          ),
+      ],
       body: AutofillGroup(
         child: ListView(
           padding: const EdgeInsets.all(24),

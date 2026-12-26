@@ -7,6 +7,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 final _versionPattern = RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$');
 
@@ -78,9 +79,10 @@ class SettingsScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(appSettingsProvider);
     final consents = ref.watch(consentTextsProvider);
-    return Scaffold(
+    return PageScaffold(
       key: const Key('settings'),
-      appBar: AppBar(title: Text(l10n.setTitle)),
+      title: l10n.setTitle,
+      maxWidth: PageSize.form,
       body: AsyncView(
         value: settings,
         onRetry: () => ref.invalidate(appSettingsProvider),
@@ -166,6 +168,7 @@ class SettingsScreen extends ConsumerWidget {
                             12,
                           ),
                           expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                          expandedAlignment: Alignment.centerLeft,
                           children: [
                             Text(c.bodyEn),
                             const SizedBox(height: 8),

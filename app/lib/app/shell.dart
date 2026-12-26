@@ -4,11 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/auth/auth_providers.dart';
 import '../l10n/generated/app_localizations.dart';
-import 'destinations.dart';
-import 'page_width.dart';
-import 'side_menu.dart';
+import '../shared/layout.dart';
 import '../shared/ui.dart';
+import 'destinations.dart';
+import 'side_menu.dart';
 import 'theme.dart';
+import 'top_bar.dart';
 
 /// Scaffold with the permission-filtered navigation: bottom tabs on a phone,
 /// a side menu on a computer screen.
@@ -20,13 +21,21 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (MediaQuery.sizeOf(context).width >= wideLayoutWidth) {
+    if (isWide(context)) {
       return Scaffold(
         body: Row(
           children: [
             SideMenu(location: location),
             const VerticalDivider(width: 1),
-            Expanded(child: child),
+            Expanded(
+              child: Column(
+                children: [
+                  const TopBar(),
+                  const Divider(),
+                  Expanded(child: child),
+                ],
+              ),
+            ),
           ],
         ),
       );

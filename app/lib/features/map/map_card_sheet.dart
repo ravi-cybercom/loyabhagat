@@ -18,15 +18,13 @@ import '../photos/photo_widgets.dart';
 import 'devotee_map.dart';
 import '../../shared/ui.dart';
 import '../../shared/launch.dart';
+import '../../shared/layout.dart';
 import '../../core/devotee/devotee_models.dart';
 
 /// MAP-03: the summary card for one pin.
 Future<void> showMapCard(BuildContext context, String addressId) =>
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      useSafeArea: true,
+    showSheet<void>(
+      context,
       builder: (_) => MapCardSheet(addressId: addressId),
     );
 

@@ -23,6 +23,7 @@ import '../../app/theme.dart';
 import '../../core/devotee/devotee_models.dart';
 import '../../shared/register_number.dart';
 import '../../core/geo/geo_models.dart';
+import '../../shared/layout.dart';
 
 const _listStatuses = [
   RequestStatus.pending,
@@ -40,22 +41,25 @@ class _StatusChips extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-      child: Row(
-        children: [
-          for (final s in _listStatuses)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: ChoiceChip(
-                key: Key('review-status-${s.code}'),
-                label: Text(requestStatusLabel(l10n, s)),
-                selected: s == selected,
-                onSelected: (_) => onSelected(s),
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            for (final s in _listStatuses)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  key: Key('review-status-${s.code}'),
+                  label: Text(requestStatusLabel(l10n, s)),
+                  selected: s == selected,
+                  onSelected: (_) => onSelected(s),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -79,8 +83,8 @@ class _RegistrationListScreenState
     final l10n = AppLocalizations.of(context);
     final lang = languageOf(context);
     final list = ref.watch(registrationListProvider(_status));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.reviewRegistrationsTitle)),
+    return PageScaffold(
+      title: l10n.reviewRegistrationsTitle,
       body: Column(
         children: [
           _StatusChips(
@@ -99,8 +103,7 @@ class _RegistrationListScreenState
                   : RefreshIndicator(
                       onRefresh: () =>
                           ref.refresh(registrationListProvider(_status).future),
-                      child: ListView(
-                        padding: const EdgeInsets.only(bottom: 32),
+                      child: TileList(
                         children: [
                           for (final r in rows)
                             ListTile(
@@ -263,8 +266,9 @@ class RegistrationReviewScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final value = ref.watch(registrationDetailProvider(id));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.regFormTitle)),
+    return PageScaffold(
+      title: l10n.regFormTitle,
+      maxWidth: PageSize.form,
       body: AsyncView(
         value: value,
         onRetry: () => ref.invalidate(registrationDetailProvider(id)),
@@ -678,8 +682,8 @@ class _ChangeRequestListScreenState
     final l10n = AppLocalizations.of(context);
     final lang = languageOf(context);
     final list = ref.watch(changeRequestListProvider(_status));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.reviewChangesTitle)),
+    return PageScaffold(
+      title: l10n.reviewChangesTitle,
       body: Column(
         children: [
           _StatusChips(
@@ -699,8 +703,7 @@ class _ChangeRequestListScreenState
                       onRefresh: () => ref.refresh(
                         changeRequestListProvider(_status).future,
                       ),
-                      child: ListView(
-                        padding: const EdgeInsets.only(bottom: 32),
+                      child: TileList(
                         children: [
                           for (final r in rows)
                             ListTile(
@@ -749,8 +752,9 @@ class ChangeRequestReviewScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final value = ref.watch(changeRequestDetailProvider(id));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.reviewChangesTitle)),
+    return PageScaffold(
+      title: l10n.reviewChangesTitle,
+      maxWidth: PageSize.form,
       body: AsyncView(
         value: value,
         onRetry: () => ref.invalidate(changeRequestDetailProvider(id)),

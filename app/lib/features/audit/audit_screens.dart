@@ -13,6 +13,7 @@ import '../../l10n/generated/app_localizations.dart';
 import '../../shared/async_view.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 String auditActionLabel(AppLocalizations l10n, String action) =>
     switch (action) {
@@ -144,57 +145,73 @@ class _EntryList extends StatelessWidget {
       return EmptyState(icon: Icons.history, text: empty);
     }
     final when = dateFormatOf(context).add_jm();
-    return RefreshIndicator(
-      onRefresh: onRefresh,
-      child: ListView.builder(
-        itemCount: pager.entries.length + (pager.done ? 0 : 1),
-        itemBuilder: (context, i) {
-          if (i == pager.entries.length) {
-            return Padding(
-              padding: const EdgeInsets.all(16),
-              child: Center(
-                child: pager.busy
-                    ? const CircularProgressIndicator()
-                    : Column(
-                        children: [
-                          if (pager.error != null) Text('${pager.error}'),
-                          TextButton(
-                            key: const Key('audit-more'),
-                            onPressed: onMore,
-                            child: Text(
-                              pager.error != null
-                                  ? l10n.retry
-                                  : l10n.auditLoadMore,
+    return ListPanel(
+      child: RefreshIndicator(
+        onRefresh: onRefresh,
+        child: ListView.builder(
+          itemCount: pager.entries.length + (pager.done ? 0 : 1),
+          itemBuilder: (context, i) {
+            if (i == pager.entries.length) {
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Center(
+                  child: pager.busy
+                      ? const CircularProgressIndicator()
+                      : Column(
+                          children: [
+                            if (pager.error != null) Text('${pager.error}'),
+                            TextButton(
+                              key: const Key('audit-more'),
+                              onPressed: onMore,
+                              child: Text(
+                                pager.error != null
+                                    ? l10n.retry
+                                    : l10n.auditLoadMore,
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-              ),
-            );
-          }
-          final e = pager.entries[i];
-          final changes = e.action == 'update'
-              ? e.changes
-              : const <FieldChange>[];
-          return ListTile(
-            key: Key('audit-entry-${e.id}'),
-            leading: IconDisc(_icon(e.action)),
-            title: Text(auditEntryTitle(l10n, e)),
-            subtitle: Text(
-              [
-                if (showDevotee && e.devoteeName != null)
-                  [e.devoteeName, e.devoteeCode].whereType<String>().join(', '),
-                if (changes.isNotEmpty)
-                  changes.map((c) => humanize(c.field)).join(', '),
-                l10n.auditByAt(
-                  e.actorName ?? l10n.auditSystem,
-                  when.format(e.at),
+                          ],
+                        ),
                 ),
-              ].join('\n'),
-            ),
-            onTap: () => onTap(e),
-          );
-        },
+              );
+            }
+            final e = pager.entries[i];
+            final changes = e.action == 'update'
+                ? e.changes
+                : const <FieldChange>[];
+            // On a computer who and when stand at the end of the row.
+            final wide = isWide(context);
+            final about = [
+              if (showDevotee && e.devoteeName != null)
+                [e.devoteeName, e.devoteeCode].whereType<String>().join(', '),
+              if (changes.isNotEmpty)
+                changes.map((c) => humanize(c.field)).join(', '),
+            ];
+            return ListTile(
+              key: Key('audit-entry-${e.id}'),
+              leading: IconDisc(_icon(e.action)),
+              title: Text(auditEntryTitle(l10n, e)),
+              subtitle: Text(
+                [
+                  ...about,
+                  if (!wide)
+                    l10n.auditByAt(
+                      e.actorName ?? l10n.auditSystem,
+                      when.format(e.at),
+                    ),
+                ].join(wide ? '. ' : '\n'),
+              ),
+              trailing: wide
+                  ? Text(
+                      '${e.actorName ?? l10n.auditSystem}\n'
+                      '${when.format(e.at)}',
+                      textAlign: TextAlign.end,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    )
+                  : null,
+              onTap: () => onTap(e),
+            );
+          },
+        ),
       ),
     );
   }
@@ -218,87 +235,87 @@ Future<void> showAuditEntry(
 }) {
   final l10n = AppLocalizations.of(context);
   final when = dateFormatOf(context).add_jm();
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+  return showSheet<void>(
+    context,
     builder: (sheet) {
       final changes = e.changes;
       final theme = Theme.of(sheet);
-      return DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.6,
-        maxChildSize: 0.95,
-        builder: (context, scroll) => ListView(
-          key: const Key('audit-entry-sheet'),
-          controller: scroll,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-          children: [
-            Text(auditEntryTitle(l10n, e), style: theme.textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              l10n.auditByAt(
-                e.actorName ?? l10n.auditSystem,
-                when.format(e.at),
+      Widget details(
+        BuildContext context, [
+        ScrollController? scroll,
+      ]) => ListView(
+        key: const Key('audit-entry-sheet'),
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        children: [
+          Text(auditEntryTitle(l10n, e), style: theme.textTheme.titleLarge),
+          const SizedBox(height: 4),
+          Text(
+            l10n.auditByAt(e.actorName ?? l10n.auditSystem, when.format(e.at)),
+          ),
+          if (e.devoteeName != null)
+            Text([e.devoteeName, e.devoteeCode].whereType<String>().join(', ')),
+          const SizedBox(height: 12),
+          if (changes.isEmpty && (e.context == null || e.context!.isEmpty))
+            Text(l10n.auditNoDetails),
+          for (final c in changes)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(humanize(c.field), style: theme.textTheme.bodySmall),
+                  if (e.action == 'update')
+                    Text(
+                      '${_value(l10n, c.before)}  →  ${_value(l10n, c.after)}',
+                    )
+                  else
+                    Text(_value(l10n, c.before ?? c.after)),
+                ],
               ),
             ),
-            if (e.devoteeName != null)
-              Text(
-                [e.devoteeName, e.devoteeCode].whereType<String>().join(', '),
-              ),
-            const SizedBox(height: 12),
-            if (changes.isEmpty && (e.context == null || e.context!.isEmpty))
-              Text(l10n.auditNoDetails),
-            for (final c in changes)
+          if (e.context != null && e.context!.isNotEmpty) ...[
+            const Divider(),
+            for (final entry in e.context!.entries)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(humanize(c.field), style: theme.textTheme.bodySmall),
-                    if (e.action == 'update')
-                      Text(
-                        '${_value(l10n, c.before)}  →  ${_value(l10n, c.after)}',
-                      )
-                    else
-                      Text(_value(l10n, c.before ?? c.after)),
-                  ],
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  '${humanize(entry.key)}: ${_value(l10n, entry.value)}',
                 ),
-              ),
-            if (e.context != null && e.context!.isNotEmpty) ...[
-              const Divider(),
-              for (final entry in e.context!.entries)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    '${humanize(entry.key)}: ${_value(l10n, entry.value)}',
-                  ),
-                ),
-            ],
-            const SizedBox(height: 12),
-            if (onOnlyPerson != null && e.actorId != null)
-              OutlinedButton.icon(
-                key: const Key('audit-only-person'),
-                onPressed: () {
-                  Navigator.pop(sheet);
-                  onOnlyPerson(e);
-                },
-                icon: const Icon(Icons.person_search_outlined),
-                label: Text(l10n.auditOnlyPerson),
-              ),
-            if (e.devoteeId != null && onOnlyPerson != null)
-              TextButton.icon(
-                key: const Key('audit-open-devotee'),
-                onPressed: () {
-                  Navigator.pop(sheet);
-                  context.push('/devotees/${e.devoteeId}');
-                },
-                icon: const Icon(Icons.person_outline),
-                label: Text(l10n.auditOpenDevotee),
               ),
           ],
-        ),
+          const SizedBox(height: 12),
+          if (onOnlyPerson != null && e.actorId != null)
+            OutlinedButton.icon(
+              key: const Key('audit-only-person'),
+              onPressed: () {
+                Navigator.pop(sheet);
+                onOnlyPerson(e);
+              },
+              icon: const Icon(Icons.person_search_outlined),
+              label: Text(l10n.auditOnlyPerson),
+            ),
+          if (e.devoteeId != null && onOnlyPerson != null)
+            TextButton.icon(
+              key: const Key('audit-open-devotee'),
+              onPressed: () {
+                Navigator.pop(sheet);
+                context.push('/devotees/${e.devoteeId}');
+              },
+              icon: const Icon(Icons.person_outline),
+              label: Text(l10n.auditOpenDevotee),
+            ),
+        ],
       );
+      // The side panel already has its full height.
+      return isWide(context)
+          ? details(sheet)
+          : DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.6,
+              maxChildSize: 0.95,
+              builder: details,
+            );
     },
   );
 }
@@ -352,10 +369,8 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
   }
 
   Future<void> _editFilters() async {
-    final f = await showModalBottomSheet<AuditFilters>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
+    final f = await showSheet<AuditFilters>(
+      context,
       builder: (_) => _FilterSheet(start: _filters),
     );
     if (f != null && mounted) await _setFilters(f);
@@ -365,23 +380,21 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final count = _filters.count;
-    return Scaffold(
+    return PageScaffold(
       key: const Key('activity-log'),
-      appBar: AppBar(
-        title: Text(l10n.auditTitle),
-        actions: [
-          IconButton(
-            key: const Key('audit-filters'),
-            tooltip: l10n.auditFilters,
-            icon: Badge(
-              isLabelVisible: count > 0,
-              label: Text('$count'),
-              child: const Icon(Icons.filter_list),
-            ),
-            onPressed: _editFilters,
+      title: l10n.auditTitle,
+      actions: [
+        IconButton(
+          key: const Key('audit-filters'),
+          tooltip: l10n.auditFilters,
+          icon: Badge(
+            isLabelVisible: count > 0,
+            label: Text('$count'),
+            child: const Icon(Icons.filter_list),
           ),
-        ],
-      ),
+          onPressed: _editFilters,
+        ),
+      ],
       body: _EntryList(
         pager: _pager,
         empty: count > 0 ? l10n.auditNoneFiltered : l10n.auditNone,
@@ -629,9 +642,9 @@ class _DevoteeHistoryScreenState extends ConsumerState<DevoteeHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Scaffold(
+    return PageScaffold(
       key: const Key('devotee-history'),
-      appBar: AppBar(title: Text(l10n.histTitle)),
+      title: l10n.histTitle,
       body: _EntryList(
         pager: _pager,
         empty: l10n.histNone,

@@ -22,9 +22,19 @@
     @media (prefers-color-scheme: dark) {
       html { background: #161310; color: #A9A49E; }
     }
+    /* The theme chosen in the app wins over the device's. */
+    html[data-theme="light"] { color-scheme: light; background: #F8F6F4; color: #57514C; }
+    html[data-theme="dark"] { color-scheme: dark; background: #161310; color: #A9A49E; }
     #loading { position: fixed; inset: 0; display: grid; place-items: center;
                font: 1rem system-ui, sans-serif; }
   </style>
+  <script>
+    // Saved by lib/core/settings/display_prefs.dart.
+    try {
+      document.documentElement.dataset.theme =
+        JSON.parse(localStorage.getItem('flutter.display.theme') || '""');
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <div id="loading" role="status">Opening Loya Bhagat…</div>

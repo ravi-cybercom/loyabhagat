@@ -9,32 +9,35 @@ import '../../core/requests/request_providers.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
+import '../../shared/theme_switch.dart';
 import '../admin/access_labels.dart';
+import '../../shared/layout.dart';
+
+/// Asks, then signs out.
+Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
+  final l10n = AppLocalizations.of(context);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l10n.signOutConfirm),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l10n.signOut),
+        ),
+      ],
+    ),
+  );
+  if (ok ?? false) await ref.read(authRepositoryProvider).signOut();
+}
 
 /// Menu tab: account, admin tools the user may use, and sign-out.
 class MenuScreen extends ConsumerWidget {
   const MenuScreen({super.key});
-
-  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.signOutConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.signOut),
-          ),
-        ],
-      ),
-    );
-    if (ok ?? false) await ref.read(authRepositoryProvider).signOut();
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -193,14 +196,14 @@ class MenuScreen extends ConsumerWidget {
             key: const Key('menu-sign-out'),
             icon: Icons.logout,
             title: l10n.signOut,
-            onTap: () => _signOut(context, ref),
+            onTap: () => confirmSignOut(context, ref),
           ),
         ],
       ),
     ];
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.navMenu)),
+    return PageScaffold(
+      title: l10n.navMenu,
       body: ListView(
         padding: const EdgeInsets.only(bottom: 32),
         children: [
@@ -259,6 +262,11 @@ class MenuScreen extends ConsumerWidget {
                 ),
               ],
             ],
+          ),
+          SectionCard(
+            title: l10n.themeTitle,
+            padding: const EdgeInsets.all(AppSpace.page),
+            children: const [ThemePicker()],
           ),
           for (final (title, entries) in groups)
             if (entries.isNotEmpty)

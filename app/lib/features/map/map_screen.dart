@@ -17,6 +17,7 @@ import '../devotees/devotee_filter_screen.dart';
 import 'devotee_map.dart';
 import 'map_base_switch.dart';
 import 'map_card_sheet.dart';
+import '../../shared/layout.dart';
 
 /// Where the map opens when the setting cannot be read: Gujarat, where most
 /// devotees live. Admins change it in App settings (ADM-10).
@@ -155,8 +156,9 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     final l10n = AppLocalizations.of(context);
     final build = ref.watch(devoteeMapBuilderProvider);
     final base = ref.watch(mapBaseProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.navMap)),
+    return PageScaffold(
+      title: l10n.navMap,
+      flush: true,
       body: Stack(
         children: [
           Positioned.fill(

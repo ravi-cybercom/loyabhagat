@@ -10,6 +10,7 @@ import 'user_areas.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
 import 'access_labels.dart';
+import '../../shared/layout.dart';
 
 class UserDetailScreen extends ConsumerWidget {
   const UserDetailScreen({required this.userId, super.key});
@@ -20,8 +21,8 @@ class UserDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final users = ref.watch(adminUsersProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.usersTitle)),
+    return PageScaffold(
+      title: l10n.usersTitle,
       body: AsyncView(
         value: users,
         onRetry: () => ref.invalidate(adminUsersProvider),
@@ -136,32 +137,34 @@ class _UserEditorState extends ConsumerState<_UserEditor> {
       unsaved: (rolesChanged || extraChanged) && !_busy,
       child: AbsorbPointer(
         absorbing: _busy,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Row(
-                children: [
-                  PersonAvatar(name: user.label, radius: 28),
-                  const SizedBox(width: AppSpace.page),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user.label,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        for (final line in [user.email, user.phone])
-                          if (line case final text? when text != user.label)
-                            Text(text),
-                      ],
-                    ),
+        child: SectionColumns(
+          // Being active, the roles and the areas; the long list of extra
+          // permissions keeps the wide column.
+          aside: const {0, 1, 3},
+          header: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Row(
+              children: [
+                PersonAvatar(name: user.label, radius: 28),
+                const SizedBox(width: AppSpace.page),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        user.label,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      for (final line in [user.email, user.phone])
+                        if (line case final text? when text != user.label)
+                          Text(text),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ),
+          children: [
             SectionCard(
               children: [
                 SwitchListTile(

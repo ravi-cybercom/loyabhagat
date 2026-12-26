@@ -26,6 +26,7 @@ import '../../app/theme.dart';
 import '../../shared/register_number.dart';
 import '../../shared/ui.dart';
 import '../../shared/launch.dart';
+import '../../shared/layout.dart';
 
 /// Devotee profile (DEV-02).
 class DevoteeProfileScreen extends ConsumerStatefulWidget {
@@ -133,60 +134,60 @@ class _DevoteeProfileScreenState extends ConsumerState<DevoteeProfileScreen> {
         d != null &&
         ref.watch(permissionsProvider).has(Permission.devoteeErase);
 
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          if (d != null &&
-              ref.watch(permissionsProvider).has(Permission.devoteeHistoryRead))
-            IconButton(
-              key: const Key('devotee-history'),
-              tooltip: l10n.histTitle,
-              icon: const Icon(Icons.history),
-              onPressed: () => context.push('/devotees/${d.id}/history'),
-            ),
-          if (d != null && d.canEdit && !d.isArchived)
-            IconButton(
-              key: const Key('devotee-edit'),
-              tooltip: l10n.edit,
-              icon: const Icon(Icons.edit_outlined),
-              onPressed: _edit,
-            ),
-          if (d != null && (d.canArchive || canErase))
-            PopupMenuButton<String>(
-              key: const Key('devotee-more-actions'),
-              onSelected: (v) => switch (v) {
-                'archive' => _archive(d),
-                'erase' => _erase(d),
-                _ => _restore(d),
-              },
-              itemBuilder: (_) => [
-                if (d.canArchive && d.isArchived)
-                  PopupMenuItem(
-                    key: const Key('devotee-restore'),
-                    value: 'restore',
-                    child: Text(l10n.devoteeRestore),
-                  )
-                else if (d.canArchive)
-                  PopupMenuItem(
-                    key: const Key('devotee-archive'),
-                    value: 'archive',
-                    child: Text(l10n.devoteeArchive),
-                  ),
-                if (canErase)
-                  PopupMenuItem(
-                    key: const Key('devotee-erase'),
-                    value: 'erase',
-                    child: Text(l10n.delProfileErase),
-                  ),
-              ],
-            ),
-        ],
-      ),
+    return PageScaffold(
+      title: l10n.devoteeProfile,
+      actions: [
+        if (d != null &&
+            ref.watch(permissionsProvider).has(Permission.devoteeHistoryRead))
+          IconButton(
+            key: const Key('devotee-history'),
+            tooltip: l10n.histTitle,
+            icon: const Icon(Icons.history),
+            onPressed: () => context.push('/devotees/${d.id}/history'),
+          ),
+        if (d != null && d.canEdit && !d.isArchived && !isWide(context))
+          IconButton(
+            key: const Key('devotee-edit'),
+            tooltip: l10n.edit,
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: _edit,
+          ),
+        if (d != null && (d.canArchive || canErase))
+          PopupMenuButton<String>(
+            key: const Key('devotee-more-actions'),
+            onSelected: (v) => switch (v) {
+              'archive' => _archive(d),
+              'erase' => _erase(d),
+              _ => _restore(d),
+            },
+            itemBuilder: (_) => [
+              if (d.canArchive && d.isArchived)
+                PopupMenuItem(
+                  key: const Key('devotee-restore'),
+                  value: 'restore',
+                  child: Text(l10n.devoteeRestore),
+                )
+              else if (d.canArchive)
+                PopupMenuItem(
+                  key: const Key('devotee-archive'),
+                  value: 'archive',
+                  child: Text(l10n.devoteeArchive),
+                ),
+              if (canErase)
+                PopupMenuItem(
+                  key: const Key('devotee-erase'),
+                  value: 'erase',
+                  child: Text(l10n.delProfileErase),
+                ),
+            ],
+          ),
+      ],
       body: AsyncView(
         value: detail,
         onRetry: () => ref.invalidate(devoteeDetailProvider(widget.devoteeId)),
         builder: (d) => _Body(
           devotee: d,
+          onEdit: d.canEdit && !d.isArchived ? _edit : null,
           onChangeBranch: d.canEdit && !d.isArchived
               ? () => _changeBranch(d)
               : null,
@@ -197,10 +198,15 @@ class _DevoteeProfileScreenState extends ConsumerState<DevoteeProfileScreen> {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.devotee, required this.onChangeBranch});
+  const _Body({
+    required this.devotee,
+    required this.onChangeBranch,
+    required this.onEdit,
+  });
 
   final DevoteeDetail devotee;
   final VoidCallback? onChangeBranch;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -249,58 +255,57 @@ class _Body extends StatelessWidget {
       ),
     ];
 
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 88),
+    final wide = isWide(context);
+    final person = Row(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Row(
+        ProfilePhoto(
+          devoteeId: d.id,
+          name: name,
+          deceased: d.lifeStatus == 'deceased',
+          readOnly: d.isArchived,
+          radius: 36,
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ProfilePhoto(
-                devoteeId: d.id,
-                name: name,
-                deceased: d.lifeStatus == 'deceased',
-                readOnly: d.isArchived,
-                radius: 36,
+              Text(name, style: theme.textTheme.headlineMedium),
+              if (otherName != null && otherName.isNotEmpty)
+                Text(otherName, style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 6),
+              RegisterLine(
+                code: d.code,
+                details: d.age == null ? '' : l10n.devoteeAgeYears(d.age!),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(name, style: theme.textTheme.headlineMedium),
-                    if (otherName != null && otherName.isNotEmpty)
-                      Text(otherName, style: theme.textTheme.bodyLarge),
-                    const SizedBox(height: 6),
-                    RegisterLine(
-                      code: d.code,
-                      details: d.age == null
-                          ? ''
-                          : l10n.devoteeAgeYears(d.age!),
-                    ),
-                    PillRow([
-                      if (d.isArchived)
-                        StatusPill(
-                          key: const Key('devotee-archived-badge'),
-                          d.archiveReason == null
-                              ? l10n.devoteeArchived
-                              : '${l10n.devoteeArchived}: ${d.archiveReason}',
-                          tone: PillTone.warning,
-                          icon: Icons.inventory_2_outlined,
-                        ),
-                      if (d.lifeStatus == 'deceased')
-                        StatusPill(
-                          key: const Key('devotee-deceased-badge'),
-                          l10n.devoteeDeceased,
-                          icon: Icons.local_florist_outlined,
-                        ),
-                    ]),
-                  ],
-                ),
-              ),
+              PillRow([
+                if (d.isArchived)
+                  StatusPill(
+                    key: const Key('devotee-archived-badge'),
+                    d.archiveReason == null
+                        ? l10n.devoteeArchived
+                        : '${l10n.devoteeArchived}: ${d.archiveReason}',
+                    tone: PillTone.warning,
+                    icon: Icons.inventory_2_outlined,
+                  ),
+                if (d.lifeStatus == 'deceased')
+                  StatusPill(
+                    key: const Key('devotee-deceased-badge'),
+                    l10n.devoteeDeceased,
+                    icon: Icons.local_florist_outlined,
+                  ),
+              ]),
             ],
           ),
         ),
+      ],
+    );
+
+    // The parts in the order a phone shows them. On a computer the short
+    // ones, marked true, stand in the narrow column.
+    final parts = <(bool, Widget)>[
+      (
+        false,
         SectionCard(
           title: l10n.devoteeOverview,
           children: [
@@ -311,6 +316,9 @@ class _Body extends StatelessWidget {
               _LanguagesFact(label: l10n.devoteeLanguages, codes: p.languages),
           ],
         ),
+      ),
+      (
+        true,
         SectionCard(
           title: l10n.devoteeContacts,
           children: [
@@ -318,6 +326,9 @@ class _Body extends StatelessWidget {
             for (final c in p.contacts) _ContactTile(contact: c),
           ],
         ),
+      ),
+      (
+        true,
         SectionCard(
           title: l10n.devoteeBranch,
           action: onChangeBranch == null
@@ -364,27 +375,119 @@ class _Body extends StatelessWidget {
               ),
           ],
         ),
-        AddressesSection(devoteeId: d.id, readOnly: d.isArchived),
+      ),
+      (false, AddressesSection(devoteeId: d.id, readOnly: d.isArchived)),
+      (
+        false,
         DevoteeFamilySection(
           devoteeId: d.id,
           devoteeName: d.fullName,
           isAlive: d.lifeStatus != 'deceased',
         ),
-        SantSevaSection(devoteeId: d.id),
-        if (p.notes != null && p.notes!.isNotEmpty) ...[
+      ),
+      (false, SantSevaSection(devoteeId: d.id)),
+      if (p.notes != null && p.notes!.isNotEmpty)
+        (
+          false,
           SectionCard(
             title: l10n.devoteeNotes,
             padding: const EdgeInsets.all(AppSpace.page),
             children: [Text(p.notes!)],
           ),
-        ],
+        ),
+      (
+        true,
         LifeStatusSection(
           devoteeId: d.id,
           devoteeName: d.fullName,
           dateOfBirth: p.dateOfBirth,
         ),
-        CategorySection(devoteeId: d.id),
-        AdminSectionView(devoteeId: d.id),
+      ),
+      (true, CategorySection(devoteeId: d.id)),
+      (true, AdminSectionView(devoteeId: d.id)),
+    ];
+    return SectionColumns(
+      bottom: wide ? 32 : 88,
+      header: wide
+          ? Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.lg),
+                  child: Row(
+                    children: [
+                      Expanded(child: person),
+                      const SizedBox(width: AppSpace.page),
+                      _QuickActions(devotee: d, onEdit: onEdit),
+                    ],
+                  ),
+                ),
+              ),
+            )
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: person,
+            ),
+      aside: {
+        for (final (i, (aside, _)) in parts.indexed)
+          if (aside) i,
+      },
+      children: [for (final (_, part) in parts) part],
+    );
+  }
+}
+
+/// Ways to reach the devotee, and Edit, beside the name on a computer.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({required this.devotee, required this.onEdit});
+
+  final DevoteeDetail devotee;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final contacts = devotee.personal.contacts;
+    final alive = devotee.lifeStatus != 'deceased';
+    final phone =
+        contacts.where((c) => c.type.isPhone && c.isPrimary).firstOrNull ??
+        contacts.where((c) => c.type.isPhone).firstOrNull;
+    final whatsapp = contacts.where((c) => c.isWhatsapp).firstOrNull;
+    final email = contacts
+        .where((c) => c.type == ContactType.email)
+        .firstOrNull;
+    return Wrap(
+      spacing: AppSpace.sm,
+      runSpacing: AppSpace.sm,
+      children: [
+        if (alive && phone != null)
+          OutlinedButton.icon(
+            key: const Key('quick-call'),
+            icon: const Icon(Icons.call_outlined, size: 18),
+            label: Text(l10n.devoteeCall),
+            onPressed: () => callNumber(context, phone.value),
+          ),
+        if (alive && whatsapp != null)
+          OutlinedButton.icon(
+            key: const Key('quick-whatsapp'),
+            icon: const Icon(Icons.chat_outlined, size: 18),
+            label: Text(l10n.devoteeContactWhatsapp),
+            onPressed: () => openWhatsapp(context, whatsapp.value),
+          ),
+        if (alive && email != null)
+          OutlinedButton.icon(
+            key: const Key('quick-email'),
+            icon: const Icon(Icons.mail_outline, size: 18),
+            label: Text(l10n.devoteeEmail),
+            onPressed: () => writeEmail(context, email.value),
+          ),
+        if (onEdit != null)
+          FilledButton.icon(
+            key: const Key('devotee-edit'),
+            icon: const Icon(Icons.edit_outlined, size: 18),
+            label: Text(l10n.edit),
+            onPressed: onEdit,
+          ),
       ],
     );
   }

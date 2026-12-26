@@ -21,6 +21,7 @@ import '../../app/theme.dart';
 import '../../shared/ui.dart';
 import '../../core/devotee/devotee_models.dart';
 import '../../shared/register_number.dart';
+import '../../shared/layout.dart';
 
 /// Home for a devotee: their own record (without staff notes) and the
 /// requests they sent (REG-05).
@@ -251,8 +252,9 @@ class ChangeRequestFormScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final profile = ref.watch(myProfileProvider);
     final requests = ref.watch(myRequestsProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.changeTitle)),
+    return PageScaffold(
+      title: l10n.changeTitle,
+      maxWidth: PageSize.form,
       body: AsyncView(
         value: profile,
         onRetry: () => ref.invalidate(myProfileProvider),
@@ -522,98 +524,109 @@ class _ChangeFormState extends ConsumerState<_ChangeForm> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: AppSpace.field,
-                    children: [
-                      if (widget.fix?.reviewNote != null)
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                              l10n.regOfficeNote(widget.fix!.reviewNote!),
+                  FormGroups(
+                    groups: [
+                      FormGroup(null, [
+                        if (widget.fix?.reviewNote != null)
+                          FullWidth(
+                            child: Card(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Text(
+                                  l10n.regOfficeNote(widget.fix!.reviewNote!),
+                                ),
+                              ),
                             ),
                           ),
-                        ),
-                      Text(l10n.changeHelp),
-                      for (final f in _textFields)
-                        field(
-                          'change-$f',
-                          _controllers[f]!,
-                          requestFieldLabel(l10n, f),
-                        ),
-                      field(
-                        'change-mobile',
-                        _mobile,
-                        l10n.contactMobile,
-                        keyboard: TextInputType.phone,
-                        check: (v) => normalizePhone(v) == null
-                            ? l10n.devoteePhoneInvalid
-                            : null,
-                      ),
-                      field(
-                        'change-email',
-                        _email,
-                        l10n.regEmailOptional,
-                        keyboard: TextInputType.emailAddress,
-                        check: (v) =>
-                            isValidEmail(v) ? null : l10n.errorInvalidEmail,
-                      ),
-                      SwitchListTile(
-                        key: const Key('change-moved'),
-                        contentPadding: EdgeInsets.zero,
-                        value: _moved,
-                        onChanged: (v) => _change(() => _moved = v),
-                        title: Text(l10n.changeNewHome),
-                      ),
-                      if (_moved) ...[
-                        PickerField(
-                          key: const Key('change-place'),
-                          label: l10n.addressPlace,
-                          value: _placeId == null
-                              ? null
-                              : _placeName ?? l10n.addressPlace,
-                          emptyText: l10n.addressPickPlace,
-                          icon: Icons.search,
-                          onTap: _pickPlace,
-                        ),
-                        DropdownButtonFormField<HouseOwnership>(
-                          key: const Key('change-ownership'),
-                          initialValue: _ownership,
-                          decoration: InputDecoration(
-                            labelText: l10n.addressOwnership,
+                        FullWidth(child: Text(l10n.changeHelp)),
+                        for (final f in _textFields)
+                          field(
+                            'change-$f',
+                            _controllers[f]!,
+                            requestFieldLabel(l10n, f),
                           ),
-                          items: [
-                            for (final o in HouseOwnership.values)
-                              DropdownMenuItem(
-                                value: o,
-                                child: Text(ownershipLabel(l10n, o)),
-                              ),
-                          ],
-                          onChanged: (o) => _change(() => _ownership = o),
+                        field(
+                          'change-mobile',
+                          _mobile,
+                          l10n.contactMobile,
+                          keyboard: TextInputType.phone,
+                          check: (v) => normalizePhone(v) == null
+                              ? l10n.devoteePhoneInvalid
+                              : null,
                         ),
                         field(
-                          'change-address',
-                          _address,
-                          l10n.addressFull,
-                          maxLines: 2,
+                          'change-email',
+                          _email,
+                          l10n.regEmailOptional,
+                          keyboard: TextInputType.emailAddress,
+                          check: (v) =>
+                              isValidEmail(v) ? null : l10n.errorInvalidEmail,
                         ),
-                        field(
-                          'change-landmark',
-                          _landmark,
-                          l10n.addressLandmark,
+                        FullWidth(
+                          child: SwitchListTile(
+                            key: const Key('change-moved'),
+                            contentPadding: EdgeInsets.zero,
+                            value: _moved,
+                            onChanged: (v) => _change(() => _moved = v),
+                            title: Text(l10n.changeNewHome),
+                          ),
                         ),
-                        field(
-                          'change-pin',
-                          _pin,
-                          l10n.addressPostalCode,
-                          keyboard: TextInputType.number,
-                          check: (v) => isValidPostalCode(v)
-                              ? null
-                              : l10n.addressPostalCodeInvalid,
+                        if (_moved) ...[
+                          PickerField(
+                            key: const Key('change-place'),
+                            label: l10n.addressPlace,
+                            value: _placeId == null
+                                ? null
+                                : _placeName ?? l10n.addressPlace,
+                            emptyText: l10n.addressPickPlace,
+                            icon: Icons.search,
+                            onTap: _pickPlace,
+                          ),
+                          DropdownButtonFormField<HouseOwnership>(
+                            key: const Key('change-ownership'),
+                            initialValue: _ownership,
+                            decoration: InputDecoration(
+                              labelText: l10n.addressOwnership,
+                            ),
+                            items: [
+                              for (final o in HouseOwnership.values)
+                                DropdownMenuItem(
+                                  value: o,
+                                  child: Text(ownershipLabel(l10n, o)),
+                                ),
+                            ],
+                            onChanged: (o) => _change(() => _ownership = o),
+                          ),
+                          field(
+                            'change-address',
+                            _address,
+                            l10n.addressFull,
+                            maxLines: 2,
+                          ),
+                          field(
+                            'change-landmark',
+                            _landmark,
+                            l10n.addressLandmark,
+                          ),
+                          field(
+                            'change-pin',
+                            _pin,
+                            l10n.addressPostalCode,
+                            keyboard: TextInputType.number,
+                            check: (v) => isValidPostalCode(v)
+                                ? null
+                                : l10n.addressPostalCodeInvalid,
+                          ),
+                        ],
+                        FullWidth(
+                          child: field(
+                            'change-note',
+                            _note,
+                            l10n.changeNote,
+                            maxLines: 2,
+                          ),
                         ),
-                      ],
-                      field('change-note', _note, l10n.changeNote, maxLines: 2),
+                      ]),
                     ],
                   ),
                 ],
@@ -661,14 +674,14 @@ class MyFamilyScreen extends ConsumerWidget {
         .watch(permissionsProvider)
         .has(Permission.selfRequestChange);
     final family = ref.watch(myFamilyProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.navMyFamily)),
-      floatingActionButton: canAsk
-          ? FloatingActionButton.extended(
+    return PageScaffold(
+      title: l10n.navMyFamily,
+      action: canAsk
+          ? PageAction(
               key: const Key('my-family-link'),
               onPressed: () => _link(context, ref),
-              icon: const Icon(Icons.person_add_alt),
-              label: Text(l10n.myFamilyLink),
+              icon: Icons.person_add_alt,
+              label: l10n.myFamilyLink,
             )
           : null,
       body: AsyncView(

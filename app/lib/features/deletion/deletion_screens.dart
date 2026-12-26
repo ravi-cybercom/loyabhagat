@@ -9,6 +9,7 @@ import '../devotees/devotee_dialogs.dart';
 import '../../shared/register_number.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 String _date(BuildContext context, DateTime d) =>
     dateFormatOf(context).format(d);
@@ -82,8 +83,9 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final mine = ref.watch(myDeletionProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.delTitle)),
+    return PageScaffold(
+      title: l10n.delTitle,
+      maxWidth: PageSize.narrow,
       body: AsyncView(
         value: mine,
         onRetry: () => ref.invalidate(myDeletionProvider),
@@ -329,11 +331,14 @@ class _DeletionRequestsScreenState
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final requests = ref.watch(deletionRequestsProvider(_done));
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.delQueueTitle)),
+    return PageScaffold(
+      title: l10n.delQueueTitle,
       body: Column(
         children: [
-          Padding(
+          Container(
+            alignment: isWide(context)
+                ? AlignmentDirectional.centerStart
+                : Alignment.center,
             padding: const EdgeInsets.all(16),
             child: SegmentedButton<bool>(
               segments: [

@@ -9,6 +9,7 @@ import '../../shared/async_view.dart';
 import 'geo_widgets.dart';
 import '../../app/theme.dart';
 import '../../shared/ui.dart';
+import '../../shared/layout.dart';
 
 /// Geography manager (ADM-02): browse the tree one level at a time; add,
 /// rename, move and turn places off or on. Places are never deleted.
@@ -32,20 +33,16 @@ class GeographyScreen extends ConsumerWidget {
         ? (id == null ? const [GeoLevel.country] : const <GeoLevel>[])
         : parent.level.childLevels;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          parent == null
-              ? l10n.geoTitle
-              : localName(parent.name, parent.nameGu, lang),
-        ),
-      ),
-      floatingActionButton: childLevels.isEmpty
+    return PageScaffold(
+      title: parent == null
+          ? l10n.geoTitle
+          : localName(parent.name, parent.nameGu, lang),
+      action: childLevels.isEmpty
           ? null
-          : FloatingActionButton.extended(
+          : PageAction(
               key: const Key('geo-add'),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.geoAdd),
+              icon: Icons.add,
+              label: l10n.geoAdd,
               onPressed: () => _add(context, ref, childLevels),
             ),
       body: Column(
@@ -57,8 +54,7 @@ class GeographyScreen extends ConsumerWidget {
               onRetry: () => ref.invalidate(geoChildrenProvider(id)),
               builder: (units) => units.isEmpty
                   ? EmptyState(icon: Icons.public, text: l10n.geoEmpty)
-                  : ListView(
-                      padding: const EdgeInsets.only(top: 8, bottom: 96),
+                  : TileList(
                       children: [
                         for (final u in units) _UnitTile(unit: u, parentId: id),
                       ],

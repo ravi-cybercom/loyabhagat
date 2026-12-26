@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/theme.dart';
+import 'layout.dart';
 import '../l10n/generated/app_localizations.dart';
 
 /// Dates follow the app's language: "3 Apr 1980" or its Gujarati form.
@@ -398,6 +399,30 @@ class FormActionBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = AppColors.of(context);
+    if (isWide(context)) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.page,
+          vertical: AppSpace.md,
+        ),
+        child: Row(
+          spacing: AppSpace.md,
+          children: [
+            Expanded(
+              child: error == null
+                  ? const SizedBox.shrink()
+                  : FormError(error!, key: errorKey),
+            ),
+            ...secondary,
+            FilledButton(
+              key: buttonKey,
+              onPressed: busy ? null : onPressed,
+              child: busy ? const ButtonSpinner() : Text(label),
+            ),
+          ],
+        ),
+      );
+    }
     return Material(
       color: c.card,
       child: DecoratedBox(

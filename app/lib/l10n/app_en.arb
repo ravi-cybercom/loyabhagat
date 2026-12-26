@@ -1430,5 +1430,35 @@
       }
     }
   },
-  "requestWithdrawConfirm": "Withdraw this request?"
+  "requestWithdrawConfirm": "Withdraw this request?",
+  "themeTitle": "Appearance",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "themeSystem": "Auto",
+  "themeSwitchToLight": "Switch to light theme",
+  "themeSwitchToDark": "Switch to dark theme",
+  "menuFold": "Fold the menu",
+  "menuUnfold": "Open the menu",
+  "accountMenu": "Your account",
+  "topSearch": "Search devotees or pages",
+  "topSearchAll": "Show all results for \"{text}\"",
+  "@topSearchAll": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "topSearchPages": "Go to page",
+  "topSearchNone": "Nothing found",
+  "colPlace": "Place",
+  "colPhone": "Phone",
+  "colAge": "Age",
+  "colStatus": "Status",
+  "statusLiving": "Living",
+  "devoteeProfile": "Devotee",
+  "signInWelcome": "The sansthan's register in one place",
+  "signInPointPeople": "Devotees, families and addresses together",
+  "signInPointMap": "Homes and temporary stays on the map",
+  "signInPointAccess": "Each person sees only what their role allows"
 }
